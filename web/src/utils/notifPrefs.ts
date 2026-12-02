@@ -7,12 +7,14 @@ const KEYS: Record<string, string> = {
   nodeDown: 'ovmanager-pref-alert-node',
   authErrors: 'ovmanager-pref-alert-auth',
   quota: 'ovmanager-pref-alert-quota',
+  tlsProbes: 'ovmanager-pref-alert-tls',
 };
 
 const DEFAULTS = {
   nodeDown: true,
   authErrors: true,
   quota: true,
+  tlsProbes: true,
 };
 
 export const DATA_REFRESH_SEC = 30;
@@ -42,5 +44,6 @@ export const alertPrefKey = (id: string | number): string | null => {
   if (String(id).startsWith('node-')) return 'nodeDown';
   if (id === 'auth') return 'authErrors';
   if (String(id).startsWith('quota-')) return 'quota';
+  if (String(id).startsWith('tls-')) return 'tlsProbes';
   return null;
 };

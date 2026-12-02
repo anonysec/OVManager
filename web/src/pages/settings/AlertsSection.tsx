@@ -8,7 +8,7 @@ import { errorMessageOf } from '../../utils/errorMessage';
 import apiClient from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import LoadingButton from '../../components/LoadingButton';
-import { FiBell, FiAlertTriangle, FiSend } from 'react-icons/fi';
+import { FiBell, FiAlertTriangle, FiSend, FiShield } from 'react-icons/fi';
 import { Card } from './shared';
 import ErrorState from '../../components/ui/ErrorState';
 
@@ -128,6 +128,7 @@ const AlertsSection = () => {
     { key: 'nodeDown', label: t('alertNodeDown', 'Node offline / unreachable'), icon: FiAlertTriangle },
     { key: 'authErrors', label: t('alertAuthErrors', 'Authentication errors'), icon: FiAlertTriangle },
     { key: 'quota', label: t('alertQuota', 'Quota warnings (80%+)'), icon: FiAlertTriangle },
+    { key: 'tlsProbes', label: t('alertTlsProbes', 'TLS handshake failure bursts'), icon: FiShield },
   ];
 
   const TELEGRAM_ALERTS = [

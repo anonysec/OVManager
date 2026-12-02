@@ -871,5 +871,7 @@
   "logsUnmute": "Unmute {{ip}}",
   "logsProbeGroup": "TLS handshake error",
   "logsMute": "Mute",
-  "logsOnlyProbes": "Only probe traffic matches. Show probes to inspect it."
+  "logsOnlyProbes": "Only probe traffic matches. Show probes to inspect it.",
+  "notifTlsBurst": "{{count}} TLS handshake failures from {{ip}}",
+  "alertTlsProbes": "TLS handshake failure bursts"
 }

@@ -27,7 +27,7 @@ import './Dashboard.css';
 
 type ServerNotif = { id: string; level: string; link: string; title: string };
 
-const deriveNotifications = ({ users, nodes, nodeStatus, serverNotifs, probesReady, t }: { users: any[] | null; nodes: any[] | null; nodeStatus: Record<string, any>; serverNotifs: any[] | null; probesReady: boolean; t: any }) => {
+export const deriveNotifications = ({ users, nodes, nodeStatus, serverNotifs, probesReady, t, tlsErrors }: { users: any[] | null; nodes: any[] | null; nodeStatus: Record<string, any>; serverNotifs: any[] | null; probesReady: boolean; t: any; tlsErrors?: any }) => {
   const out: ServerNotif[] = [];
   if (probesReady) {
     (nodes || []).forEach((n: any) => {
@@ -48,6 +48,21 @@ const deriveNotifications = ({ users, nodes, nodeStatus, serverNotifs, probesRea
           link: '/nodes', title: vc.contract_notice,
         });
       }
+    });
+  }
+  // A probe burst from one source is actionable; continuous background
+  // scanning is not, so only a real spike over the backend window qualifies.
+  const topTLSSource = tlsErrors?.sources?.[0];
+  const tlsTotal = Number(tlsErrors?.total || 0);
+  if (topTLSSource && (Number(topTLSSource.count) >= 20 || tlsTotal >= 50)) {
+    out.push({
+      id: `tls-${topTLSSource.ip}`,
+      level: 'warning',
+      link: `/logs?preset=errors&q=${encodeURIComponent(topTLSSource.ip)}`,
+      title: t('notifTlsBurst', '{{count}} TLS handshake failures from {{ip}}', {
+        count: topTLSSource.count,
+        ip: topTLSSource.ip,
+      }),
     });
   }
   (serverNotifs || []).forEach((s: any) => {
@@ -377,7 +392,10 @@ const ServerStats = () => {
   const totalUsers = (users || []).length;
   const probesReady = probesDone || (nodes?.length || 0) === 0;
   const probesPending = !probesReady;
-  const notifications = deriveNotifications({ users, nodes, nodeStatus, serverNotifs, probesReady, t });
+  const notifications = deriveNotifications({
+    users, nodes, nodeStatus, serverNotifs, probesReady, t,
+    tlsErrors: stats?.tls_handshake_errors,
+  });
 
   const trafficToday = useMemo(() => sumPositiveDeltas(trafficSeries.bytes), [trafficSeries.bytes]);
 

@@ -871,5 +871,7 @@
   "logsUnmute": "取消隐藏 {{ip}}",
   "logsProbeGroup": "TLS 握手错误",
   "logsMute": "隐藏",
-  "logsOnlyProbes": "仅匹配探测流量。显示探测以查看。"
+  "logsOnlyProbes": "仅匹配探测流量。显示探测以查看。",
+  "notifTlsBurst": "来自 {{ip}} 的 {{count}} 次 TLS 握手失败",
+  "alertTlsProbes": "TLS 握手失败激增"
 }

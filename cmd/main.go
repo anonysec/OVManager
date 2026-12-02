@@ -9,6 +9,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"html"
+	"io"
 	"io/fs"
 	"log"
 	"mime"
@@ -28,6 +29,7 @@ import (
 	"github.com/anonysec/OVManager/internal/node"
 	"github.com/anonysec/OVManager/internal/panel"
 	"github.com/anonysec/OVManager/internal/telemetry"
+	"github.com/anonysec/OVManager/internal/tlsmon"
 	"github.com/anonysec/OVManager/internal/users"
 	"github.com/anonysec/OVManager/internal/version"
 	"github.com/anonysec/OVManager/internal/webfs"
@@ -357,6 +359,9 @@ func newServer(addr string, handler http.Handler) *http.Server {
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       120 * time.Second,
+		// Tee handshake failures into the counter while keeping the exact
+		// stderr/journal output operators already rely on.
+		ErrorLog: log.New(io.MultiWriter(os.Stderr, tlsmon.LogWriter), "", log.LstdFlags),
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	backuppkg "github.com/anonysec/OVManager/internal/backup"
 	"github.com/anonysec/OVManager/internal/crypto"
 	"github.com/anonysec/OVManager/internal/telemetry"
+	"github.com/anonysec/OVManager/internal/tlsmon"
 	"github.com/anonysec/OVManager/internal/version"
 )
 
@@ -566,6 +567,7 @@ func (h *Handler) serverInfo(w http.ResponseWriter, r *http.Request) {
 	info := map[string]any{
 		"cpu": cpuPercent(), "memory_total": 0, "memory_used": 0, "memory_percent": 0.0,
 		"disk_total": 0, "disk_used": 0, "disk_percent": 0.0, "uptime": 0,
+		"tls_handshake_errors": tlsmon.Snapshot(),
 	}
 	if total, available, ok := memInfo(); ok && total > 0 {
 		used := total - available
