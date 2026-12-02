@@ -857,5 +857,19 @@
   "modal_expiryShortcuts": "Быстрый срок",
   "secTakeoverTitle": "Замена сеанса",
   "secRepeatCount": "{{count}} раз",
-  "limitPolicyNeedsNode": "Обновите узел до 2.0.19 или новее, чтобы использовать эту настройку."
+  "limitPolicyNeedsNode": "Обновите узел до 2.0.19 или новее, чтобы использовать эту настройку.",
+  "logsLevel": "Уровень",
+  "logsLevelAll": "Все уровни",
+  "logsLevelErrors": "Ошибки",
+  "logsLevelWarnings": "Предупреждения",
+  "logsHideProbes": "Скрыть пробы",
+  "logsProbesHidden": "{{count}} строк проб скрыто",
+  "logsProbesFound": "{{count}} строк проб из {{sources}} источников",
+  "logsShowProbes": "Показать",
+  "logsFilterSource": "Фильтровать по этому источнику",
+  "logsUnknownSource": "неизвестно",
+  "logsUnmute": "Показывать {{ip}}",
+  "logsProbeGroup": "Ошибка TLS-рукопожатия",
+  "logsMute": "Скрыть",
+  "logsOnlyProbes": "Совпадают только пробы. Покажите пробы для просмотра."
 }

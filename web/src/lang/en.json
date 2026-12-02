@@ -857,5 +857,19 @@
   "modal_expiryShortcuts": "Expiry shortcuts",
   "secTakeoverTitle": "Session takeover",
   "secRepeatCount": "{{count}}x",
-  "limitPolicyNeedsNode": "Update the node to 2.0.19 or newer to use this."
+  "limitPolicyNeedsNode": "Update the node to 2.0.19 or newer to use this.",
+  "logsLevel": "Level",
+  "logsLevelAll": "All levels",
+  "logsLevelErrors": "Errors",
+  "logsLevelWarnings": "Warnings",
+  "logsHideProbes": "Hide probes",
+  "logsProbesHidden": "{{count}} probe lines hidden",
+  "logsProbesFound": "{{count}} probe lines from {{sources}} sources",
+  "logsShowProbes": "Show",
+  "logsFilterSource": "Filter by this source",
+  "logsUnknownSource": "unknown",
+  "logsUnmute": "Unmute {{ip}}",
+  "logsProbeGroup": "TLS handshake error",
+  "logsMute": "Mute",
+  "logsOnlyProbes": "Only probe traffic matches. Show probes to inspect it."
 }

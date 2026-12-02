@@ -857,5 +857,19 @@
   "modal_expiryShortcuts": "到期快捷选项",
   "secTakeoverTitle": "会话接管",
   "secRepeatCount": "{{count}} 次",
-  "limitPolicyNeedsNode": "将节点更新到 2.0.19 或更高版本后可使用此选项。"
+  "limitPolicyNeedsNode": "将节点更新到 2.0.19 或更高版本后可使用此选项。",
+  "logsLevel": "级别",
+  "logsLevelAll": "全部级别",
+  "logsLevelErrors": "错误",
+  "logsLevelWarnings": "警告",
+  "logsHideProbes": "隐藏探测",
+  "logsProbesHidden": "{{count}} 条探测日志已隐藏",
+  "logsProbesFound": "{{count}} 条探测日志，来自 {{sources}} 个来源",
+  "logsShowProbes": "显示",
+  "logsFilterSource": "按此来源筛选",
+  "logsUnknownSource": "未知",
+  "logsUnmute": "取消隐藏 {{ip}}",
+  "logsProbeGroup": "TLS 握手错误",
+  "logsMute": "隐藏",
+  "logsOnlyProbes": "仅匹配探测流量。显示探测以查看。"
 }

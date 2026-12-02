@@ -97,6 +97,148 @@
   color: var(--danger-text);
 }
 
+/* Probe summary and grouped handshake rows. */
+.logs-check {
+  cursor: pointer;
+}
+
+.logs-check input {
+  inline-size: 16px;
+  block-size: 16px;
+  accent-color: var(--accent);
+}
+
+.logs-probes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.logs-probes > svg {
+  color: var(--info-text);
+  flex-shrink: 0;
+}
+
+.logs-chip,
+.logs-chip--muted,
+.logs-chip-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--font-size-2xs);
+  cursor: pointer;
+}
+
+.logs-chip,
+.logs-chip--muted {
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-secondary);
+}
+
+.logs-chip-action {
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.logs-chip:hover,
+.logs-chip-action:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.logs-chip--muted {
+  cursor: default;
+}
+
+.logs-chip--muted button {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.logs-chip:focus-visible,
+.logs-chip-action:focus-visible,
+.logs-chip--muted button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.log-group {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 2px 0;
+}
+
+.log-group details {
+  flex: 1;
+  min-width: 0;
+}
+
+.log-group summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--danger-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.log-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.log-group summary::before {
+  content: '▸';
+  color: var(--text-muted);
+}
+
+.log-group details[open] summary::before {
+  content: '▾';
+}
+
+.log-group-title {
+  font-weight: var(--font-weight-bold);
+}
+
+.log-group-ip {
+  color: var(--text-secondary);
+}
+
+.log-group-reason {
+  margin-top: 2px;
+  padding-left: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--font-size-2xs);
+}
+
+.log-group-lines {
+  margin-top: var(--space-2);
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--border);
+}
+
+.log-mute {
+  flex-shrink: 0;
+}
+
 @media (max-width: 767.98px) {
   .logs-view {
     max-height: none;

@@ -857,5 +857,19 @@
   "modal_expiryShortcuts": "میانبرهای انقضا",
   "secTakeoverTitle": "جانشینی نشست",
   "secRepeatCount": "{{count}} بار",
-  "limitPolicyNeedsNode": "برای استفاده از این گزینه نود را به 2.0.19 یا جدیدتر به‌روزرسانی کنید."
+  "limitPolicyNeedsNode": "برای استفاده از این گزینه نود را به 2.0.19 یا جدیدتر به‌روزرسانی کنید.",
+  "logsLevel": "سطح",
+  "logsLevelAll": "همه سطوح",
+  "logsLevelErrors": "خطاها",
+  "logsLevelWarnings": "هشدارها",
+  "logsHideProbes": "پنهان‌کردن کاوش‌ها",
+  "logsProbesHidden": "{{count}} خط کاوش پنهان شد",
+  "logsProbesFound": "{{count}} خط کاوش از {{sources}} منبع",
+  "logsShowProbes": "نمایش",
+  "logsFilterSource": "فیلتر بر اساس این منبع",
+  "logsUnknownSource": "ناشناس",
+  "logsUnmute": "لغو پنهان‌سازی {{ip}}",
+  "logsProbeGroup": "خطای دست‌دادن TLS",
+  "logsMute": "پنهان",
+  "logsOnlyProbes": "فقط ترافیک کاوش با فیلتر مطابقت دارد. برای بررسی، کاوش‌ها را نمایش دهید."
 }
