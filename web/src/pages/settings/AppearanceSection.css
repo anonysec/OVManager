@@ -19,4 +19,4 @@
 .accent-swatch:hover { transform: scale(1.08); box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .accent-swatch:focus-visible { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 3px var(--focus-ring-shadow); }
 .accent-swatch.active { border-color: var(--text-primary); }
-.accent-swatch.active::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: var(--font-size-sm); font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.accent-swatch.active::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--accent-contrast); font-size: var(--font-size-sm); font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,.5); }

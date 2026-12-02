@@ -204,7 +204,7 @@
   top: 2px; inset-inline-start: 2px;
   width: 16px; height: 16px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--switch-thumb);
   transition: transform var(--transition-fast);
   box-shadow: 0 1px 3px rgba(0,0,0,.25);
 }

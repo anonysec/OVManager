@@ -31,7 +31,7 @@
 .lang-option:hover { background: var(--surface-hover); color: var(--text-primary); }
 .lang-option.active { background: rgba(255,122,30,.12); color: var(--orange); font-weight: 600; }
 .lang-check { margin-inline-start: auto; color: var(--orange); font-weight: 700; }
-html[data-theme="light"] .lang-dropdown { background: var(--surface-1); box-shadow: 0 18px 40px rgba(20,30,50,.18); border-color: #e3e8ef; }
+html[data-theme="light"] .lang-dropdown { background: var(--surface-1); box-shadow: 0 18px 40px rgba(20,30,50,.18); border-color: var(--border-subtle); }
 
 .ops-topbar-minimal {
   min-height: var(--topbar-h);
@@ -50,28 +50,28 @@ html[data-theme="light"] .lang-dropdown { background: var(--surface-1); box-shad
 }
 
 .topbar-search-trigger {
-  display: inline-flex !important;
+  display: inline-flex;
   align-items: center;
   gap: 9px;
-  width: auto !important;
+  width: auto;
   min-width: 190px;
-  height: 38px !important;
-  padding: 0 11px !important;
-  border: 1px solid var(--border) !important;
-  border-radius: 10px !important;
-  background: var(--surface-1) !important;
-  color: var(--text-secondary) !important;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-1);
+  color: var(--text-secondary);
   font: inherit;
-  font-size: 12px !important;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: border-color .15s ease, color .15s ease, background .15s ease, transform .15s ease;
 }
 
 .topbar-search-trigger:hover {
-  color: var(--text-primary) !important;
-  border-color: var(--border-strong) !important;
-  background: var(--surface-2) !important;
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--surface-2);
   transform: translateY(-1px);
 }
 
@@ -190,7 +190,7 @@ html[data-theme="light"] .lang-dropdown { background: var(--surface-1); box-shad
 
   .topbar-search-trigger {
     min-width: 34px;
-    width: 34px !important;
+    width: 34px;
   }
 }
 
@@ -201,7 +201,7 @@ html[data-theme="light"] .ops-topbar-minimal {
 }
 
 html[data-theme="light"] .topbar-search-trigger {
-  background: var(--surface-1) !important;
+  background: var(--surface-1);
 }
 
 html[data-theme="light"] .topbar-search-trigger kbd {

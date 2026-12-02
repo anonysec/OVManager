@@ -65,10 +65,10 @@
     color: var(--accent-color);
   }
 
-  .ops-main-content,
-  .ops-main-content--collapsed,
-  .ops-main-content--mobile {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+  .ops-main-content.ops-main-content,
+  .ops-main-content--collapsed.ops-main-content--collapsed,
+  .ops-main-content--mobile.ops-main-content--mobile {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 
   /* Keep the mobile search/filter toolbar in normal flow. It may scroll away,
@@ -249,7 +249,7 @@ html[dir="rtl"] .notification-popover {
   input:not([type='checkbox']):not([type='radio']),
   select,
   textarea {
-    font-size: 16px !important;
+    font-size: 16px;
   }
 
   .btn,

@@ -176,5 +176,39 @@ if (deadRefs.length) {
   console.log('Every fallback-less var() resolves to a token: pass');
 }
 
+/* ---------- source hygiene: raw hex and !important ---------- */
+// tokens.css owns the palette. Two deliberate exceptions:
+//   - #000 in mask-image is an alpha stencil, not a theme colour;
+//   - index.css is the legacy override layer, whose !important rules stay
+//     tracked here until that file is retired. New component CSS must not
+//     add either.
+const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+const hexStrays = [];
+const importantStrays = [];
+for (const f of walk(srcDir).filter((p) => p.endsWith('.css') && !p.endsWith('tokens.css'))) {
+  const rel = f.slice(root.length + 1);
+  const allowImportant = rel.endsWith('/index.css');
+  stripComments(readFileSync(f, 'utf8')).split('\n').forEach((line, i) => {
+    if (/#[0-9a-fA-F]{3,8}\b/.test(line) && !/mask-image/.test(line)) {
+      hexStrays.push(`${rel}:${i + 1} ${line.trim()}`);
+    }
+    if (/!important/.test(line) && !allowImportant) {
+      importantStrays.push(`${rel}:${i + 1} ${line.trim()}`);
+    }
+  });
+}
+if (hexStrays.length) {
+  console.log(`\nFAIL raw hex colours outside tokens.css:\n  ${hexStrays.join('\n  ')}`);
+  failures += hexStrays.length;
+} else {
+  console.log('No raw hex colours outside tokens.css: pass');
+}
+if (importantStrays.length) {
+  console.log(`\nFAIL !important outside the documented legacy layer:\n  ${importantStrays.join('\n  ')}`);
+  failures += importantStrays.length;
+} else {
+  console.log('!important limited to tokens.css and the legacy index.css layer: pass');
+}
+
 console.log(failures === 0 ? '\nAll token checks passed.' : `\n${failures} check(s) failed.`);
 process.exit(failures === 0 ? 0 : 1);

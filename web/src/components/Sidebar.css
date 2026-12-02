@@ -332,13 +332,13 @@ html[dir="rtl"] .ops-sidebar--mobile.ops-sidebar--open {
    767.98px matches the JS threshold (innerWidth < 768); the old 900px value
    hid the rail while JS still laid out a desktop gutter. */
 @media (max-width: 767.98px) {
-  .ops-topbar-minimal {
-    inset-inline: 0 !important;
+  .ops-topbar-minimal.ops-topbar-minimal {
+    inset-inline: 0;
   }
 
-  .ops-main-container,
-  .ops-main-container--collapsed {
-    margin-inline: 0 !important;
+  .ops-main-container.ops-main-container,
+  .ops-main-container--collapsed.ops-main-container--collapsed {
+    margin-inline: 0;
   }
 
   .ops-sidebar:not(.ops-sidebar--mobile) {

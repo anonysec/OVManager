@@ -20,7 +20,7 @@
   position: absolute;
   inset: 0;
   width: 45%;
-  background: linear-gradient(90deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 55%, #fff));
+  background: linear-gradient(90deg, var(--accent-color), color-mix(in srgb, var(--accent-color) 55%, var(--accent-highlight)));
   animation: routeSlide 1s ease-in-out infinite;
 }
 @keyframes routeSlide { 0% { transform: translateX(-120%); } 100% { transform: translateX(320%); } }

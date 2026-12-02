@@ -1,0 +1,80 @@
+// Copyright (c) 2026 anonysec
+// SPDX-License-Identifier: MIT
+
+import { readPrefs, alertPrefKey } from './notifPrefs';
+
+export type ServerNotif = { id: string; level: string; link: string; title: string };
+
+type DeriveInput = {
+  users: any[] | null;
+  nodes: any[] | null;
+  nodeStatus: Record<string, any>;
+  serverNotifs: any[] | null;
+  probesReady: boolean;
+  t: any;
+  tlsErrors?: any;
+};
+
+export const deriveNotifications = ({ users, nodes, nodeStatus, serverNotifs, probesReady, t, tlsErrors }: DeriveInput) => {
+  const out: ServerNotif[] = [];
+  if (probesReady) {
+    (nodes || []).forEach((n: any) => {
+      if (!n.status) return;
+      const st = nodeStatus?.[n.id] || {};
+      const reachable = st.reachable !== undefined
+        ? st.reachable
+        : st.session_diagnostics !== undefined && st.node_info !== undefined;
+      if (!reachable) {
+        out.push({ id: `node-${n.id}`, level: 'danger', link: '/nodes', title: t('notifNodeUnreachable', 'Node {{name}} unreachable', { name: n.name }) });
+      }
+      // Contract negotiation lives in the node status payload (wire
+      // contract v3). A mismatch is an actionable notice, never silence.
+      const vc: any = st?.version_compat || {};
+      if (vc.contract_verdict && vc.contract_verdict !== 'compatible' && vc.contract_notice) {
+        out.push({
+          id: `contract-${n.id}`, level: vc.contract_supported === false ? 'danger' : 'warning',
+          link: '/nodes', title: vc.contract_notice,
+        });
+      }
+    });
+  }
+  // A probe burst from one source is actionable; continuous background
+  // scanning is not, so only a real spike over the backend window qualifies.
+  const topTLSSource = tlsErrors?.sources?.[0];
+  const tlsTotal = Number(tlsErrors?.total || 0);
+  if (topTLSSource && (Number(topTLSSource.count) >= 20 || tlsTotal >= 50)) {
+    out.push({
+      id: `tls-${topTLSSource.ip}`,
+      level: 'warning',
+      link: `/logs?preset=errors&q=${encodeURIComponent(topTLSSource.ip)}`,
+      title: t('notifTlsBurst', '{{count}} TLS handshake failures from {{ip}}', {
+        count: topTLSSource.count,
+        ip: topTLSSource.ip,
+      }),
+    });
+  }
+  (serverNotifs || []).forEach((s: any) => {
+    if (!s?.target && !s?.title) return;
+    const key = `srv-${s.type || 'info'}-${s.target || s.title}`;
+    if (out.some((n) => n.id === key)) return;
+    // Threshold rows about users belong on the users page, not the nodes one.
+    const link = s.type === 'threshold_expiry' ? '/users' : '/nodes';
+    out.push({ id: key, level: s.level || 'warning', link, title: s.title });
+  });
+  (users || []).forEach((u: any) => {
+    const quota = Number(u.total || 0);
+    if (quota > 0) {
+      const pct = Number(u.used || 0) / quota;
+      if (pct >= 1) {
+        out.push({ id: `quota-${u.uuid}`, level: 'danger', link: `/users?user=${u.uuid}`, title: t('notifUserOverQuota', 'User {{name}} over quota', { name: u.name }) });
+      } else if (pct >= 0.8) {
+        out.push({ id: `quota-${u.uuid}`, level: 'warning', link: `/users?user=${u.uuid}`, title: t('notifUserNearQuota', 'User {{name}} at {{pct}}% of quota', { name: u.name, pct: Math.round(pct * 100) }) });
+      }
+    }
+  });
+  const prefs = readPrefs();
+  return out.filter((n) => {
+    const pref = alertPrefKey(n.id);
+    return !pref || prefs[pref] !== false;
+  });
+};

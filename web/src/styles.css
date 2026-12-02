@@ -14,8 +14,8 @@ body {
 @keyframes botFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes lineDraw { from { stroke-dashoffset: 480; } to { stroke-dashoffset: 0; } }
 
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #69707b; margin-inline-end: 7px; }
-.dot.online { background: #2fd276; box-shadow: 0 0 12px rgba(47,210,118,.6); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); margin-inline-end: 7px; }
+.dot.online { background: var(--success); box-shadow: 0 0 12px color-mix(in srgb, var(--success) 60%, transparent); }
 
 .view { animation: fadeUp .3s ease both; }
 

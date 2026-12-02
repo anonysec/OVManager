@@ -170,7 +170,7 @@ input[type="password"]::-ms-clear {
 }
 input[type="password"]::-webkit-credentials-auto-fill-button,
 input[type="password"]::-webkit-textfield-decoration-button {
-  display: none !important;
+  display: none;
   visibility: hidden;
   pointer-events: none;
 }
@@ -230,7 +230,7 @@ input[type="password"]::-webkit-textfield-decoration-button {
 }
 .login-tab.active {
   background: var(--accent, var(--accent-color));
-  color: var(--accent-ink, #fff);
+  color: var(--accent-contrast);
   border-color: var(--accent, var(--accent-color));
 }
 .login-card {

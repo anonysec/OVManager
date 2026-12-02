@@ -4,7 +4,7 @@
 /* ── Skeleton primitives (components/ui/Skeleton.tsx) ───────── */
 .sk-block {
   display: block;
-  background: var(--surface-2, #1f232c);
+  background: var(--surface-2);
   position: relative;
   overflow: hidden;
 }
@@ -18,7 +18,7 @@
   animation: sk-shine 1.4s ease-in-out infinite;
 }
 
-html[data-theme="light"] .sk-block { background: #e7ecf4; }
+html[data-theme="light"] .sk-block { background: var(--surface-3); }
 html[data-theme="light"] .sk-block::after {
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85), transparent);
 }

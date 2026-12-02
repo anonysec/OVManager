@@ -212,6 +212,12 @@
   --surface-hover: #232833;
   --border-subtle: #262b35;
 
+  /* Physical surfaces that stay light in both themes: a gradient highlight,
+     a switch thumb and a QR code field (scanners need true white). */
+  --accent-highlight: #ffffff;
+  --switch-thumb: #ffffff;
+  --qr-surface: #ffffff;
+
   /* Accent states beyond base/hover. */
   --accent-active: #e85b0f;
 
