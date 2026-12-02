@@ -9,6 +9,7 @@ export { SkeletonPanel as PanelSkeleton } from './Skeleton';
 export { default as Button } from './Button';
 export { default as Card } from './Card';
 export { default as Badge, StatusBadge } from './Badge';
+export { default as UserStatusBadges } from './UserStatusBadges';
 export { default as Field } from './Field';
 export { default as Tabs } from './Tabs';
 export { default as PageHeader } from './PageHeader';

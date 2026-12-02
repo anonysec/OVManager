@@ -12,6 +12,7 @@ import { useToast } from '../context/ToastContext';
 import { useLive } from '../context/LiveContext';
 import { useTranslation } from 'react-i18next';
 import { daysUntil, fmtRelative, fmtDate } from '../utils/time';
+import { userSignals, userStatusSortValue } from '../utils/userStatus';
 import { setDisplayTimezone } from '../utils/displayTimezone';
 import { formatBytes } from '../utils/format';
 import { buildSubscriptionLink } from '../utils/subscriptionLink';
@@ -24,38 +25,14 @@ import SelectNodeForDownloadModal from '../components/SelectNodeForDownloadModal
 import UserSessionsModal from '../components/UserSessionsModal';
 import UserDetailModal from '../components/UserDetailModal';
 import ConfirmModal from '../components/ConfirmModal';
-import { Button, DataTable, EmptyState, ErrorState, PageHeader, StatCard, StatusBadge } from '../components/ui';
+import { Button, DataTable, EmptyState, ErrorState, PageHeader, StatCard, UserStatusBadges } from '../components/ui';
 import './UserManagement.css';
 
 const PAGE_SIZE_KEY = 'ovmanager-ui-users-pagesize';
 const SORT_KEY = 'ovmanager-ui-users-sort-v2';
 
-const statusOf = (u: any) => {
-  const online = u.online || Number(u.active_connections || 0) > 0;
-  if (online) return 'online';
-  const d = daysUntil(u.expiry_date);
-  if (d < 0 || d === -Infinity) return u.is_active === false ? 'offline' : 'danger';
-  if (u.is_active === false) return 'offline';
-  if (d <= 7) return 'warning';
-  return 'away';
-};
-
-const statusLabel = (u: any, t: any) => {
-  const online = u.online || Number(u.active_connections || 0) > 0;
-  if (online) return t('statusOnline');
-  const d = daysUntil(u.expiry_date);
-  if (d < 0) return t('expired');
-  if (u.is_active === false) return t('disabled');
-  if (d <= 7) return t('expiringSoon', 'Expiring soon');
-  return t('statusOffline');
-};
-
 // Mirror of the backend's activationBlocked: past expiry OR quota depleted.
-const isExpiredUser = (u: any) => {
-  const d = daysUntil(u.expiry_date);
-  if (d < 0 || d === -Infinity) return true;
-  return u.total != null && Number(u.used || 0) >= Number(u.total);
-};
+const isExpiredUser = (u: any) => userSignals(u).blocked;
 
 const UserManagement = () => {
   const { t } = useTranslation();
@@ -260,7 +237,7 @@ const UserManagement = () => {
         case 'total': return u.total == null ? Infinity : Number(u.total);
         case 'active_connections': return Number(u.active_connections || 0);
         case 'last_online': return u.last_online || '';
-        case 'status': return statusOf(u);
+        case 'status': return userStatusSortValue(u);
         default: return u[key];
       }
     };
@@ -621,7 +598,7 @@ const UserManagement = () => {
     },
     {
       key: 'status', label: t('th_status', 'Status'), sortable: true,
-      render: (u: any) => <StatusBadge status={statusOf(u)} label={statusLabel(u, t)} />,
+      render: (u: any) => <UserStatusBadges user={u} />,
     },
     {
       key: 'used', label: t('th_dataUsed', 'Data used'), sortable: true,

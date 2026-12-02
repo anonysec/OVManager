@@ -5,21 +5,12 @@ import {
   FiClock, FiUserX, FiUserCheck, FiRefreshCw, FiTrash2, FiGlobe, FiSmartphone,
 } from 'react-icons/fi';
 import Modal from './Modal';
-import { Badge, Button } from './ui';
+import { Button, UserStatusBadges } from './ui';
 import apiClient from '../services/api';
 import { formatBytes } from '../utils/format';
 import { daysUntil, fmtDate, fmtRelative } from '../utils/time';
 import { copyText } from '../utils/clipboard';
 import { userApiPath } from '../utils/userIdentifier';
-
-const statusOf = (user: any, t: any) => {
-  const online = user.online || Number(user.active_connections || 0) > 0;
-  if (online) return { label: t('statusOnline'), tone: 'success' };
-  const d = daysUntil(user.expiry_date);
-  if (d < 0) return { label: t('expired'), tone: 'danger' };
-  if (user.is_active === false) return { label: t('disabled'), tone: 'neutral' };
-  return { label: t('statusOffline'), tone: 'neutral' };
-};
 
 const TrafficHistory = ({ days, loading, t }: { days?: any; loading?: boolean; t?: any }) => {
   const list = Array.isArray(days) ? days : [];
@@ -93,7 +84,6 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
 
   if (!user) return null;
 
-  const st = statusOf(user, t);
   const d = daysUntil(user.expiry_date);
   const used = Number(user.used || 0);
   const total = Number(user.total || 0);
@@ -120,7 +110,7 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
             <strong className="ud-name">{user.name}</strong>
             <code className="ud-uuid" title={user.uuid}>{user?.uuid ? `${user.uuid.slice(0, 8)}…` : '—'}</code>
           </div>
-          <Badge tone={st.tone}>{st.label}</Badge>
+          <UserStatusBadges user={user} />
         </header>
 
         <section className="ud-usage" aria-label={t('totalUsage', 'Total usage')}>

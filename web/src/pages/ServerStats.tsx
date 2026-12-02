@@ -16,7 +16,7 @@ import { settle } from '../hooks/settle';
 import { useLive } from '../context/LiveContext';
 import { useAuth } from '../context/AuthContext';
 import {
-  Button, Card, DataTable, EmptyState, ErrorState, PageHeader, SkeletonTable, StatusBadge, Tabs,
+  Button, Card, DataTable, EmptyState, ErrorState, PageHeader, SkeletonTable, StatusBadge, UserStatusBadges, Tabs,
 } from '../components/ui';
 import KpiCard from '../components/dashboard/KpiCard';
 import AlertStrip from '../components/dashboard/AlertStrip';
@@ -74,24 +74,6 @@ const deriveNotifications = ({ users, nodes, nodeStatus, serverNotifs, probesRea
     const pref = alertPrefKey(n.id);
     return !pref || prefs[pref] !== false;
   });
-};
-
-const userStatusOf = (u: any) => {
-  if (u.online || Number(u.active_connections || 0) > 0) return 'online';
-  const d = daysUntil(u.expiry_date);
-  if (d < 0) return 'danger';
-  if (u.is_active === false) return 'offline';
-  if (d <= 7) return 'warning';
-  return 'away';
-};
-
-const statusLabelFor = (u: any, t: any) => {
-  const st = userStatusOf(u);
-  if (st === 'online') return t('statusOnline', 'Online');
-  if (st === 'danger') return t('expired', 'Expired');
-  if (st === 'offline') return t('disabled', 'Disabled');
-  if (st === 'warning') return t('expiringSoon', 'Expiring soon');
-  return t('statusOffline', 'Offline');
 };
 
 const fmtUpdated = (date: Date | null) => {
@@ -454,7 +436,7 @@ const ServerStats = () => {
     { key: 'plan', label: t('th_plan', 'Plan'), hideOnMobile: true,
       render: (u: any) => (u.max_logins === 0 ? t('unlimited', 'Unlimited') : t('devicesCount', 'Devices: {{count}}', { count: u.max_logins })) },
     { key: 'status', label: t('th_status', 'Status'),
-      render: (u: any) => <StatusBadge status={userStatusOf(u)} label={statusLabelFor(u, t)} /> },
+      render: (u: any) => <UserStatusBadges user={u} /> },
     { key: 'used', label: t('th_dataUsed', 'Data'), className: 'dt-num',
       render: (u: any) => formatBytes(u.used || 0) },
     { key: 'sessions', label: t('th_sessions', 'Sessions'), className: 'dt-num', hideOnMobile: true,
