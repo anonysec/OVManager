@@ -22,8 +22,7 @@ import CommandPalette from '../components/CommandPalette';
 import ShortcutsHelp from '../components/ShortcutsHelp';
 import MobileNav from '../components/MobileNav';
 import RouteProgress from '../components/RouteProgress';
-import { readPrefs, alertPrefKey, DATA_REFRESH_SEC } from '../utils/notifPrefs';
-import { ALERTS_DISMISSED_EVENT, clearDismissedAlerts, dismissAlerts, readDismissedAlerts } from '../utils/alertDismiss';
+import { ALERTS_DISMISSED_EVENT, DATA_REFRESH_SEC, alertPrefKey, clearDismissedAlerts, dismissAlerts, readDismissedAlerts, readPrefs } from '../utils/notifPrefs';
 import { getDisplayTimezone, setDisplayTimezone } from '../utils/displayTimezone';
 import { settle } from '../hooks/settle';
 // SetupWizard.css is imported by SetupWizard.tsx (the page that owns those styles).

@@ -322,9 +322,8 @@ func (h *Handler) checkBackups() check {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		if errors.Is(err, fs.ErrPermission) {
-			// The updater ran as root and left this directory 0700 root:root;
-			// the panel user then cannot read or write its own backups. Saying
-			// "no backup created" here sends the operator down the wrong path.
+			// A root-owned 0700 backups dir is unreadable to the panel user;
+			// "no backup created" would hide the real cause.
 			return entry("backups", "warn", "The panel cannot read its backup directory.",
 				"Fix ownership so the panel user owns it: chown -R ovmanager:ovmanager "+dir, detail)
 		}

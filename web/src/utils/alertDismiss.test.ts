@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ALERTS_DISMISSED_EVENT, dismissAlerts, readDismissedAlerts } from './alertDismiss';
+import { ALERTS_DISMISSED_EVENT, dismissAlerts, readDismissedAlerts } from './notifPrefs';
 
 beforeEach(() => sessionStorage.clear());
 

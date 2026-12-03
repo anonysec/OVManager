@@ -351,11 +351,9 @@ func serveMode(tlsEnabled bool, port string) (string, bool) {
 	return net.JoinHostPort(host, port), tlsEnabled
 }
 
-// serveTLS keeps TLSConfig.Certificates empty so GetCertificate (and
-// therefore the on-disk reload) runs on every handshake. Passing the files
-// makes ServeTLS cache the startup pair; any client without SNI — notably a
-// browser opening the panel by IP — then keeps receiving the certificate from
-// process start, even after ACME renews it.
+// serveTLS keeps Certificates empty so GetCertificate reloads on every
+// handshake. Passing the files caches the startup pair and breaks clients
+// without SNI, such as a browser opening the panel by IP.
 func serveTLS(srv *http.Server) error {
 	return srv.ListenAndServeTLS("", "")
 }
@@ -368,9 +366,7 @@ func newServer(addr string, handler http.Handler) *http.Server {
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       120 * time.Second,
-		// Tee handshake failures into the counter while keeping the exact
-		// stderr/journal output operators already rely on.
-		ErrorLog: log.New(io.MultiWriter(os.Stderr, tlsmon.LogWriter), "", log.LstdFlags),
+		ErrorLog:          log.New(io.MultiWriter(os.Stderr, tlsmon.LogWriter), "", log.LstdFlags),
 	}
 }
 

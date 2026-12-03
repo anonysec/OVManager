@@ -1,9 +1,8 @@
 // Copyright (c) 2026 anonysec
 // SPDX-License-Identifier: MIT
 
-// Journal tails mix real faults with internet scanners probing the TLS
-// listener. Keep every line, but mark handshake failures so the UI can group
-// them per source and hide them by default without ever dropping them.
+// Keep every journal line, but mark TLS probe failures so the UI can group
+// and hide them without dropping them.
 
 export type LogLevel = 'error' | 'warn' | 'info';
 export type LogPreset = 'all' | 'errors' | 'warnings';

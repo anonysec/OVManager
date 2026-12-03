@@ -1,9 +1,8 @@
 // Copyright (c) 2026 anonysec
 // SPDX-License-Identifier: MIT
 
-// Package tlsmon counts TLS handshake failures by source over a short window.
-// It is fed by the HTTP server's error log and read by the dashboard so a
-// probe burst becomes an alert instead of a wall of red log lines.
+// Package tlsmon counts TLS handshake failures by source so a probe burst
+// becomes an alert instead of a wall of red log lines.
 package tlsmon
 
 import (
@@ -16,22 +15,17 @@ import (
 )
 
 const (
-	// Window is the rolling period a burst is measured over.
-	Window = 5 * time.Minute
-	// maxSources bounds memory; a scan cannot grow the map without limit.
-	maxSources = 256
-	// maxReported caps the snapshot payload.
+	Window      = 5 * time.Minute
+	maxSources  = 256
 	maxReported = 10
 )
 
-// Source is one client address that failed the TLS handshake.
 type Source struct {
 	IP       string `json:"ip"`
 	Count    int    `json:"count"`
 	LastSeen int64  `json:"last_seen"`
 }
 
-// Stats is the dashboard-facing snapshot.
 type Stats struct {
 	WindowSeconds int      `json:"window_seconds"`
 	Total         int      `json:"total"`
@@ -49,7 +43,6 @@ var (
 	ipRe    = regexp.MustCompile(`(?i)\bfrom\s+(\[[0-9a-fA-F:]+\]|[0-9a-fA-F:.]+):\d+`)
 )
 
-// Record counts one log line when it is a TLS handshake failure with a source.
 func Record(line string) {
 	if !strings.Contains(strings.ToLower(line), "tls handshake error") {
 		return
@@ -84,7 +77,6 @@ func recordAt(ip string, now time.Time) {
 	rec.last = now
 }
 
-// Snapshot returns the failures inside the window, busiest source first.
 func Snapshot() Stats {
 	return snapshotAt(time.Now())
 }

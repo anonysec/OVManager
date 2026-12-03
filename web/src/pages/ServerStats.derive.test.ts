@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { deriveNotifications } from '../utils/dashboardAlerts';
+import { deriveNotifications } from '../utils/notifPrefs';
 
 const t = (_key: string, fallback?: any, opts?: any) => {
   const template = typeof fallback === 'string' ? fallback : _key;

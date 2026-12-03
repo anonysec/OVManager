@@ -1,9 +1,8 @@
 // Copyright (c) 2026 anonysec
 // SPDX-License-Identifier: MIT
 
-// Connection and account state are independent facts. A single enum let
-// "online" hide an expired or disabled account, so an expired user with a
-// live session read as healthy. Keep them separate and let the UI show both.
+// Connection and account state are independent, so an expired session is not
+// hidden by an "online" badge.
 import { daysUntil } from './time';
 
 export type ConnectionState = 'online' | 'offline';
@@ -12,9 +11,7 @@ export type AccountState = 'active' | 'expiring' | 'expired' | 'disabled';
 export type UserSignals = {
   connection: ConnectionState;
   account: AccountState;
-  /** Quota used up. Distinct from an expired date, and shown separately. */
   outOfData: boolean;
-  /** Mirrors the panel's activation block: past expiry OR quota used up. */
   blocked: boolean;
 };
 
@@ -45,7 +42,6 @@ const ACCOUNT_RANK: Record<AccountState, number> = {
 };
 
 
-/** Connected users first, then by account urgency. */
 export const userStatusSortValue = (u: any): number => {
   const { connection, account } = userSignals(u);
   return (connection === 'online' ? 0 : 10) + ACCOUNT_RANK[account];

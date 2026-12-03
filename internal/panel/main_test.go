@@ -12,10 +12,8 @@ import (
 	"github.com/anonysec/OVManager/internal/audit"
 )
 
-// audit.Path caches its default once per process. Without a package-wide
-// override, the first test that records an event can bind the live
-// DataDir/audit.jsonl, and later t.Setenv calls cannot move it. Running the
-// suite on an installed host then appends test events to the real trail.
+// audit.Path caches its default once per process, so tests must bind a temp
+// DataDir before the first event or they append to the live trail.
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "ovmanager-panel-test-")
 	if err != nil {

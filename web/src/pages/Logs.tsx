@@ -132,8 +132,7 @@ const Logs = () => {
   }, [output, follow, activeTab]);
 
   const parsed = useMemo(() => parseLogLines(output), [output]);
-  // A text search is an explicit request to find something, including probes:
-  // alert links arrive with q=<ip>, and hiding the match would be a dead end.
+  // A search must find probes too; alert links pass q=<ip>.
   const hidingProbes = hideProbes && !query.trim();
   const filtered = useMemo(
     () => filterLogItems(parsed.items, { preset, hideProbes: hidingProbes, muted, query }),
