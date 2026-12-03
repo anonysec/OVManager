@@ -880,5 +880,11 @@
   "logsMuteError": "Не удалось сохранить скрытые источники.",
   "thresholdTlsSource": "Предупреждать при {{n}} сбоях TLS с одного источника (5 мин)",
   "thresholdTlsTotal": "Предупреждать при {{n}} сбоях TLS всего (5 мин)",
-  "palTriggerLabel": "Поиск K — страницы, пользователи, узлы…"
+  "palTriggerLabel": "Поиск K — страницы, пользователи, узлы…",
+  "dismissGroupAlerts": "Скрыть предупреждения: {{group}}",
+  "showMoreAlerts": "+{{count}} ещё",
+  "notifUsersOverQuota": "{{count}} пользователей исчерпали данные",
+  "notifUsersNearQuota": "{{count}} пользователей близки к лимиту",
+  "notifUsersOverQuotaDetail": "Откройте фильтр «Данные исчерпаны»",
+  "notifUsersNearQuotaDetail": "У нескольких пользователей почти закончился лимит"
 }

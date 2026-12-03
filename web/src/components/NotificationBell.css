@@ -21,8 +21,22 @@
   display: none;
 }
 .notification-popover.is-open { display: block; }
-.notif-head { display:flex; align-items:center; justify-content:space-between; margin-bottom: 10px; }
+.notif-head { display:flex; align-items:center; justify-content:space-between; gap: var(--space-2); margin-bottom: 10px; }
 .notif-head strong { font-family: var(--font-display); font-size: var(--font-size-md); }
+.notif-head-actions { display:flex; align-items:center; gap: var(--space-2); }
+.notif-dismiss-all {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+.notif-dismiss-all:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.notif-dismiss-all:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .notif-refresh { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: var(--radius-md); min-width: 44px; min-height: 44px; width: 44px; height: 44px; cursor: pointer; }
 .notif-refresh:hover { color: var(--orange); border-color: var(--orange); }
 .notif-refresh:focus-visible { outline: none; border-color: var(--focus-ring); box-shadow: var(--focus-ring-shadow); }
@@ -57,4 +71,5 @@
 .modal-grid .input-group { margin-bottom: 0; }
 @media (max-width: 640px) {
   .modal-grid { grid-template-columns: 1fr; }
+  .notif-dismiss-all { min-height: 44px; }
 }

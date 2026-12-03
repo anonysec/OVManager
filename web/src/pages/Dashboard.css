@@ -399,6 +399,34 @@ button.ds-kpi:hover {
 .ds-alert-group-msg:hover { color: var(--text-primary); }
 .ds-alert-group-msg:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
+.ds-alert-group-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ds-alert-group-dismiss:hover {
+  color: var(--text-primary);
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+
+.ds-alert-group-dismiss:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.ds-alert-row--more { justify-content: flex-end; }
+
 .ds-alert-group-body {
   margin: 0;
   padding: 0;
@@ -1265,6 +1293,12 @@ button.ds-kpi:hover {
   .ds-chart-inline-stats { gap: var(--space-3); }
   .ds-hide-mobile { display: none; }
   .ds-alerts { padding: var(--space-3); }
+  /* Alert actions must be removable with a thumb, not a 0.7rem target. */
+  .ds-alert-row { min-height: 48px; }
+  .ds-alert-row-time { display: none; }
+  .ds-alert-action { min-height: 44px; min-width: 44px; padding: 8px 10px; }
+  .ds-alert-group-dismiss { width: 44px; height: 44px; }
+  .ds-alerts-more { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

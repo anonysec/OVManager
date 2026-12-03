@@ -50,6 +50,24 @@ describe('deriveNotifications TLS burst', () => {
     expect(out.some((n) => n.id.startsWith('tls-'))).toBe(false);
   });
 
+  it('collapses a crowd of over-quota users into one alert', () => {
+    const users = Array.from({ length: 4 }, (_, i) => ({
+      uuid: `u${i}`, name: `user${i}`, total: 100, used: 100, is_active: true,
+    }));
+    const out = deriveNotifications({ ...base, users });
+    expect(out.filter((n) => n.id.startsWith('quota-'))).toHaveLength(1);
+    expect(out.find((n) => n.id === 'quota-over')?.link).toBe('/users?view=quota');
+  });
+
+  it('keeps exact rows when only a few users are near quota', () => {
+    const users = [
+      { uuid: 'a', name: 'a', total: 100, used: 85, is_active: true },
+      { uuid: 'b', name: 'b', total: 100, used: 90, is_active: true },
+    ];
+    const out = deriveNotifications({ ...base, users });
+    expect(out.filter((n) => n.id.startsWith('quota-')).map((n) => n.id).sort()).toEqual(['quota-a', 'quota-b']);
+  });
+
   it('respects the alert preference', () => {
     localStorage.setItem('ovmanager-pref-alert-tls', 'false');
     const out = deriveNotifications({

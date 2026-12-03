@@ -64,17 +64,30 @@ export const deriveNotifications = ({ users, nodes, nodeStatus, serverNotifs, pr
     const link = s.type === 'threshold_expiry' ? '/users' : '/nodes';
     out.push({ id: key, level: s.level || 'warning', link, title: s.title });
   });
+  // A fleet with many tight quotas must not turn the rail into a wall: keep
+  // exact rows for a few, then one summary row that opens the matching filter.
+  const overQuota: any[] = [];
+  const nearQuota: any[] = [];
   (users || []).forEach((u: any) => {
     const quota = Number(u.total || 0);
-    if (quota > 0) {
-      const pct = Number(u.used || 0) / quota;
-      if (pct >= 1) {
-        out.push({ id: `quota-${u.uuid}`, level: 'danger', link: `/users?user=${u.uuid}`, title: t('notifUserOverQuota', 'User {{name}} over quota', { name: u.name }) });
-      } else if (pct >= 0.8) {
-        out.push({ id: `quota-${u.uuid}`, level: 'warning', link: `/users?user=${u.uuid}`, title: t('notifUserNearQuota', 'User {{name}} at {{pct}}% of quota', { name: u.name, pct: Math.round(pct * 100) }) });
-      }
-    }
+    if (quota <= 0) return;
+    const pct = Number(u.used || 0) / quota;
+    if (pct >= 1) overQuota.push(u);
+    else if (pct >= 0.8) nearQuota.push(u);
   });
+  if (overQuota.length > 3) {
+    out.push({ id: 'quota-over', level: 'danger', link: '/users?view=quota', title: t('notifUsersOverQuota', '{{count}} users out of data', { count: overQuota.length }) });
+  } else {
+    overQuota.forEach((u) => out.push({ id: `quota-${u.uuid}`, level: 'danger', link: `/users?user=${u.uuid}`, title: t('notifUserOverQuota', 'User {{name}} over quota', { name: u.name }) }));
+  }
+  if (nearQuota.length > 3) {
+    out.push({ id: 'quota-near', level: 'warning', link: '/users?view=active', title: t('notifUsersNearQuota', '{{count}} users near quota', { count: nearQuota.length }) });
+  } else {
+    nearQuota.forEach((u) => out.push({
+      id: `quota-${u.uuid}`, level: 'warning', link: `/users?user=${u.uuid}`,
+      title: t('notifUserNearQuota', 'User {{name}} at {{pct}}% of quota', { name: u.name, pct: Math.round((Number(u.used || 0) / Number(u.total || 1)) * 100) }),
+    }));
+  }
   const prefs = readPrefs();
   return out.filter((n) => {
     const pref = alertPrefKey(n.id);

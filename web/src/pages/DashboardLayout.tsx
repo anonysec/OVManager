@@ -23,6 +23,7 @@ import ShortcutsHelp from '../components/ShortcutsHelp';
 import MobileNav from '../components/MobileNav';
 import RouteProgress from '../components/RouteProgress';
 import { readPrefs, alertPrefKey, DATA_REFRESH_SEC } from '../utils/notifPrefs';
+import { ALERTS_DISMISSED_EVENT, dismissAlerts, readDismissedAlerts } from '../utils/alertDismiss';
 import { getDisplayTimezone, setDisplayTimezone } from '../utils/displayTimezone';
 import { settle } from '../hooks/settle';
 // SetupWizard.css is imported by SetupWizard.tsx (the page that owns those styles).
@@ -138,7 +139,14 @@ const DashboardLayout = () => {
   const { i18n, t } = useTranslation();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<LayoutNotif[]>([]);
+  const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(readDismissedAlerts);
   const [notifOpen, setNotifOpen] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setDismissedAlerts(readDismissedAlerts());
+    window.addEventListener(ALERTS_DISMISSED_EVENT, sync);
+    return () => window.removeEventListener(ALERTS_DISMISSED_EVENT, sync);
+  }, []);
   const [langOpen, setLangOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const langRef = useRef(null);
@@ -309,17 +317,25 @@ const DashboardLayout = () => {
         }
       });
       // Full users notification removed: a user simply using their allocated device slots is not an alert.
+      const overQuota: any[] = [];
+      const nearQuota: any[] = [];
       users.forEach((u: any) => {
         const quota = Number(u.total || 0);
-        if (quota > 0) {
-          const pct = Number(u.used || 0) / quota;
-          if (pct >= 1) {
-            out.push({ id: `quota-${u.uuid}`, level: 'danger', title: t('notifUserOverQuota', 'User {{name}} over quota', { name: u.name }), detail: t('notifUserOverQuotaDetail', 'Usage exceeded. It will be disabled on next check') });
-          } else if (pct >= 0.8) {
-            out.push({ id: `quota-${u.uuid}`, level: 'warning', title: t('notifUserNearQuota', 'User {{name}} at {{pct}}% of quota', { name: u.name, pct: Math.round(pct * 100) }), detail: t('notifUserNearQuotaDetail', 'Quota almost used up') });
-          }
-        }
+        if (quota <= 0) return;
+        const pct = Number(u.used || 0) / quota;
+        if (pct >= 1) overQuota.push(u);
+        else if (pct >= 0.8) nearQuota.push(u);
       });
+      if (overQuota.length > 3) {
+        out.push({ id: 'quota-over', level: 'danger', title: t('notifUsersOverQuota', '{{count}} users out of data', { count: overQuota.length }), detail: t('notifUsersOverQuotaDetail', 'Open the out-of-data filter') });
+      } else {
+        overQuota.forEach((u) => out.push({ id: `quota-${u.uuid}`, level: 'danger', title: t('notifUserOverQuota', 'User {{name}} over quota', { name: u.name }), detail: t('notifUserOverQuotaDetail', 'Usage exceeded. It will be disabled on next check') }));
+      }
+      if (nearQuota.length > 3) {
+        out.push({ id: 'quota-near', level: 'warning', title: t('notifUsersNearQuota', '{{count}} users near quota', { count: nearQuota.length }), detail: t('notifUsersNearQuotaDetail', 'Quota almost used up for several users') });
+      } else {
+        nearQuota.forEach((u) => out.push({ id: `quota-${u.uuid}`, level: 'warning', title: t('notifUserNearQuota', 'User {{name}} at {{pct}}% of quota', { name: u.name, pct: Math.round((Number(u.used || 0) / Number(u.total || 1)) * 100) }), detail: t('notifUserNearQuotaDetail', 'Quota almost used up') }));
+      }
       const authFailures = Number(security.auth_failures ?? security.auth_errors ?? 0);
       if (authFailures > 0) out.push({ id: 'auth', level: 'danger', title: t('notifAuthErrors', '{{count}} auth errors (8h)', { count: authFailures }), detail: t('notifAuthErrorsDetail', 'Failed authentications across nodes') });
       const prefs = readPrefs();
@@ -344,7 +360,11 @@ const DashboardLayout = () => {
     return () => { if (id) clearInterval(id); window.removeEventListener('ovmanager-prefs-changed', onPrefs); };
   }, [loadNotifications]);
 
-  const notifCount = notifications.length;
+  const activeNotifications = notifications.filter((n) => !dismissedAlerts.has(n.id));
+  const notifCount = activeNotifications.length;
+  const dismissAllNotifications = () => {
+    setDismissedAlerts(dismissAlerts(activeNotifications.map((n) => n.id)));
+  };
   const levelClass = (lvl: string) => (lvl === 'danger' ? 'danger' : lvl === 'info' ? 'info' : 'warning');
   const ThemeIcon = theme === 'light' ? FiSun : theme === 'dark' ? FiMoon : FiMonitor;
   const themeLabel = theme === 'light'
@@ -445,15 +465,26 @@ const DashboardLayout = () => {
                   <div className={`notification-popover ${notifOpen ? 'is-open' : ''}`} role="dialog" aria-hidden={!notifOpen} hidden={!notifOpen} inert={!notifOpen} aria-label={t('notifTitle', 'Notifications')}>
                     <div className="notif-head">
                       <strong>{t('notifTitle')}</strong>
-                      {notifCount > 0 && <button type="button" className="notif-refresh" onClick={loadNotifications} aria-label={t('notifRefresh', 'Refresh notifications')}>↻</button>}
+                      <div className="notif-head-actions">
+                        {notifCount > 0 && (
+                          <button type="button" className="notif-dismiss-all" onClick={dismissAllNotifications}>
+                            {t('dismissAll', 'Dismiss all')}
+                          </button>
+                        )}
+                        {notifCount > 0 && <button type="button" className="notif-refresh" onClick={loadNotifications} aria-label={t('notifRefresh', 'Refresh notifications')}>↻</button>}
+                      </div>
                     </div>
                     {notifCount === 0 ? (
                       <p className="notification-empty">{t('notifEmpty')}</p>
                     ) : (
-                      notifications.map((n, i) => {
+                      activeNotifications.map((n, i) => {
                         let href = '/logs';
                         if (n.id?.startsWith('node-')) {
                           href = `/nodes?node=${n.id.replace('node-', '')}`;
+                        } else if (n.id === 'quota-over') {
+                          href = '/users?view=quota';
+                        } else if (n.id === 'quota-near') {
+                          href = '/users?view=active';
                         } else if (n.id?.startsWith('exp-') || n.id?.startsWith('inact-') || n.id?.startsWith('quota-')) {
                           href = `/users?user=${n.id.replace(/^(exp|inact|quota)-/, '')}`;
                         } else if (n.id === 'auth') {

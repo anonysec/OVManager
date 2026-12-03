@@ -5,8 +5,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FiAlertOctagon, FiAlertTriangle, FiCheckCircle, FiChevronDown, FiInfo } from 'react-icons/fi';
+import { FiAlertOctagon, FiAlertTriangle, FiCheckCircle, FiChevronDown, FiInfo, FiX } from 'react-icons/fi';
 import { fmtDateTime } from '../../utils/time';
+import { ALERTS_DISMISSED_EVENT, dismissAlerts, readDismissedAlerts } from '../../utils/alertDismiss';
 
 type AlertItem = {
   id: string;
@@ -32,13 +33,16 @@ const groupOf = (level?: string): GroupKey => {
 };
 
 const SNOOZE_MS = 60 * 60 * 1000;
+// Keep the expanded rail scannable; the rest stay one click away.
+const ROW_CAP = 5;
 
 export default function AlertStrip({ items, onClear }: { items?: AlertItem[] | null; onClear?: (() => void) | null }) {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState<Set<GroupKey>>(new Set());
+  const [showAll, setShowAll] = useState<Set<GroupKey>>(new Set());
   const snoozeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const [dismissed, setDismissed] = useState<Set<string>>(readDismissedAlerts);
   const [snoozed, setSnoozed] = useState<Set<string>>(new Set());
   const [seen, setSeen] = useState<Record<string, number>>({});
 
@@ -59,6 +63,13 @@ export default function AlertStrip({ items, onClear }: { items?: AlertItem[] | n
   useEffect(() => () => {
     for (const t of snoozeTimers.current) clearTimeout(t);
     snoozeTimers.current = [];
+  }, []);
+
+  // The bell can dismiss the same alert; keep both surfaces in step.
+  useEffect(() => {
+    const sync = () => setDismissed(readDismissedAlerts());
+    window.addEventListener(ALERTS_DISMISSED_EVENT, sync);
+    return () => window.removeEventListener(ALERTS_DISMISSED_EVENT, sync);
   }, []);
 
   const all = items || [];
@@ -87,8 +98,14 @@ export default function AlertStrip({ items, onClear }: { items?: AlertItem[] | n
     });
   };
 
-  const dismiss = (id: string) => {
-    setDismissed((prev) => new Set(prev).add(id));
+  const remember = (ids: string[]) => {
+    setDismissed(dismissAlerts(ids));
+  };
+
+  const dismiss = (id: string) => remember([id]);
+
+  const dismissGroup = (key: GroupKey) => {
+    remember(grouped[key].map((it) => it.id));
   };
 
   const snooze = (id: string) => {
@@ -104,7 +121,7 @@ export default function AlertStrip({ items, onClear }: { items?: AlertItem[] | n
   };
 
   const dismissAll = () => {
-    setDismissed(new Set(visible.map((it) => it.id)));
+    remember(visible.map((it) => it.id));
     if (onClear) onClear();
   };
 
@@ -152,10 +169,19 @@ export default function AlertStrip({ items, onClear }: { items?: AlertItem[] | n
                 >
                   {first.title}
                 </button>
+                <button
+                  type="button"
+                  className="ds-alert-group-dismiss"
+                  aria-label={t('dismissGroupAlerts', 'Dismiss {{group}} alerts', { group: t(labelKey, fallback) })}
+                  title={t('dismissGroupAlerts', 'Dismiss {{group}} alerts', { group: t(labelKey, fallback) })}
+                  onClick={() => dismissGroup(key)}
+                >
+                  <FiX aria-hidden="true" />
+                </button>
               </div>
               {isOpen && (
                 <ul className="ds-alert-group-body">
-                  {list.map((n) => (
+                  {(showAll.has(key) ? list : list.slice(0, ROW_CAP)).map((n) => (
                     <li key={n.id} className="ds-alert-row">
                       <span className="ds-alert-row-time">
                         {seen[n.id] ? fmtDateTime(new Date(seen[n.id]).toISOString()) : t('notAvailable', '—')}
@@ -179,17 +205,26 @@ export default function AlertStrip({ items, onClear }: { items?: AlertItem[] | n
                       </span>
                     </li>
                   ))}
+                  {list.length > ROW_CAP && !showAll.has(key) && (
+                    <li className="ds-alert-row ds-alert-row--more">
+                      <button
+                        type="button"
+                        className="ds-alert-action"
+                        onClick={() => setShowAll((prev) => new Set(prev).add(key))}
+                      >
+                        {t('showMoreAlerts', '+{{count}} more', { count: list.length - ROW_CAP })}
+                      </button>
+                    </li>
+                  )}
                 </ul>
               )}
             </section>
           );
         })}
       </div>
-      {onClear && (
-        <button type="button" className="ds-alerts-more" onClick={dismissAll}>
-          {t('dismissAll', 'Dismiss all')}
-        </button>
-      )}
+      <button type="button" className="ds-alerts-more" onClick={dismissAll}>
+        {t('dismissAll', 'Dismiss all')}
+      </button>
     </div>
   );
 }

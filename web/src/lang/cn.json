@@ -880,5 +880,11 @@
   "logsMuteError": "无法保存已隐藏的来源。",
   "thresholdTlsSource": "单一来源 5 分钟内出现 {{n}} 次 TLS 失败时警告",
   "thresholdTlsTotal": "5 分钟内 TLS 失败总数达到 {{n}} 时警告",
-  "palTriggerLabel": "搜索 K — 页面、用户、节点…"
+  "palTriggerLabel": "搜索 K — 页面、用户、节点…",
+  "dismissGroupAlerts": "忽略{{group}}警告",
+  "showMoreAlerts": "还有 {{count}} 条",
+  "notifUsersOverQuota": "{{count}} 位用户流量已用尽",
+  "notifUsersNearQuota": "{{count}} 位用户流量即将用尽",
+  "notifUsersOverQuotaDetail": "打开流量用尽筛选",
+  "notifUsersNearQuotaDetail": "多位用户的流量配额即将用完"
 }
