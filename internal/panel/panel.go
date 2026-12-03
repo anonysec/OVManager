@@ -495,16 +495,13 @@ func (h *Handler) clientIP(r *http.Request) string {
 	return auth.ClientIP(r)
 }
 
-// scheme only when X-Forwarded-Proto comes from a configured trusted proxy.
+// scheme/host use forwarded headers only when the peer is a configured
+// trusted proxy.
 func baseURL(r *http.Request) string {
-	scheme := "http"
-	if externallySecure(r) {
-		scheme = "https"
-	}
-	return scheme + "://" + r.Host + "/"
+	return auth.ExternalScheme(r) + "://" + auth.ExternalHost(r) + "/"
 }
 
-func externallySecure(r *http.Request) bool { return r.TLS != nil }
+func externallySecure(r *http.Request) bool { return auth.ExternallySecure(r) }
 
 func intQuery(r *http.Request, key string, def int) int {
 	if v := r.URL.Query().Get(key); v != "" {

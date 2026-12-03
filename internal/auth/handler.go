@@ -251,15 +251,12 @@ func (s *Service) originAllowed(origin string, r *http.Request) bool {
 		return false
 	}
 
-	requestScheme := "http"
-	if r.TLS != nil {
-		requestScheme = "https"
-	}
+	requestScheme := ExternalScheme(r)
 	if scheme != requestScheme {
 		return false
 	}
 
-	host := r.Host
+	host := ExternalHost(r)
 	if host == "" && r.URL != nil {
 		host = r.URL.Host
 	}
