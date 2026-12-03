@@ -229,7 +229,7 @@ const AlertsSection = () => {
         </div>
         <div className="sp-btn-group sp-mt-20">
           <LoadingButton className="btn btn-sm" isLoading={savingThresholds} onClick={saveThresholds} disabled={!telegramReady}>
-            {t('save', 'Save')}
+            {t('saveThresholds', 'Save thresholds')}
           </LoadingButton>
         </div>
       </Card>

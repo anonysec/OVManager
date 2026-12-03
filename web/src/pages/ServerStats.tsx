@@ -76,14 +76,14 @@ const ServerStats = () => {
 
     const res: any = await settle({
       ...(isOwner ? {
-        stats: apiClient.get('/server/info'),
-        nodes: apiClient.get('/nodes/'),
-        metrics: apiClient.get('/metrics/history?hours=24'),
+        stats: apiClient.get('/server/info', { silent: true }),
+        nodes: apiClient.get('/nodes/', { silent: true }),
+        metrics: apiClient.get('/metrics/history?hours=24', { silent: true }),
       } : {}),
-      users: apiClient.get('/users/'),
-      notifs: apiClient.get('/notifications/'),
-      activity: apiClient.get('/activity/?limit=8'),
-      ...(isOwner ? { topUsers: apiClient.get('/users/traffic/top') } : {}),
+      users: apiClient.get('/users/', { silent: true }),
+      notifs: apiClient.get('/notifications/', { silent: true }),
+      activity: apiClient.get('/activity/?limit=8', { silent: true }),
+      ...(isOwner ? { topUsers: apiClient.get('/users/traffic/top', { silent: true }) } : {}),
     });
 
     const nextErrors: any = {};
@@ -152,7 +152,7 @@ const ServerStats = () => {
       const results = await Promise.all(nodesData.map(async (n: any) => {
         if (!n.status) return [n.id, { status: 'inactive', session_diagnostics: {}, node_info: {}, latency_ms: 0, reachable: false }];
         try {
-          const r = await apiClient.get(`/nodes/${n.id}/status`, { timeout: 4000 });
+          const r = await apiClient.get(`/nodes/${n.id}/status`, { timeout: 4000, silent: true });
           return [n.id, r.data?.data || {}];
         } catch { return [n.id, { status: 'unreachable', session_diagnostics: undefined, node_info: undefined, latency_ms: 0, reachable: false }]; }
       }));
@@ -175,13 +175,13 @@ const ServerStats = () => {
     const request = ++usersRequestGen.current;
     const metricsRequest = isOwner ? ++metricsRequestGen.current : null;
     const res: any = await settle({
-      users: apiClient.get('/users/'),
+      users: apiClient.get('/users/', { silent: true }),
       ...(includeSecondaryData ? {
-        notifs: apiClient.get('/notifications/'),
-        activity: apiClient.get('/activity/?limit=8'),
-        ...(isOwner ? { topUsers: apiClient.get('/users/traffic/top') } : {}),
+        notifs: apiClient.get('/notifications/', { silent: true }),
+        activity: apiClient.get('/activity/?limit=8', { silent: true }),
+        ...(isOwner ? { topUsers: apiClient.get('/users/traffic/top', { silent: true }) } : {}),
       } : {}),
-      ...(isOwner ? { metrics: apiClient.get('/metrics/history?hours=24') } : {}),
+      ...(isOwner ? { metrics: apiClient.get('/metrics/history?hours=24', { silent: true }) } : {}),
     });
     if (request !== usersRequestGen.current || (metricsRequest !== null && metricsRequest !== metricsRequestGen.current)) return;
 
@@ -236,7 +236,7 @@ const ServerStats = () => {
   const loadNodesEventWork = useCallback(async () => {
     const request = ++nodesRequestGen.current;
     try {
-      const response = await apiClient.get('/nodes/');
+      const response = await apiClient.get('/nodes/', { silent: true });
       if (request !== nodesRequestGen.current) return;
       if (response.data?.success === false) throw new Error(response.data?.msg || 'Could not load nodes');
       const nodesData = asList(response.data, 'nodes');
@@ -251,7 +251,7 @@ const ServerStats = () => {
       const results = await Promise.all(nodesData.map(async (n: any) => {
         if (!n.status) return [n.id, { status: 'inactive', session_diagnostics: {}, node_info: {}, latency_ms: 0, reachable: false }];
         try {
-          const r = await apiClient.get(`/nodes/${n.id}/status`, { timeout: 4000 });
+          const r = await apiClient.get(`/nodes/${n.id}/status`, { timeout: 4000, silent: true });
           return [n.id, r.data?.data || {}];
         } catch { return [n.id, { status: 'unreachable', session_diagnostics: undefined, node_info: undefined, latency_ms: 0, reachable: false }]; }
       }));

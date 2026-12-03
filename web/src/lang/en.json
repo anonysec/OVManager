@@ -880,7 +880,7 @@
   "logsMuteError": "Could not save muted sources.",
   "thresholdTlsSource": "Warn at {{n}} TLS failures from one source (5 min)",
   "thresholdTlsTotal": "Warn at {{n}} TLS failures total (5 min)",
-  "palTriggerLabel": "Search K — pages, users, nodes…",
+  "palTriggerLabel": "Search {{shortcut}} — pages, users, nodes…",
   "dismissGroupAlerts": "Dismiss {{group}} alerts",
   "showMoreAlerts": "+{{count}} more",
   "notifUsersOverQuota": "{{count}} users out of data",
@@ -890,5 +890,7 @@
   "alertsHiddenSession": "{{count}} alerts hidden for this session",
   "showAlerts": "Show",
   "notifHidden": "{{count}} notifications hidden",
-  "notifHiddenSession": "All notifications are hidden for this session."
+  "notifHiddenSession": "All notifications are hidden for this session.",
+  "saveThresholds": "Save thresholds",
+  "keepOneUserHint": "Delete is disabled until another user exists — the panel must keep at least one."
 }

@@ -896,6 +896,12 @@
 }
 
 
+.um-note {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
 /* ---- User Management: online view, pills, search, actions ---- */
 .seg-toggle button.active { background: var(--accent); color: var(--accent-contrast); }
 

@@ -66,6 +66,8 @@ const LiveOnlineStat = () => {
   );
 };
 
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+
 type LayoutNotif = {
   id: string;
   level: string;
@@ -289,12 +291,12 @@ const DashboardLayout = () => {
   const loadNotifications = useCallback(async () => {
     try {
       const res: any = await settle({
-        users: apiClient.get('/users/'),
+        users: apiClient.get('/users/', { silent: true }),
         ...(userRole === 'owner' ? {
-          nodes: apiClient.get('/nodes/'),
-          security: apiClient.get('/security/summary?hours=8'),
+          nodes: apiClient.get('/nodes/', { silent: true }),
+          security: apiClient.get('/security/summary?hours=8', { silent: true }),
         } : {}),
-        serverNotifs: apiClient.get('/notifications/'),
+        serverNotifs: apiClient.get('/notifications/', { silent: true }),
       });
 
       const users = asList(res.users.ok ? res.users.data : null, 'users');
@@ -441,11 +443,11 @@ const DashboardLayout = () => {
                   type="button"
                   className="topbar-search-trigger"
                   onClick={openCommandPalette}
-                  aria-label={t('palTriggerLabel', 'Search pages, users, nodes… (Command K)')}
+                  aria-label={t('palTriggerLabel', 'Search {{shortcut}} — pages, users, nodes…', { shortcut: IS_MAC ? 'K' : 'Ctrl K' })}
                 >
                   <FiSearch aria-hidden="true" />
                   <span>{t('palSearch', 'Search')}</span>{' '}
-                  <kbd><FiCommand aria-hidden="true" />K</kbd>
+                  <kbd>{IS_MAC ? <FiCommand aria-hidden="true" /> : 'Ctrl '}K</kbd>
                 </button>
                 <div className="lang-picker-wrap" ref={langRef}>
                   <button type="button" className={`icon-btn${langOpen ? ' active' : ''}`} onClick={() => setLangOpen(o => !o)} title={t('language', 'Language')} aria-label={t('changeLanguage', 'Change language')} aria-expanded={langOpen} aria-haspopup="menu">

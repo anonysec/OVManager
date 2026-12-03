@@ -93,7 +93,7 @@ const Logs = () => {
   const fetchLogs = useCallback(async (opts: { background?: boolean } = {}) => {
     if (!opts.background) { setError(''); setLoading(true); }
     try {
-      const res = await apiClient.get('/logs', { params: { lines } });
+      const res = await apiClient.get('/logs', { params: { lines }, silent: true });
       setOutput(res.data || '');
       setError('');
     } catch (e) {

@@ -880,7 +880,7 @@
   "logsMuteError": "ذخیره منابع بی‌صدا ناموفق بود.",
   "thresholdTlsSource": "هشدار در {{n}} خطای TLS از یک منبع (۵ دقیقه)",
   "thresholdTlsTotal": "هشدار در {{n}} خطای TLS در مجموع (۵ دقیقه)",
-  "palTriggerLabel": "جستجو K — صفحه‌ها، کاربران، نودها…",
+  "palTriggerLabel": "جستجو {{shortcut}} — صفحه‌ها، کاربران، نودها…",
   "dismissGroupAlerts": "بستن هشدارهای {{group}}",
   "showMoreAlerts": "+{{count}} مورد دیگر",
   "notifUsersOverQuota": "{{count}} کاربر با پایان داده",
@@ -890,5 +890,7 @@
   "alertsHiddenSession": "{{count}} هشدار برای این نشست پنهان شده است",
   "showAlerts": "نمایش",
   "notifHidden": "{{count}} اعلان پنهان شده است",
-  "notifHiddenSession": "همه اعلان‌ها برای این نشست پنهان شده‌اند."
+  "notifHiddenSession": "همه اعلان‌ها برای این نشست پنهان شده‌اند.",
+  "saveThresholds": "ذخیره آستانه‌ها",
+  "keepOneUserHint": "حذف تا وجود کاربر دیگری غیرفعال است — پنل باید حداقل یک کاربر را نگه دارد."
 }

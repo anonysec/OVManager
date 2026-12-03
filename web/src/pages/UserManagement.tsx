@@ -88,7 +88,7 @@ const UserManagement = () => {
     setLoadError(false);
     if (!background) setIsLoading((prev) => (usersRef.current.length === 0 ? true : prev));
     try {
-      const response = await apiClient.get('/users/');
+      const response = await apiClient.get('/users/', { silent: true });
       const list = asList(response.data, 'users');
       setUsers(list);
       setLoadError(false);
@@ -784,6 +784,12 @@ const UserManagement = () => {
           <Button size="sm" variant="danger" disabled={bulkBusy || bulkDeletesAll} title={bulkDeletesAll ? t('keepOneUser', 'You must keep at least one user') : undefined} icon={<FiTrash2 size={14} aria-hidden="true" />} onClick={() => confirmBulk('delete', 'deleteUsers', 'confirmBulkDelete', t('delete', 'Delete'))}>{t('delete', 'Delete')}</Button>
           <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>{t('clear', 'Clear')}</Button>
         </div>
+      )}
+
+      {keepOneUser && !isLoading && (
+        <p className="um-note" role="note">
+          {t('keepOneUserHint', 'Delete is disabled until another user exists — the panel must keep at least one.')}
+        </p>
       )}
 
       {isLoading && users.length === 0 ? (

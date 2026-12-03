@@ -185,7 +185,7 @@ describe('UserManagement session actions', () => {
     expect(apiClient.post).not.toHaveBeenCalledWith('/users/id/1/disconnect');
     await waitFor(() => expect(screen.getByText('2 session(s) terminated.')).toBeTruthy());
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/users/id/1/sessions'));
-    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/users/'));
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/users/', { silent: true }));
   });
 
   it('does not toast placeholder session names', async () => {

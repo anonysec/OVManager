@@ -880,7 +880,7 @@
   "logsMuteError": "Не удалось сохранить скрытые источники.",
   "thresholdTlsSource": "Предупреждать при {{n}} сбоях TLS с одного источника (5 мин)",
   "thresholdTlsTotal": "Предупреждать при {{n}} сбоях TLS всего (5 мин)",
-  "palTriggerLabel": "Поиск K — страницы, пользователи, узлы…",
+  "palTriggerLabel": "Поиск {{shortcut}} — страницы, пользователи, узлы…",
   "dismissGroupAlerts": "Скрыть предупреждения: {{group}}",
   "showMoreAlerts": "+{{count}} ещё",
   "notifUsersOverQuota": "{{count}} пользователей исчерпали данные",
@@ -890,5 +890,7 @@
   "alertsHiddenSession": "{{count}} оповещений скрыто до конца сеанса",
   "showAlerts": "Показать",
   "notifHidden": "{{count}} уведомлений скрыто",
-  "notifHiddenSession": "Все уведомления скрыты до конца сеанса."
+  "notifHiddenSession": "Все уведомления скрыты до конца сеанса.",
+  "saveThresholds": "Сохранить пороги",
+  "keepOneUserHint": "Удаление недоступно, пока не появится другой пользователь — панель должна сохранить хотя бы одного."
 }

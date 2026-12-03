@@ -90,7 +90,7 @@ export default function StreamChart({ period: initialPeriod = '24h' }: { period?
   const load = useCallback((quiet = false, isStale: () => boolean = () => false) => {
     if (!quiet) setLoading(true);
     setLoadError(false);
-    return apiClient.get(`/metrics/history?hours=${period === '7d' ? 168 : 24}`)
+    return apiClient.get(`/metrics/history?hours=${period === '7d' ? 168 : 24}`, { silent: true })
       .then((r) => {
         if (isStale()) return;
         const data: RawPoint[] = r.data?.data?.traffic || [];

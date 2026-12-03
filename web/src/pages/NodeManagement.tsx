@@ -111,7 +111,7 @@ const NodeManagement = () => {
       const fresh: Record<string, any> = {};
       await Promise.all(nodesRef.current.map(async (node: any) => {
         try {
-          const res = await apiClient.get(`/nodes/${node.id}/status`);
+          const res = await apiClient.get(`/nodes/${node.id}/status`, { silent: true });
           if (res.data?.success && res.data?.data) fresh[node.id] = res.data.data;
         } catch { /* keep previous status */ }
       }));

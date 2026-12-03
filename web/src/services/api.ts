@@ -21,6 +21,8 @@ export interface RequestConfig {
   responseType?: ResponseType;
   headers?: RequestHeaders;
   validateStatus?: (status: number) => boolean;
+  /** Background poll: failures are handled inline, not as a toast. */
+  silent?: boolean;
 }
 
 // `data` defaults to `any`: the body is arbitrary JSON and every caller reads
@@ -87,9 +89,12 @@ function handleAuthExpired(requestUrl: string) {
 }
 
 // `data` is the parsed response body (external JSON), hence `any`.
-function reportError(status: number, data: any, message: string, requestUrl: string) {
-  if (isPreAuth(requestUrl)) return;
-  const out = detailMessage(data?.detail) || data?.msg || message || 'Request failed';
+function reportError(status: number, data: any, message: string, requestUrl: string, silent = false) {
+  if (silent || isPreAuth(requestUrl)) return;
+  // Bare axios text ("Request failed with status 502") names no cause; a 5xx
+  // from the panel usually means the gateway in front of it is down.
+  const fallback = status >= 500 ? `Panel unavailable (${status})` : message;
+  const out = detailMessage(data?.detail) || data?.msg || fallback || 'Request failed';
   window.dispatchEvent(new CustomEvent(API_ERROR_EVENT, {
     detail: { status, message: out, url: requestUrl, transient: status === 0 },
   }));
@@ -109,7 +114,7 @@ async function request<T = any>(
   data?: unknown,
   config: RequestConfig = {},
 ): Promise<ApiResponse<T>> {
-  const { params, timeout = DEFAULT_TIMEOUT, responseType, headers = {}, validateStatus } = config;
+  const { params, timeout = DEFAULT_TIMEOUT, responseType, headers = {}, validateStatus, silent = false } = config;
   const fullUrl = withQuery(`${apiBase}${url}`, params);
 
   // Deduplicate identical in-flight requests (GET only, no body).
@@ -122,6 +127,7 @@ async function request<T = any>(
   // Capture config values for the async closure.
   const capturedTimeout = timeout;
   const capturedValidateStatus: ((status: number) => boolean) | undefined = validateStatus;
+  const capturedSilent = silent;
 
   const promise = (async () => {
     // Capture validateStatus locally for TypeScript narrowing.
@@ -158,7 +164,7 @@ async function request<T = any>(
           : ((e as Error)?.message || 'Network error'),
       ) as ApiError;
       err.config = { url };
-      reportError(0, null, err.message, url);
+      reportError(0, null, err.message, url, capturedSilent);
       throw err;
     } finally {
       clearTimeout(timer);
@@ -173,7 +179,7 @@ async function request<T = any>(
     const err = new Error(`Request failed with status ${res.status}`) as ApiError;
     err.response = { status: res.status, data: parsed };
     err.config = { url };
-    reportError(res.status, parsed, err.message, url);
+    reportError(res.status, parsed, err.message, url, capturedSilent);
     throw err;
   })();
 
