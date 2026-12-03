@@ -81,7 +81,7 @@ func run() int {
 	go func() {
 		if useTLS {
 			log.Printf("ovmanager-go %s listening on https://%s (TLS)", version.Version, addr)
-			srvErr <- srv.ListenAndServeTLS(certFile, keyFile)
+			srvErr <- serveTLS(srv)
 		} else {
 			log.Printf("ovmanager-go %s listening on http://%s (no TLS)", version.Version, addr)
 			srvErr <- srv.ListenAndServe()
@@ -349,6 +349,15 @@ func serveMode(tlsEnabled bool, port string) (string, bool) {
 		host = h
 	}
 	return net.JoinHostPort(host, port), tlsEnabled
+}
+
+// serveTLS keeps TLSConfig.Certificates empty so GetCertificate (and
+// therefore the on-disk reload) runs on every handshake. Passing the files
+// makes ServeTLS cache the startup pair; any client without SNI — notably a
+// browser opening the panel by IP — then keeps receiving the certificate from
+// process start, even after ACME renews it.
+func serveTLS(srv *http.Server) error {
+	return srv.ListenAndServeTLS("", "")
 }
 
 func newServer(addr string, handler http.Handler) *http.Server {

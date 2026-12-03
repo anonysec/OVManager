@@ -437,7 +437,7 @@ func setColumns(db *sql.DB, values map[string]any) error {
 		"alert_cpu_enabled": true, "alert_cpu_pct": true,
 		"alert_tls_source": true, "alert_tls_total": true, "log_muted_ips": true,
 		"subscription_url_prefix": true,
-		"subscription_path": true, "sub_profile_title": true, "sub_support_url": true,
+		"subscription_path":       true, "sub_profile_title": true, "sub_support_url": true,
 		"sub_announce": true, "sub_update_interval_hours": true, "urlpath": true,
 		"auto_backup_enabled": true, "auto_backup_time": true, "auto_backup_keep": true, "backup_encrypt_enabled": true,
 		"offsite_backup_target": true, "telegram_backup_enabled": true, "telegram_summary_time": true,
