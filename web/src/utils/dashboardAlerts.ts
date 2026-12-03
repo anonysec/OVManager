@@ -13,9 +13,10 @@ type DeriveInput = {
   probesReady: boolean;
   t: any;
   tlsErrors?: any;
+  tlsLimits?: { source?: number; total?: number };
 };
 
-export const deriveNotifications = ({ users, nodes, nodeStatus, serverNotifs, probesReady, t, tlsErrors }: DeriveInput) => {
+export const deriveNotifications = ({ users, nodes, nodeStatus, serverNotifs, probesReady, t, tlsErrors, tlsLimits }: DeriveInput) => {
   const out: ServerNotif[] = [];
   if (probesReady) {
     (nodes || []).forEach((n: any) => {
@@ -42,7 +43,9 @@ export const deriveNotifications = ({ users, nodes, nodeStatus, serverNotifs, pr
   // scanning is not, so only a real spike over the backend window qualifies.
   const topTLSSource = tlsErrors?.sources?.[0];
   const tlsTotal = Number(tlsErrors?.total || 0);
-  if (topTLSSource && (Number(topTLSSource.count) >= 20 || tlsTotal >= 50)) {
+  const minSource = Number(tlsLimits?.source ?? 20);
+  const minTotal = Number(tlsLimits?.total ?? 50);
+  if (topTLSSource && (Number(topTLSSource.count) >= minSource || tlsTotal >= minTotal)) {
     out.push({
       id: `tls-${topTLSSource.ip}`,
       level: 'warning',

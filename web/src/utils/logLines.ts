@@ -94,6 +94,11 @@ type FilterOptions = {
   query: string;
 };
 
+/** Raw text of everything currently visible, groups expanded in tail order. */
+export const visibleLogText = (items: LogItem[]): string => items.flatMap((item) => (
+  item.kind === 'line' ? [item.line.raw] : item.group.lines.map((line) => line.raw)
+)).join('\n');
+
 export const filterLogItems = (
   items: LogItem[],
   { preset, hideProbes, muted, query }: FilterOptions,

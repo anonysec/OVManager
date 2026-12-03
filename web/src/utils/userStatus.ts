@@ -12,6 +12,8 @@ export type AccountState = 'active' | 'expiring' | 'expired' | 'disabled';
 export type UserSignals = {
   connection: ConnectionState;
   account: AccountState;
+  /** Quota used up. Distinct from an expired date, and shown separately. */
+  outOfData: boolean;
   /** Mirrors the panel's activation block: past expiry OR quota used up. */
   blocked: boolean;
 };
@@ -29,8 +31,10 @@ export const userSignals = (u: any): UserSignals => {
       : days > 0 && days <= 7
         ? 'expiring'
         : 'active';
-  const quotaUsedUp = u?.total != null && Number(u.used || 0) >= Number(u.total);
-  return { connection, account, blocked: expired || quotaUsedUp };
+  // total 0 (or absent) means unlimited; only a positive quota can run out.
+  const quota = Number(u?.total || 0);
+  const outOfData = quota > 0 && Number(u?.used || 0) >= quota;
+  return { connection, account, outOfData, blocked: expired || outOfData };
 };
 
 const ACCOUNT_RANK: Record<AccountState, number> = {

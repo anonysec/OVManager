@@ -33,6 +33,15 @@ describe('deriveNotifications TLS burst', () => {
     expect(alert?.title).toContain('91.133.136.85');
   });
 
+  it('uses server-provided thresholds', () => {
+    const out = deriveNotifications({
+      ...base,
+      tlsLimits: { source: 100, total: 500 },
+      tlsErrors: { total: 61, sources: [{ ip: '91.133.136.85', count: 61 }] },
+    });
+    expect(out.some((n) => n.id.startsWith('tls-'))).toBe(false);
+  });
+
   it('stays quiet for background scanning', () => {
     const out = deriveNotifications({
       ...base,

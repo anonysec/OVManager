@@ -415,10 +415,10 @@ const DashboardLayout = () => {
                   type="button"
                   className="topbar-search-trigger"
                   onClick={openCommandPalette}
-                  aria-label={t('palPlaceholder', 'Search pages, users, nodes…')}
+                  aria-label={t('palTriggerLabel', 'Search pages, users, nodes… (Command K)')}
                 >
                   <FiSearch aria-hidden="true" />
-                  <span>{t('palSearch', 'Search')}</span>
+                  <span>{t('palSearch', 'Search')}</span>{' '}
                   <kbd><FiCommand aria-hidden="true" />K</kbd>
                 </button>
                 <div className="lang-picker-wrap" ref={langRef}>
@@ -427,7 +427,7 @@ const DashboardLayout = () => {
                   </button>
                   <div className={`lang-dropdown${langOpen ? ' open' : ''}`} inert={!langOpen}>
                     {SUPPORTED_LANGS.map((code) => (
-                          <button key={code} className={`lang-option${i18n.language === code ? ' active' : ''}`} onClick={() => { switchLanguage(code); setLangOpen(false); }} aria-label={t('selectLanguage', 'Select language: {name}', { name: LANG_LABELS[code] })}>
+                          <button key={code} className={`lang-option${i18n.language === code ? ' active' : ''}`} onClick={() => { switchLanguage(code); setLangOpen(false); }} aria-label={t('selectLanguage', 'Select language: {{name}}', { name: LANG_LABELS[code] })}>
                             <LangFlag code={code} />
                             <span>{LANG_LABELS[code]}</span>
                             {i18n.language === code && <span className="lang-check">✓</span>}

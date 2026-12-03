@@ -799,7 +799,7 @@
   "offsiteTargetPlaceholder": "backup@server:/backups/panel",
   "backupSecurityNotice": "安全提示：通过 Telegram 发送的备份会自动清除活跃会话、Bot 令牌与节点密钥。异地备份在传输前均使用 AES-256-GCM 加密。",
   "toggleTheme": "切换主题",
-  "selectLanguage": "选择语言: {name}",
+  "selectLanguage": "选择语言: {{name}}",
   "activeMax": "Active / Max",
   "mode": "Mode",
   "policy": "Policy",
@@ -873,5 +873,12 @@
   "logsMute": "隐藏",
   "logsOnlyProbes": "仅匹配探测流量。显示探测以查看。",
   "notifTlsBurst": "来自 {{ip}} 的 {{count}} 次 TLS 握手失败",
-  "alertTlsProbes": "TLS 握手失败激增"
+  "alertTlsProbes": "TLS 握手失败激增",
+  "outOfData": "流量已用尽",
+  "filterOutOfData": "流量已用尽",
+  "logsDownload": "下载",
+  "logsMuteError": "无法保存已隐藏的来源。",
+  "thresholdTlsSource": "单一来源 5 分钟内出现 {{n}} 次 TLS 失败时警告",
+  "thresholdTlsTotal": "5 分钟内 TLS 失败总数达到 {{n}} 时警告",
+  "palTriggerLabel": "搜索 K — 页面、用户、节点…"
 }

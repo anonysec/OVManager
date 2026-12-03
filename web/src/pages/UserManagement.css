@@ -98,7 +98,9 @@
 .um-chip.is-active {
   border-color: var(--accent-border);
   background: var(--accent-soft);
-  color: var(--accent-text);
+  /* Accent text on the soft tint scored 4.13:1 in light mode. The tint and
+     border still mark the active state; body text stays readable. */
+  color: var(--text-primary);
 }
 
 .um-chip-count {
@@ -945,7 +947,7 @@ input[type="checkbox"]:indeterminate::after {
 
 .um-cell-main-text { min-width: 0; text-align: start; display: flex; flex-direction: column; gap: 2px; }
 .um-cell-main-text .dt-cell-title { display: block; min-width: 0; }
-.um-cell-id { opacity: 0.7; font-size: 11px; display: block; }
+.um-cell-id { font-size: 11px; display: block; }
 .um-status-online { color: var(--success-text); font-weight: 600; }
 
 /* Live status dot in the Last online cell: green while an event stream

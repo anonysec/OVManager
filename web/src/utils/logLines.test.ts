@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it } from 'vitest';
-import { filterLogItems, levelOf, parseLogLines, probeIp } from './logLines';
+import { filterLogItems, levelOf, parseLogLines, probeIp, visibleLogText } from './logLines';
 
 const tail = [
   '2026/12/02 20:00:00 traffic: polled 1 node(s), failed 0, users updated 7, seeded 0, billed 123 bytes',
@@ -73,5 +73,13 @@ describe('filterLogItems', () => {
     const parsed = parseLogLines(tail);
     const res = filterLogItems(parsed.items, { ...opts, preset: 'warnings' });
     expect(res.items.some((i) => i.kind === 'group')).toBe(false);
+  });
+
+  it('exports visible lines with groups expanded', () => {
+    const parsed = parseLogLines(tail);
+    const res = filterLogItems(parsed.items, { ...opts, hideProbes: true });
+    const text = visibleLogText(res.items);
+    expect(text).not.toContain('TLS handshake error');
+    expect(text).toContain('traffic: polled 1 node(s), failed 0');
   });
 });

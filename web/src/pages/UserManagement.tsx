@@ -31,8 +31,7 @@ import './UserManagement.css';
 const PAGE_SIZE_KEY = 'ovmanager-ui-users-pagesize';
 const SORT_KEY = 'ovmanager-ui-users-sort-v2';
 
-// Mirror of the backend's activationBlocked: past expiry OR quota depleted.
-const isExpiredUser = (u: any) => userSignals(u).blocked;
+const isExpiredAccount = (u: any) => userSignals(u).account === 'expired';
 
 const UserManagement = () => {
   const { t } = useTranslation();
@@ -166,7 +165,7 @@ const UserManagement = () => {
     const notExpired = (u: any) => daysUntil(u.expiry_date) >= 0;
     return {
       total: users.length,
-      active: users.filter((u: any) => Boolean(u.is_active) && notExpired(u)).length,
+      active: users.filter((u: any) => Boolean(u.is_active) && !userSignals(u).blocked).length,
       online: users.filter((u: any) => u.online || Number(u.active_connections || 0) > 0).length,
       inactive: users.filter((u: any) => !u.is_active && notExpired(u)).length,
     };
@@ -177,10 +176,11 @@ const UserManagement = () => {
     const notExpired = (u: any) => daysUntil(u.expiry_date) >= 0;
     return {
       all: users.length,
-      active: c((u: any) => Boolean(u.is_active) && notExpired(u)),
+      active: c((u: any) => Boolean(u.is_active) && !userSignals(u).blocked),
       disabled: c((u: any) => !u.is_active && notExpired(u)),
       expiring: c((u: any) => { const d = daysUntil(u.expiry_date); return d > 0 && d <= 7; }),
-      expired: c((u: any) => isExpiredUser(u)),
+      expired: c((u: any) => isExpiredAccount(u)),
+      quota: c((u: any) => userSignals(u).outOfData),
     };
   }, [users]);
 
@@ -217,9 +217,10 @@ const UserManagement = () => {
         if (!hay.includes(term)) return false;
       }
       const remaining = daysUntil(user.expiry_date);
-      if (view === 'active' && !(user.is_active && remaining >= 0)) return false;
+      if (view === 'active' && !(user.is_active && !userSignals(user).blocked)) return false;
       if (view === 'expiring') { if (!(remaining > 0 && remaining <= 7)) return false; }
-      if (view === 'expired' && !isExpiredUser(user)) return false;
+      if (view === 'expired' && !isExpiredAccount(user)) return false;
+      if (view === 'quota' && !userSignals(user).outOfData) return false;
       if (view === 'disabled' && !(!user.is_active && remaining >= 0)) return false;
       return true;
     });
@@ -521,7 +522,7 @@ const UserManagement = () => {
   );
 
   const selectedExpiredCount = useMemo(
-    () => users.filter((u) => selected.has(String(u.uuid)) && isExpiredUser(u)).length,
+    () => users.filter((u) => selected.has(String(u.uuid)) && isExpiredAccount(u)).length,
     [users, selected],
   );
 
@@ -748,6 +749,7 @@ const UserManagement = () => {
             { id: 'disabled', label: t('filterDisabled', 'Disabled') },
             { id: 'expiring', label: t('filterExpiring', 'Expiring') },
             { id: 'expired', label: t('filterExpired', 'Expired') },
+            { id: 'quota', label: t('filterOutOfData', 'Out of data') },
           ].map((f) => (
             <button key={f.id} type="button" className={`um-chip${view === f.id ? ' is-active' : ''}`} aria-pressed={view === f.id} onClick={() => setView(f.id)}>
               {f.label} <span className="um-chip-count">{(filterCounts as Record<string, number>)[f.id] ?? 0}</span>

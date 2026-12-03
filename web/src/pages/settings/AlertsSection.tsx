@@ -19,9 +19,21 @@ import ErrorState from '../../components/ui/ErrorState';
    Settings row.
 ═══════════════════════════════════════════════════════ */
 
-type Thresholds = { alert_days_left: string; alert_usage_pct: string; alert_cpu_pct: string };
+type Thresholds = {
+  alert_days_left: string;
+  alert_usage_pct: string;
+  alert_cpu_pct: string;
+  alert_tls_source: string;
+  alert_tls_total: string;
+};
 
-const DEFAULT_THRESHOLDS: Thresholds = { alert_days_left: '3', alert_usage_pct: '80', alert_cpu_pct: '85' };
+const DEFAULT_THRESHOLDS: Thresholds = {
+  alert_days_left: '3',
+  alert_usage_pct: '80',
+  alert_cpu_pct: '85',
+  alert_tls_source: '20',
+  alert_tls_total: '50',
+};
 
 const apiMsg = (e: any, fallback: string) => errorMessageOf(e, fallback);
 
@@ -58,6 +70,8 @@ const AlertsSection = () => {
         alert_days_left: String(data.alert_days_left ?? 3),
         alert_usage_pct: String(data.alert_usage_pct ?? 80),
         alert_cpu_pct: String(data.alert_cpu_pct ?? 85),
+        alert_tls_source: String(data.alert_tls_source ?? 20),
+        alert_tls_total: String(data.alert_tls_total ?? 50),
       });
     } catch {
       setLoadError(true);
@@ -94,6 +108,8 @@ const AlertsSection = () => {
       alert_days_left: Number(thresholds.alert_days_left),
       alert_usage_pct: Number(thresholds.alert_usage_pct),
       alert_cpu_pct: Number(thresholds.alert_cpu_pct),
+      alert_tls_source: Number(thresholds.alert_tls_source),
+      alert_tls_total: Number(thresholds.alert_tls_total),
     };
     if (Object.values(payload).some((v) => !Number.isFinite(v))) {
       addToast(t('thresholdsInvalid', 'Thresholds must be numbers'), 'error');
@@ -143,6 +159,8 @@ const AlertsSection = () => {
     { key: 'alert_days_left', label: t('thresholdDaysLeft', 'Warn {{n}} days before a user expires', { n: thresholds.alert_days_left }), min: 0, max: 365 },
     { key: 'alert_usage_pct', label: t('thresholdUsagePct', "Warn at {{n}}% of a user's quota", { n: thresholds.alert_usage_pct }), min: 1, max: 100 },
     { key: 'alert_cpu_pct', label: t('thresholdCpuPct', 'Warn at {{n}}% node CPU', { n: thresholds.alert_cpu_pct }), min: 1, max: 100 },
+    { key: 'alert_tls_source', label: t('thresholdTlsSource', 'Warn at {{n}} TLS failures from one source (5 min)', { n: thresholds.alert_tls_source }), min: 1, max: 1000 },
+    { key: 'alert_tls_total', label: t('thresholdTlsTotal', 'Warn at {{n}} TLS failures total (5 min)', { n: thresholds.alert_tls_total }), min: 1, max: 5000 },
   ];
 
   if (loadError) return <ErrorState title={t('settingsLoadError', 'Failed to load settings')} message={t('settingsLoadErrorDetail', 'Could not reach the server.')} onRetry={load} retryLabel={t('retry', 'Retry')} />;

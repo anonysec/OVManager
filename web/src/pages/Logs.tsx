@@ -5,24 +5,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { FiActivity, FiFileText, FiPause, FiPlay, FiRefreshCw, FiShield, FiX } from 'react-icons/fi';
+import { FiActivity, FiDownload, FiFileText, FiPause, FiPlay, FiRefreshCw, FiShield, FiX } from 'react-icons/fi';
 import apiClient from '../services/api';
 import { errorMessageOf } from '../utils/errorMessage';
-import { filterLogItems, parseLogLines } from '../utils/logLines';
+import { downloadBlob } from '../utils/downloadBlob';
+import { filterLogItems, parseLogLines, visibleLogText } from '../utils/logLines';
 import type { LogPreset } from '../utils/logLines';
 import { Button, PageHeader, Tabs } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import AuditLog from './AuditLog';
 import './Logs.css';
 
 const LINES_KEY = 'ovmanager-logs-lines';
 const HIDE_PROBES_KEY = 'ovmanager-logs-hide-probes';
-const MUTED_KEY = 'ovmanager-logs-muted-ips';
+// One-release fallback for mutes saved before they moved server-side.
+const LEGACY_MUTED_KEY = 'ovmanager-logs-muted-ips';
 const LINE_OPTIONS = [100, 200, 500];
 
-const readMuted = (): string[] => {
+const readLegacyMuted = (): string[] => {
   try {
-    const value = JSON.parse(localStorage.getItem(MUTED_KEY) || '[]');
+    const value = JSON.parse(localStorage.getItem(LEGACY_MUTED_KEY) || '[]');
     return Array.isArray(value) ? value.filter((v) => typeof v === 'string') : [];
   } catch {
     return [];
@@ -38,6 +41,7 @@ const toneClass = (level: string) => level === 'error'
 const Logs = () => {
   const { t } = useTranslation();
   const { userRole } = useAuth();
+  const { addToast } = useToast();
   const isOwner = userRole === 'owner';
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -66,13 +70,25 @@ const Logs = () => {
   const [hideProbes, setHideProbes] = useState(() => {
     try { const v = localStorage.getItem(HIDE_PROBES_KEY); return v === null ? true : v === 'true'; } catch { return true; }
   });
-  const [muted, setMuted] = useState<string[]>(readMuted);
+  const [muted, setMuted] = useState<string[]>(readLegacyMuted);
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { try { localStorage.setItem(LINES_KEY, String(lines)); } catch { /* blocked storage */ } }, [lines]);
   useEffect(() => { try { localStorage.setItem(HIDE_PROBES_KEY, String(hideProbes)); } catch { /* blocked storage */ } }, [hideProbes]);
-  useEffect(() => { try { localStorage.setItem(MUTED_KEY, JSON.stringify(muted)); } catch { /* blocked storage */ } }, [muted]);
+
+  // Shared mutes live on the server; fall back to the legacy local list only
+  // when that read fails (older panel or offline).
+  useEffect(() => {
+    let alive = true;
+    apiClient.get('/logs/prefs')
+      .then((res) => {
+        const list = res?.data?.data?.muted_ips;
+        if (alive && Array.isArray(list)) setMuted(list.filter((v: any) => typeof v === 'string'));
+      })
+      .catch(() => { /* keep the fallback */ });
+    return () => { alive = false; };
+  }, []);
 
   const fetchLogs = useCallback(async (opts: { background?: boolean } = {}) => {
     if (!opts.background) { setError(''); setLoading(true); }
@@ -116,9 +132,12 @@ const Logs = () => {
   }, [output, follow, activeTab]);
 
   const parsed = useMemo(() => parseLogLines(output), [output]);
+  // A text search is an explicit request to find something, including probes:
+  // alert links arrive with q=<ip>, and hiding the match would be a dead end.
+  const hidingProbes = hideProbes && !query.trim();
   const filtered = useMemo(
-    () => filterLogItems(parsed.items, { preset, hideProbes, muted, query }),
-    [parsed.items, preset, hideProbes, muted, query],
+    () => filterLogItems(parsed.items, { preset, hideProbes: hidingProbes, muted, query }),
+    [parsed.items, preset, hidingProbes, muted, query],
   );
 
   const topSources = useMemo(
@@ -126,11 +145,28 @@ const Logs = () => {
     [parsed.groups],
   );
 
+  const saveMutes = async (next: string[], previous: string[]) => {
+    setMuted(next);
+    if (!isOwner) return;
+    try {
+      await apiClient.put('/settings/bot', { log_muted_ips: JSON.stringify(next) });
+    } catch {
+      setMuted(previous);
+      addToast(t('logsMuteError', 'Could not save muted sources.'), 'error');
+    }
+  };
   const muteSource = (ip: string | null) => {
     if (!ip || muted.includes(ip)) return;
-    setMuted((prev) => [...prev, ip]);
+    saveMutes([...muted, ip], muted);
   };
-  const unmuteSource = (ip: string) => setMuted((prev) => prev.filter((v) => v !== ip));
+  const unmuteSource = (ip: string) => saveMutes(muted.filter((v) => v !== ip), muted);
+
+  const download = () => {
+    const text = visibleLogText(filtered.items);
+    if (!text) return;
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    downloadBlob(new Blob([`${text}\n`], { type: 'text/plain;charset=utf-8' }), `ovmanager-logs-${stamp}.txt`);
+  };
 
   const tabs = [
     { id: 'system', label: t('logsTitle', 'System logs'), icon: <FiFileText /> },
@@ -157,6 +193,9 @@ const Logs = () => {
                 onClick={() => setFollow((f) => !f)}
               >
                 {t('logsFollow', 'Follow')}
+              </Button>
+              <Button variant="secondary" icon={<FiDownload />} onClick={download} disabled={!filtered.items.length}>
+                {t('logsDownload', 'Download')}
               </Button>
               <Button variant="secondary" icon={<FiRefreshCw />} onClick={() => fetchLogs()}>
                 {t('logsRefresh', 'Refresh')}
@@ -228,9 +267,9 @@ const Logs = () => {
             <div className="logs-probes" role="status">
               <FiShield aria-hidden="true" />
               <span>
-                {hideProbes
-                  ? t('logsProbesHidden', '{{count}} probe lines hidden', { count: filtered.hiddenProbes })
-                  : t('logsProbesFound', '{{count}} probe lines from {{sources}} sources', { count: parsed.probeCount, sources: parsed.groups.length })}
+                {hidingProbes
+                  ? t('logsProbesHidden', 'Probe lines hidden: {{count}}', { count: filtered.hiddenProbes })
+                  : t('logsProbesFound', 'Probe lines: {{count}} · sources: {{sources}}', { count: parsed.probeCount, sources: parsed.groups.length })}
               </span>
               <button type="button" className="logs-chip-action" onClick={() => setHideProbes((v) => !v)}>
                 {hideProbes ? t('logsShowProbes', 'Show') : t('logsHideProbes', 'Hide probes')}
@@ -249,13 +288,15 @@ const Logs = () => {
               {muted.map((ip) => (
                 <span key={ip} className="logs-chip logs-chip--muted">
                   {ip}
-                  <button
-                    type="button"
-                    aria-label={t('logsUnmute', 'Unmute {{ip}}', { ip })}
-                    onClick={() => unmuteSource(ip)}
-                  >
-                    <FiX aria-hidden="true" />
-                  </button>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      aria-label={t('logsUnmute', 'Unmute {{ip}}', { ip })}
+                      onClick={() => unmuteSource(ip)}
+                    >
+                      <FiX aria-hidden="true" />
+                    </button>
+                  )}
                 </span>
               ))}
             </div>
@@ -286,7 +327,7 @@ const Logs = () => {
                         ))}
                       </div>
                     </details>
-                    {item.group.ip && (
+                    {item.group.ip && isOwner && (
                       <button
                         type="button"
                         className="logs-chip-action log-mute"
@@ -300,7 +341,7 @@ const Logs = () => {
               </div>
             ) : output ? (
               <div className="log-rows-empty" aria-live="polite">
-                {parsed.probeCount > 0 && hideProbes
+                {parsed.probeCount > 0 && hidingProbes
                   ? t('logsOnlyProbes', 'Only probe traffic matches. Show probes to inspect it.')
                   : t('logsNoMatches', 'No lines match the filter')}
               </div>

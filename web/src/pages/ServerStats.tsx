@@ -330,6 +330,10 @@ const ServerStats = () => {
   const notifications = deriveNotifications({
     users, nodes, nodeStatus, serverNotifs, probesReady, t,
     tlsErrors: stats?.tls_handshake_errors,
+    tlsLimits: {
+      source: Number(stats?.tls_alert_min_source ?? 20),
+      total: Number(stats?.tls_alert_min_total ?? 50),
+    },
   });
 
   const trafficToday = useMemo(() => sumPositiveDeltas(trafficSeries.bytes), [trafficSeries.bytes]);

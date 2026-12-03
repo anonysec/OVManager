@@ -14,7 +14,7 @@ const ACCOUNT_STATUS: Record<string, string> = {
 /** Connection state plus, when relevant, the account state it must not mask. */
 const UserStatusBadges = ({ user }: { user: any }) => {
   const { t } = useTranslation();
-  const { connection, account } = userSignals(user);
+  const { connection, account, outOfData } = userSignals(user);
 
   return (
     <span className="user-status-badges">
@@ -33,6 +33,9 @@ const UserStatusBadges = ({ user }: { user: any }) => {
                 : t('expiringSoon', 'Expiring soon')
           }
         />
+      )}
+      {outOfData && account !== 'expired' && (
+        <StatusBadge status="warning" label={t('outOfData', 'Out of data')} />
       )}
     </span>
   );

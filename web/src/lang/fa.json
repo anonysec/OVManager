@@ -799,7 +799,7 @@
   "offsiteTargetPlaceholder": "backup@server:/backups/panel",
   "backupSecurityNotice": "نکته امنیتی: نسخه‌های پشتیبان ارسالی به تلگرام به طور خودکار فاقد نشست‌های فعال، توکن ربات و کلیدهای نود خواهند بود. رونوشت‌های برون‌سپاری قبل از ارسال با AES-256-GCM رمزگذاری می‌شوند.",
   "toggleTheme": "تغییر تم",
-  "selectLanguage": "انتخاب زبان: {name}",
+  "selectLanguage": "انتخاب زبان: {{name}}",
   "activeMax": "Active / Max",
   "mode": "Mode",
   "policy": "Policy",
@@ -873,5 +873,12 @@
   "logsMute": "پنهان",
   "logsOnlyProbes": "فقط ترافیک کاوش با فیلتر مطابقت دارد. برای بررسی، کاوش‌ها را نمایش دهید.",
   "notifTlsBurst": "{{count}} خطای دست‌دادن TLS از {{ip}}",
-  "alertTlsProbes": "هجوم خطاهای دست‌دادن TLS"
+  "alertTlsProbes": "هجوم خطاهای دست‌دادن TLS",
+  "outOfData": "پایان داده",
+  "filterOutOfData": "پایان داده",
+  "logsDownload": "دانلود",
+  "logsMuteError": "ذخیره منابع بی‌صدا ناموفق بود.",
+  "thresholdTlsSource": "هشدار در {{n}} خطای TLS از یک منبع (۵ دقیقه)",
+  "thresholdTlsTotal": "هشدار در {{n}} خطای TLS در مجموع (۵ دقیقه)",
+  "palTriggerLabel": "جستجو K — صفحه‌ها، کاربران، نودها…"
 }
