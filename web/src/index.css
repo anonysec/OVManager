@@ -455,7 +455,7 @@
   .list-table.audit-table .icon-btn {
     min-width: 44px;
     min-height: 44px;
-    padding: 10px !important;
+    padding: 10px;
   }
 
   .ops-userbar {
@@ -921,21 +921,6 @@
   50% { opacity: 0.3; }
 }
 
-/* Respect reduced-motion preferences */
-@media (prefers-reduced-motion: reduce) {
-  .status-dot,
-  .status-dot.online,
-  .status-dot.warning,
-  .status-dot.danger,
-  .status-dot.purple,
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
 /* ═══════════════════════════════════════════
    Topbar — override: full width, above sidebar
 ═══════════════════════════════════════════ */
@@ -1045,7 +1030,7 @@ html[data-theme="light"] .list-table .avatar-sm { background: var(--accent-color
    th/td rules further down have the SAME specificity as the bare class
    selectors, and would override these paddings/heights by source order.
    Prefixing with .list-table keeps the intended compact metrics applied. */
-.list-table.user-list-table, .list-table.node-list-table, .list-table.audit-table { border-collapse: collapse !important; border-spacing: 0 !important; min-width: 720px; font-variant-numeric: tabular-nums; }
+.list-table.user-list-table, .list-table.node-list-table, .list-table.audit-table { border-collapse: collapse; border-spacing: 0; min-width: 720px; font-variant-numeric: tabular-nums; }
 .list-table.user-list-table thead th, .list-table.node-list-table thead th, .list-table.audit-table thead th {
   /* Offset 0: the scroll container is .list-table-container, not the page. */
   position: sticky; top: 0; z-index: 5;
@@ -1440,7 +1425,7 @@ input[type="checkbox"]:focus-visible,
 /* The only exposed theme choices are system default, light, and dark. */
 .theme-pill.ultra,
 [data-theme-option="ultra"] {
-  display: none !important;
+  display: none;
 }
 
 .security-review-item.danger .security-review-dot,
@@ -1460,7 +1445,7 @@ input[type="checkbox"]:focus-visible,
 
 @media (max-width: 767.98px) {
   .ops-breadcrumb {
-    display: none !important;
+    display: none;
   }
 
   .ops-current-page {
@@ -1481,9 +1466,9 @@ html[data-theme="light"] .profile-trigger.active {
 /* Additional overrides moved from styles.css */
 /* Scoped to buttons: painting security/alert rows, badges or metric values
    with a solid red makes them unreadable. */
-button.danger { background: var(--red) !important; }
-.modal-overlay { background: rgba(0,0,0,.75) !important; }
-.modal, .modal-content { background: var(--panel) !important; border: 1px solid var(--line) !important; border-radius: 12px !important; }
+button.danger { background: var(--red); }
+.modal-overlay { background: rgba(0,0,0,.75); }
+.modal, .modal-content { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 
 /* ---- LIGHT MODE (proper palette swap) ---- */
 html[data-theme="light"] body { background: var(--bg); color: var(--text-primary); background-image: none; }
@@ -1524,7 +1509,7 @@ html[data-theme="light"] .node-list-table tbody tr:hover td,
 html[data-theme="light"] .audit-table tbody tr:hover td { background: rgba(255,122,30,.07); }
 html[data-theme="light"] .input-group input,
 html[data-theme="light"] .input-group select,
-html[data-theme="light"] .search-input { background: var(--surface-1) !important; color: var(--text-primary) !important; border-color: var(--border) !important; }
+html[data-theme="light"] .search-input { background: var(--surface-1); color: var(--text-primary); border-color: var(--border); }
 html[data-theme="light"] .dot { background: var(--text-muted); }
 html[data-theme="light"] .modal, html[data-theme="light"] .modal-content { background: var(--surface-1); }
 html[data-theme="light"] .notification-popover { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 24px 60px rgba(20,30,50,.18); }
@@ -1541,16 +1526,16 @@ html[data-theme="light"] .ops-panel header span.has-tip, html[data-theme="light"
 html[data-theme="light"] .ops-nav-link.active { background: rgba(255,122,30,.16); color: var(--orange); font-weight: 700; }
 html[data-theme="light"] .seg-toggle button.active { color: var(--accent-contrast); }
 /* ---- Light mode: topbar + brand visibility ---- */
-html[data-theme="light"] .ops-userbar button { color: var(--text-secondary) !important; }
-html[data-theme="light"] .ops-userbar button:hover { color: var(--text-primary) !important; }
+html[data-theme="light"] .ops-userbar button { color: var(--text-secondary); }
+html[data-theme="light"] .ops-userbar button:hover { color: var(--text-primary); }
 /* ---- Light mode: borderless dashboard panels (shadow only) ---- */
-html[data-theme="light"] .user-list-table, html[data-theme="light"] .node-list-table, html[data-theme="light"] .audit-table { border: none !important; }
-html[data-theme="light"] .user-list-table td, html[data-theme="light"] .node-list-table td, html[data-theme="light"] .audit-table td { border-color: var(--bg) !important; }
+html[data-theme="light"] .user-list-table, html[data-theme="light"] .node-list-table, html[data-theme="light"] .audit-table { border: none; }
+html[data-theme="light"] .user-list-table td, html[data-theme="light"] .node-list-table td, html[data-theme="light"] .audit-table td { border-color: var(--bg); }
 /* ---- Light mode: these surfaces drop their shadow entirely ---- */
 html[data-theme="light"] .notification-popover,
 html[data-theme="light"] .user-list-table,
 html[data-theme="light"] .node-list-table,
-html[data-theme="light"] .audit-table { box-shadow: none !important; }
+html[data-theme="light"] .audit-table { box-shadow: none; }
 
 html[dir="rtl"] .ops-userbar { justify-content: flex-start; }
 /* modals become right-to-left with right-aligned text + inputs */
