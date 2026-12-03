@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FiAlertOctagon, FiAlertTriangle, FiCheckCircle, FiChevronDown, FiInfo, FiX } from 'react-icons/fi';
 import { fmtDateTime } from '../../utils/time';
-import { ALERTS_DISMISSED_EVENT, dismissAlerts, readDismissedAlerts } from '../../utils/alertDismiss';
+import { ALERTS_DISMISSED_EVENT, clearDismissedAlerts, dismissAlerts, readDismissedAlerts } from '../../utils/alertDismiss';
 
 type AlertItem = {
   id: string;
@@ -76,6 +76,25 @@ export default function AlertStrip({ items, onClear }: { items?: AlertItem[] | n
   const visible = all.filter((it) => !dismissed.has(it.id) && !snoozed.has(it.id));
 
   if (visible.length === 0) {
+    // Dismissed is not fixed. Say so, or the next operator reads "All clear"
+    // while quotas are still exhausted.
+    if (all.length > 0) {
+      return (
+        <div className="ds-alerts ds-alerts--clear" role="status" aria-live="polite">
+          <span className="ds-alerts-icon" aria-hidden="true"><FiInfo /></span>
+          <span className="ds-alerts-text">
+            {t('alertsHiddenSession', '{{count}} alerts hidden for this session', { count: all.length })}
+          </span>
+          <button
+            type="button"
+            className="ds-alerts-more"
+            onClick={() => { setDismissed(clearDismissedAlerts()); setSnoozed(new Set()); }}
+          >
+            {t('showAlerts', 'Show')}
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="ds-alerts ds-alerts--clear" role="status" aria-live="polite">
         <span className="ds-alerts-icon" aria-hidden="true"><FiCheckCircle /></span>

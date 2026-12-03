@@ -886,5 +886,9 @@
   "notifUsersOverQuota": "{{count}} пользователей исчерпали данные",
   "notifUsersNearQuota": "{{count}} пользователей близки к лимиту",
   "notifUsersOverQuotaDetail": "Откройте фильтр «Данные исчерпаны»",
-  "notifUsersNearQuotaDetail": "У нескольких пользователей почти закончился лимит"
+  "notifUsersNearQuotaDetail": "У нескольких пользователей почти закончился лимит",
+  "alertsHiddenSession": "{{count}} оповещений скрыто до конца сеанса",
+  "showAlerts": "Показать",
+  "notifHidden": "{{count}} уведомлений скрыто",
+  "notifHiddenSession": "Все уведомления скрыты до конца сеанса."
 }

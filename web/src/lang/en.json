@@ -886,5 +886,9 @@
   "notifUsersOverQuota": "{{count}} users out of data",
   "notifUsersNearQuota": "{{count}} users near quota",
   "notifUsersOverQuotaDetail": "Open the out-of-data filter",
-  "notifUsersNearQuotaDetail": "Quota almost used up for several users"
+  "notifUsersNearQuotaDetail": "Quota almost used up for several users",
+  "alertsHiddenSession": "{{count}} alerts hidden for this session",
+  "showAlerts": "Show",
+  "notifHidden": "{{count}} notifications hidden",
+  "notifHiddenSession": "All notifications are hidden for this session."
 }

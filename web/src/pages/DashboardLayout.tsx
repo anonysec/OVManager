@@ -23,7 +23,7 @@ import ShortcutsHelp from '../components/ShortcutsHelp';
 import MobileNav from '../components/MobileNav';
 import RouteProgress from '../components/RouteProgress';
 import { readPrefs, alertPrefKey, DATA_REFRESH_SEC } from '../utils/notifPrefs';
-import { ALERTS_DISMISSED_EVENT, dismissAlerts, readDismissedAlerts } from '../utils/alertDismiss';
+import { ALERTS_DISMISSED_EVENT, clearDismissedAlerts, dismissAlerts, readDismissedAlerts } from '../utils/alertDismiss';
 import { getDisplayTimezone, setDisplayTimezone } from '../utils/displayTimezone';
 import { settle } from '../hooks/settle';
 // SetupWizard.css is imported by SetupWizard.tsx (the page that owns those styles).
@@ -362,9 +362,15 @@ const DashboardLayout = () => {
 
   const activeNotifications = notifications.filter((n) => !dismissedAlerts.has(n.id));
   const notifCount = activeNotifications.length;
+  const hiddenNotifCount = notifications.length - activeNotifications.length;
   const dismissAllNotifications = () => {
     setDismissedAlerts(dismissAlerts(activeNotifications.map((n) => n.id)));
   };
+  const notifLabel = notifCount
+    ? t('youHaveNotif', 'You have {{count}} notifications', { count: notifCount })
+    : hiddenNotifCount
+      ? t('notifHidden', '{{count}} notifications hidden', { count: hiddenNotifCount })
+      : t('noNotif', 'No notifications');
   const levelClass = (lvl: string) => (lvl === 'danger' ? 'danger' : lvl === 'info' ? 'info' : 'warning');
   const ThemeIcon = theme === 'light' ? FiSun : theme === 'dark' ? FiMoon : FiMonitor;
   const themeLabel = theme === 'light'
@@ -459,7 +465,7 @@ const DashboardLayout = () => {
                   <ThemeIcon aria-hidden="true" />
                 </button>
                 <div className="notification-wrap">
-                  <button type="button" ref={bellRef} className={`icon-btn${notifCount ? ' has-alerts' : ''}`} aria-label={notifCount ? t('youHaveNotif', 'You have {{count}} notifications', { count: notifCount }) : t('noNotif', 'No notifications')} aria-expanded={notifOpen} onClick={() => setNotifOpen((o) => !o)}>
+                  <button type="button" ref={bellRef} className={`icon-btn${notifCount ? ' has-alerts' : ''}`} aria-label={notifLabel} aria-expanded={notifOpen} onClick={() => setNotifOpen((o) => !o)}>
                     <FiBell />{notifCount > 0 && <span className="icon-btn-badge">{notifCount > 9 ? t('notifCountCapped', '9+') : notifCount}</span>}
                   </button>
                   <div className={`notification-popover ${notifOpen ? 'is-open' : ''}`} role="dialog" aria-hidden={!notifOpen} hidden={!notifOpen} inert={!notifOpen} aria-label={t('notifTitle', 'Notifications')}>
@@ -475,7 +481,20 @@ const DashboardLayout = () => {
                       </div>
                     </div>
                     {notifCount === 0 ? (
-                      <p className="notification-empty">{t('notifEmpty')}</p>
+                      hiddenNotifCount > 0 ? (
+                        <p className="notification-empty">
+                          {t('notifHiddenSession', 'All notifications are hidden for this session.')}{' '}
+                          <button
+                            type="button"
+                            className="notif-dismiss-all"
+                            onClick={() => setDismissedAlerts(clearDismissedAlerts())}
+                          >
+                            {t('showAlerts', 'Show')}
+                          </button>
+                        </p>
+                      ) : (
+                        <p className="notification-empty">{t('notifEmpty')}</p>
+                      )
                     ) : (
                       activeNotifications.map((n, i) => {
                         let href = '/logs';

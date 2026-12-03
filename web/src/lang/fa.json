@@ -886,5 +886,9 @@
   "notifUsersOverQuota": "{{count}} کاربر با پایان داده",
   "notifUsersNearQuota": "{{count}} کاربر نزدیک به پایان سهمیه",
   "notifUsersOverQuotaDetail": "فیلتر پایان داده را باز کنید",
-  "notifUsersNearQuotaDetail": "سهمیه چند کاربر تقریباً مصرف شده است"
+  "notifUsersNearQuotaDetail": "سهمیه چند کاربر تقریباً مصرف شده است",
+  "alertsHiddenSession": "{{count}} هشدار برای این نشست پنهان شده است",
+  "showAlerts": "نمایش",
+  "notifHidden": "{{count}} اعلان پنهان شده است",
+  "notifHiddenSession": "همه اعلان‌ها برای این نشست پنهان شده‌اند."
 }

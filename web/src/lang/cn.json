@@ -886,5 +886,9 @@
   "notifUsersOverQuota": "{{count}} 位用户流量已用尽",
   "notifUsersNearQuota": "{{count}} 位用户流量即将用尽",
   "notifUsersOverQuotaDetail": "打开流量用尽筛选",
-  "notifUsersNearQuotaDetail": "多位用户的流量配额即将用完"
+  "notifUsersNearQuotaDetail": "多位用户的流量配额即将用完",
+  "alertsHiddenSession": "本次会话已隐藏 {{count}} 条提醒",
+  "showAlerts": "显示",
+  "notifHidden": "已隐藏 {{count}} 条通知",
+  "notifHiddenSession": "本次会话已隐藏所有通知。"
 }

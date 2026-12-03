@@ -16,6 +16,12 @@ export const readDismissedAlerts = (): Set<string> => {
   }
 };
 
+export const clearDismissedAlerts = (): Set<string> => {
+  try { sessionStorage.removeItem(KEY); } catch { /* blocked storage */ }
+  try { window.dispatchEvent(new Event(ALERTS_DISMISSED_EVENT)); } catch { /* no window */ }
+  return new Set();
+};
+
 export const dismissAlerts = (ids: string[]): Set<string> => {
   const next = readDismissedAlerts();
   for (const id of ids) next.add(id);
