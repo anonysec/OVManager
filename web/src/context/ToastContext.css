@@ -10,8 +10,8 @@
 .toast-dismiss {
   flex: 0 0 auto;
   margin-inline-start: auto;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -21,3 +21,8 @@
   cursor: pointer;
 }
 .toast-dismiss:hover { color: var(--text-primary); background: var(--surface-2); }
+.toast-dismiss:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+@media (max-width: 767.98px) {
+  .toast-dismiss { width: 44px; height: 44px; font-size: var(--font-size-xl); }
+}

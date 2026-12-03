@@ -34,10 +34,18 @@ describe('ToastProvider network errors', () => {
     expect(screen.getAllByText(/Failed to fetch|NetworkError/)).toHaveLength(1);
   });
 
-  it('keeps a real server error until dismissed', () => {
+  it('auto-dismisses a server error so background 502s cannot pile up', () => {
+    render(<ToastProvider><div /></ToastProvider>);
+    fire('Request failed with status 502', false);
+    expect(screen.getByText('Request failed with status 502')).toBeTruthy();
+    act(() => { vi.advanceTimersByTime(12001); });
+    expect(screen.queryByText('Request failed with status 502')).toBeNull();
+  });
+
+  it('still allows an error to be dismissed immediately', () => {
     render(<ToastProvider><div /></ToastProvider>);
     fire('Could not save', false);
-    act(() => { vi.advanceTimersByTime(60000); });
-    expect(screen.getByText('Could not save')).toBeTruthy();
+    act(() => { screen.getByRole('button', { name: 'Dismiss' }).click(); });
+    expect(screen.queryByText('Could not save')).toBeNull();
   });
 });

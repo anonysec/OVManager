@@ -23,7 +23,9 @@ const DEFAULT_DURATION: Record<string, number | null> = {
   success: 3500,
   info: 3500,
   warning: 5000,
-  error: null, // persist until dismissed — a vanishing error is a lost error
+  // Long enough to read and note, but a failing background poll must not
+  // leave a permanent wall of 502 toasts on the page.
+  error: 12000,
 };
 
 export const ToastProvider = ({ children }: { children?: any }) => {
@@ -111,6 +113,8 @@ export const ToastProvider = ({ children }: { children?: any }) => {
             aria-live={toast.status === 'error' ? 'assertive' : 'polite'}
             onMouseEnter={() => pause(toast.id)}
             onMouseLeave={() => resume(toast)}
+            onFocus={() => pause(toast.id)}
+            onBlur={() => resume(toast)}
           >
             <strong aria-hidden="true">{TOAST_LABELS[toast.status] || '•'}</strong>
             <span>{toast.message}</span>
