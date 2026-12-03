@@ -53,8 +53,12 @@ build:
 
 # The full Go suite. tests holds the cross-implementation parity tests, so
 # this is the gate that used to be `pytest tests/ -n auto`.
+# Run against a throwaway DataDir: several panel paths fall back to the
+# installed data directory, and audit.Path caches that choice per process.
+# Running the suite on a live host must never append to its audit trail.
 test:
-	go test ./...
+	@tmp=$$(mktemp -d /tmp/ovmanager-test.XXXXXX) && trap 'rm -rf "$$tmp"' EXIT && \
+	DataDir="$$tmp" OVMANAGER_AUDIT_PATH="$$tmp/audit.jsonl" go test ./...
 
 # gofmt + go vet + staticcheck + deadcode (non-empty deadcode output fails).
 lint:
