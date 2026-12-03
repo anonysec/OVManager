@@ -6,6 +6,7 @@
 package panel
 
 import (
+	"encoding/json"
 	"net/http"
 	"os/exec"
 	"strconv"
@@ -28,6 +29,36 @@ const (
 // smallest possible surface change.
 func (h *Handler) MountLogs(mux *http.ServeMux) {
 	mux.HandleFunc("GET /logs", h.Svc.RequireUser(h.logs))
+	mux.HandleFunc("GET /logs/prefs", h.Svc.RequireUser(h.logPrefs))
+}
+
+// logPrefs is the shared view of muted sources and TLS alert thresholds.
+// Mutes are written through PUT /settings/bot (owner only); every signed-in
+// operator can read them so the Logs page filters the same way for all.
+type logPrefs struct {
+	MutedIPs       []string `json:"muted_ips"`
+	AlertTLSSource int      `json:"alert_tls_source"`
+	AlertTLSTotal  int      `json:"alert_tls_total"`
+}
+
+func (h *Handler) logPrefs(w http.ResponseWriter, r *http.Request) {
+	s := h.settings()
+	muted := []string{}
+	if raw := s.strOr("log_muted_ips"); raw != "" {
+		_ = json.Unmarshal([]byte(raw), &muted)
+		if muted == nil {
+			muted = []string{}
+		}
+	}
+	auth.WriteJSON(w, http.StatusOK, auth.Response{
+		Success: true,
+		Msg:     "Log preferences",
+		Data: logPrefs{
+			MutedIPs:       muted,
+			AlertTLSSource: s.intOr("alert_tls_source", 20),
+			AlertTLSTotal:  s.intOr("alert_tls_total", 50),
+		},
+	})
 }
 
 // clampLines caps the requested tail length to [1, 500].
@@ -52,7 +83,7 @@ func (h *Handler) logs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cmd := exec.Command("journalctl", "-u", unit, "-n", // #nosec // unit is a single constant; the rest is static
-		strconv.Itoa(clampLines(intQuery(r, "lines", logsDefaultLines))), "-o", "cat", "--no-pager")
+		strconv.Itoa(clampLines(intQuery(r, "lines", logsDefaultLines))), "-o", "short-iso", "--no-pager")
 	out, err := cmd.Output()
 	if err != nil {
 		if exit, ok := err.(*exec.ExitError); ok {

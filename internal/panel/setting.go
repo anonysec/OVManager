@@ -1,6 +1,9 @@
 package panel
 
 import (
+	"encoding/json"
+	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -42,6 +45,43 @@ var thresholdBounds = [][3]any{
 	{"alert_days_left", 0, 365},
 	{"alert_usage_pct", 1, 100},
 	{"alert_cpu_pct", 1, 100},
+	{"alert_tls_source", 1, 1000},
+	{"alert_tls_total", 1, 5000},
+}
+
+const maxMutedIPs = 64
+
+// normalizeMutedIPs accepts the JSON array the Logs page sends and returns a
+// deduplicated canonical form. Empty/0 length clears the list.
+func normalizeMutedIPs(raw string) (string, error) {
+	if strings.TrimSpace(raw) == "" {
+		return "", nil
+	}
+	var ips []string
+	if err := json.Unmarshal([]byte(raw), &ips); err != nil {
+		return "", fmt.Errorf("log_muted_ips must be a JSON array of IP addresses")
+	}
+	if len(ips) > maxMutedIPs {
+		return "", fmt.Errorf("log_muted_ips supports at most %d entries", maxMutedIPs)
+	}
+	seen := make(map[string]bool, len(ips))
+	out := make([]string, 0, len(ips))
+	for _, ip := range ips {
+		ip = strings.TrimSpace(ip)
+		if ip == "" || seen[ip] {
+			continue
+		}
+		if net.ParseIP(strings.Trim(ip, "[]")) == nil {
+			return "", fmt.Errorf("log_muted_ips contains an invalid IP address")
+		}
+		seen[ip] = true
+		out = append(out, ip)
+	}
+	encoded, err := json.Marshal(out)
+	if err != nil {
+		return "", fmt.Errorf("log_muted_ips could not be stored")
+	}
+	return string(encoded), nil
 }
 
 // thresholdData is the alert-threshold block as served to the Settings UI.
@@ -52,6 +92,8 @@ func thresholdData(s settings) map[string]any {
 		"alert_usage_pct":     s.intOr("alert_usage_pct", 80),
 		"alert_cpu_enabled":   s.boolean("alert_cpu_enabled", true),
 		"alert_cpu_pct":       s.intOr("alert_cpu_pct", 85),
+		"alert_tls_source":    s.intOr("alert_tls_source", 20),
+		"alert_tls_total":     s.intOr("alert_tls_total", 50),
 	}
 }
 
@@ -292,6 +334,9 @@ type botConfigUpdate struct {
 	AlertUsagePct         *int    `json:"alert_usage_pct"`
 	AlertCPUEnabled       *bool   `json:"alert_cpu_enabled"`
 	AlertCPUPct           *int    `json:"alert_cpu_pct"`
+	AlertTLSSource        *int    `json:"alert_tls_source"`
+	AlertTLSTotal         *int    `json:"alert_tls_total"`
+	LogMutedIPs           *string `json:"log_muted_ips"`
 	AutoBackupEnabled     *bool   `json:"auto_backup_enabled"`
 	AutoBackupTime        *string `json:"auto_backup_time"`
 	AutoBackupKeep        *int    `json:"auto_backup_keep"`
@@ -322,6 +367,9 @@ var botConfigColumns = []struct {
 	{"alert_usage_pct", "alert_usage_pct", func(p botConfigUpdate) (any, bool) { return intOrNil(p.AlertUsagePct) }},
 	{"alert_cpu_enabled", "alert_cpu_enabled", func(p botConfigUpdate) (any, bool) { return boolOrNil(p.AlertCPUEnabled) }},
 	{"alert_cpu_pct", "alert_cpu_pct", func(p botConfigUpdate) (any, bool) { return intOrNil(p.AlertCPUPct) }},
+	{"alert_tls_source", "alert_tls_source", func(p botConfigUpdate) (any, bool) { return intOrNil(p.AlertTLSSource) }},
+	{"alert_tls_total", "alert_tls_total", func(p botConfigUpdate) (any, bool) { return intOrNil(p.AlertTLSTotal) }},
+	{"log_muted_ips", "log_muted_ips", func(p botConfigUpdate) (any, bool) { return strOrNil(p.LogMutedIPs) }},
 	{"auto_backup_enabled", "auto_backup_enabled", func(p botConfigUpdate) (any, bool) { return boolOrNil(p.AutoBackupEnabled) }},
 	{"auto_backup_time", "auto_backup_time", func(p botConfigUpdate) (any, bool) { return strOrNil(p.AutoBackupTime) }},
 	{"auto_backup_keep", "auto_backup_keep", func(p botConfigUpdate) (any, bool) { return intOrNil(p.AutoBackupKeep) }},
@@ -412,11 +460,23 @@ func (h *Handler) updateBotConfig(w http.ResponseWriter, r *http.Request) {
 			value = payload.AlertUsagePct
 		case "alert_cpu_pct":
 			value = payload.AlertCPUPct
+		case "alert_tls_source":
+			value = payload.AlertTLSSource
+		case "alert_tls_total":
+			value = payload.AlertTLSTotal
 		}
 		if value != nil && (*value < low || *value > high) {
 			envelope(w, false, name+" must be between "+strconv.Itoa(low)+" and "+strconv.Itoa(high), nil)
 			return
 		}
+	}
+	if payload.LogMutedIPs != nil {
+		normalized, err := normalizeMutedIPs(*payload.LogMutedIPs)
+		if err != nil {
+			envelope(w, false, err.Error(), nil)
+			return
+		}
+		payload.LogMutedIPs = &normalized
 	}
 	if payload.TelegramBackupEnabled != nil && *payload.TelegramBackupEnabled {
 		current := h.settings()
@@ -564,10 +624,13 @@ var (
 )
 
 func (h *Handler) serverInfo(w http.ResponseWriter, r *http.Request) {
+	settings := h.settings()
 	info := map[string]any{
 		"cpu": cpuPercent(), "memory_total": 0, "memory_used": 0, "memory_percent": 0.0,
 		"disk_total": 0, "disk_used": 0, "disk_percent": 0.0, "uptime": 0,
 		"tls_handshake_errors": tlsmon.Snapshot(),
+		"tls_alert_min_source": settings.intOr("alert_tls_source", 20),
+		"tls_alert_min_total":  settings.intOr("alert_tls_total", 50),
 	}
 	if total, available, ok := memInfo(); ok && total > 0 {
 		used := total - available

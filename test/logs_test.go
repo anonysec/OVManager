@@ -126,7 +126,7 @@ func TestLogsUnitWhitelist(t *testing.T) {
 	if ct := res.Header.Get("Content-Type"); ct != "text/plain; charset=utf-8" {
 		t.Fatalf("content type = %q", ct)
 	}
-	for _, want := range []string{"-u ovmanager", "-o cat", "--no-pager", "journal line one"} {
+	for _, want := range []string{"-u ovmanager", "-o short-iso", "--no-pager", "journal line one"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("journal invocation/body %q lacks %q", body, want)
 		}

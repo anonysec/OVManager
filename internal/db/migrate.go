@@ -22,7 +22,7 @@ import (
 
 // SchemaVersion is the version stamped into PRAGMA user_version.
 // 1 = the 2.0.0 baseline. Every future change adds a migration file.
-const SchemaVersion = 1
+const SchemaVersion = 2
 
 //go:embed schema.sql
 var baseline string
