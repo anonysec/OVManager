@@ -830,7 +830,9 @@ func (c *Client) GetBackup(timeout time.Duration) []byte {
 	if timeout == 0 {
 		timeout = LongTimeout
 	}
-	return c.GetRawLimit("/sync/backup", nil, timeout, maxNodeBodyBackup)
+	// identity stops the node's gzip middleware from compressing an archive
+	// that is already gzip, which corrupts the response framing.
+	return c.GetRawLimit("/sync/backup", map[string]string{"Accept-Encoding": "identity"}, timeout, maxNodeBodyBackup)
 }
 
 // DownloadBackup writes the node's backup archive to dest and returns the
