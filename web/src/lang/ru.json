@@ -887,9 +887,9 @@
   "notifUsersNearQuota": "{{count}} пользователей близки к лимиту",
   "notifUsersOverQuotaDetail": "Откройте фильтр «Данные исчерпаны»",
   "notifUsersNearQuotaDetail": "У нескольких пользователей почти закончился лимит",
-  "alertsHiddenSession": "{{count}} оповещений скрыто до конца сеанса",
+  "alertsHiddenSession": "Оповещений скрыто до конца сеанса: {{count}}",
   "showAlerts": "Показать",
-  "notifHidden": "{{count}} уведомлений скрыто",
+  "notifHidden": "Скрытых уведомлений: {{count}}",
   "notifHiddenSession": "Все уведомления скрыты до конца сеанса.",
   "saveThresholds": "Сохранить пороги",
   "keepOneUserHint": "Удаление недоступно, пока не появится другой пользователь — панель должна сохранить хотя бы одного."

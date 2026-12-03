@@ -401,7 +401,9 @@ func (h *Handler) atomicDBRestore(srcPath, actor, detail string) restoreResult {
 	if err != nil {
 		return fail(err)
 	}
-	candidate = "" // consumed by the activation copy
+	// The activation copies the candidate; the deferred cleanup still owns
+	// and removes it. Clearing this path leaked one .restore-candidate file
+	// into DataDir on every successful restore.
 
 	if err := verifyDatabase(dbFilePath()); err != nil {
 		return fail(err)

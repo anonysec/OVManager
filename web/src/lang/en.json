@@ -887,9 +887,9 @@
   "notifUsersNearQuota": "{{count}} users near quota",
   "notifUsersOverQuotaDetail": "Open the out-of-data filter",
   "notifUsersNearQuotaDetail": "Quota almost used up for several users",
-  "alertsHiddenSession": "{{count}} alerts hidden for this session",
+  "alertsHiddenSession": "Alerts hidden for this session: {{count}}",
   "showAlerts": "Show",
-  "notifHidden": "{{count}} notifications hidden",
+  "notifHidden": "Hidden notifications: {{count}}",
   "notifHiddenSession": "All notifications are hidden for this session.",
   "saveThresholds": "Save thresholds",
   "keepOneUserHint": "Delete is disabled until another user exists — the panel must keep at least one."

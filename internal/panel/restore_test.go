@@ -60,4 +60,9 @@ func TestRestoreRollsBackWhenTheSwappedDatabaseWillNotReopen(t *testing.T) {
 	if err := svc.DB().Ping(); err != nil {
 		t.Fatalf("the panel was left without a usable pool: %v", err)
 	}
+	for _, pattern := range []string{".restore-candidate-*.db", ".restore-rollback-*.db"} {
+		if matches, _ := filepath.Glob(filepath.Join(dir, pattern)); len(matches) != 0 {
+			t.Fatalf("restore left staging files behind: %v", matches)
+		}
+	}
 }

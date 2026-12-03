@@ -887,9 +887,9 @@
   "notifUsersNearQuota": "{{count}} کاربر نزدیک به پایان سهمیه",
   "notifUsersOverQuotaDetail": "فیلتر پایان داده را باز کنید",
   "notifUsersNearQuotaDetail": "سهمیه چند کاربر تقریباً مصرف شده است",
-  "alertsHiddenSession": "{{count}} هشدار برای این نشست پنهان شده است",
+  "alertsHiddenSession": "هشدارهای پنهان برای این نشست: {{count}}",
   "showAlerts": "نمایش",
-  "notifHidden": "{{count}} اعلان پنهان شده است",
+  "notifHidden": "اعلان‌های پنهان: {{count}}",
   "notifHiddenSession": "همه اعلان‌ها برای این نشست پنهان شده‌اند.",
   "saveThresholds": "ذخیره آستانه‌ها",
   "keepOneUserHint": "حذف تا وجود کاربر دیگری غیرفعال است — پنل باید حداقل یک کاربر را نگه دارد."

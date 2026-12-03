@@ -27,7 +27,7 @@ describe('AlertStrip dismissal', () => {
     renderStrip();
     await screen.findByText('User u0 at 90% of quota');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss all' }));
-    expect(screen.getByText('6 alerts hidden for this session')).toBeTruthy();
+    expect(screen.getByText('Alerts hidden for this session: 6')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     expect(screen.getByText('User u0 at 90% of quota')).toBeTruthy();
   });
@@ -47,7 +47,7 @@ describe('AlertStrip dismissal', () => {
     renderStrip();
     await screen.findByText('User u0 at 90% of quota');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss Warnings alerts' }));
-    expect(screen.getByText('6 alerts hidden for this session')).toBeTruthy();
+    expect(screen.getByText('Alerts hidden for this session: 6')).toBeTruthy();
   });
 
   it('remembers dismissals for the browser session', async () => {
@@ -57,6 +57,6 @@ describe('AlertStrip dismissal', () => {
     first.unmount();
 
     renderStrip();
-    expect(screen.getByText('6 alerts hidden for this session')).toBeTruthy();
+    expect(screen.getByText('Alerts hidden for this session: 6')).toBeTruthy();
   });
 });
