@@ -60,7 +60,7 @@ func run() int {
 		log.Printf("migrate database: %v", err)
 		return 1
 	}
-	port := env("Port", "2095")
+	port := env("Port", "2096")
 	certFile := panel.SSLCertPath()
 	keyFile := panel.SSLKeyPath()
 	tlsEnabled := fileExists(certFile) && fileExists(keyFile)

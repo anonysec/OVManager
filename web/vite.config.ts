@@ -47,7 +47,7 @@ export default defineConfig({
     host: '0.0.0.0',
     allowedHosts: true,
     proxy: {
-      '/api': 'http://127.0.0.1:2095',
+      '/api': 'http://127.0.0.1:2096',
     },
   },
   build: {

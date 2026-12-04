@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const baseURL = process.env.OVM_E2E_URL || 'https://127.0.0.1:2095/dashboard/';
+const baseURL = process.env.OVM_E2E_URL || 'https://127.0.0.1:2096/dashboard/';
 
 export default defineConfig({
   testDir: './e2e',

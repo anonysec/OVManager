@@ -11,7 +11,7 @@ APP_SLUG="ovmanager"
 SERVER_BIN="ovmanager-server"
 INSTALL_DIR="${OVM_INSTALL_DIR:-/opt/ovmanager}"
 DATA_DIR="${OVM_DATA_DIR:-/var/lib/ovmanager}"
-DEFAULT_PORT="${OVM_DEFAULT_PORT:-2095}"
+DEFAULT_PORT="${OVM_DEFAULT_PORT:-2096}"
 DEFAULT_URLPATH="${OVM_DEFAULT_URLPATH:-dashboard}"
 DEFAULT_USER="admin"
 SYSTEMD_SERVICE="ovmanager.service"
@@ -805,7 +805,7 @@ do_from_source() {
     mkdir -p "$dest/data"; chown -R "$PANEL_USER:$PANEL_USER" "$dest/data"; chmod 700 "$dest/data"
     if [[ ! -f "$dest/.env" ]]; then
         cat > "$dest/.env" <<EOF
-PORT=2095
+PORT=2096
 URLPATH=dashboard
 HOST=127.0.0.1
 DATA_DIR=$dest/data
@@ -819,7 +819,7 @@ EOF
         chmod 600 "$dest/data/owner-claim.key"; chown "$PANEL_USER:$PANEL_USER" "$dest/data/owner-claim.key"
         _note "setup key (shown once): $key"
     fi
-    port="$(awk -F= -v k=PORT '$1==k{print $2;exit}' "$dest/.env" 2>/dev/null)"; port="${port:-2095}"
+    port="$(awk -F= -v k=PORT '$1==k{print $2;exit}' "$dest/.env" 2>/dev/null)"; port="${port:-2096}"
     cat > "$unit" <<UNIT
 [Unit]
 Description=OVManager panel (dev install)

@@ -299,7 +299,7 @@ func serverPort() int {
 			return n
 		}
 	}
-	return 2095
+	return 2096
 }
 
 // --- settings row (backend) ---

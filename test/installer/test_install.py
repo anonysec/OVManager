@@ -77,13 +77,13 @@ INTERACTIVE=1; YES=0
 run_node_installer() { echo NODE_FINISHED; return 1; }
 curl() { return 1; }
 journalctl() { echo FOLLOW_LOGS; }
-offer_node_and_logs native 2095 dashboard secret-key
+offer_node_and_logs native 2096 dashboard secret-key
 ''', tty_input="y\ny\n")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertLess(result.stdout.index("NODE_FINISHED"), result.stdout.index("Panel installation complete"))
         self.assertLess(result.stdout.index("Panel installation complete"), result.stdout.index("FOLLOW_LOGS"))
         self.assertIn("secret-key", result.stdout)
-        self.assertIn("http://127.0.0.1:2095/dashboard/", result.stdout)
+        self.assertIn("http://127.0.0.1:2096/dashboard/", result.stdout)
         self.assertIn("OVNode installation failed", result.stdout)
 
     def test_summary_after_success_and_when_node_skipped(self):
@@ -92,7 +92,7 @@ offer_node_and_logs native 2095 dashboard secret-key
 INTERACTIVE=1; YES=0
 run_node_installer() { echo NODE_FINISHED; }
 curl() { return 1; }
-offer_node_and_logs docker 2095 panel secret-key
+offer_node_and_logs docker 2096 panel secret-key
 ''', tty_input=answer + "\nn\n")
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertEqual("NODE_FINISHED" in result.stdout, should_run)

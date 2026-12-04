@@ -103,7 +103,7 @@ func (a *app) healthCmd() *cobra.Command {
 		RunE: func(_ *cobra.Command, _ []string) error {
 			port := os.Getenv("Port")
 			if port == "" {
-				port = "2095"
+				port = "2096"
 			}
 			// Plain probe first (the common case); fall back to HTTPS for a
 			// TLS-only panel, accepting a self-signed/loopback cert.
