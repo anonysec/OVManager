@@ -31,6 +31,7 @@ func TestBinaryServesPanel(t *testing.T) {
 	cmd.Env = append(os.Environ(),
 		"Host=127.0.0.1",
 		"Port="+port,
+		"SubPort=0",
 		"DataDir="+t.TempDir(),
 		"OVM_APP_DIR="+t.TempDir(),
 	)

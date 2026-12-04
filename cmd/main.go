@@ -61,42 +61,75 @@ func run() int {
 		return 1
 	}
 	port := env("Port", "2096")
+	subPort := env("SubPort", "2053")
 	certFile := panel.SSLCertPath()
 	keyFile := panel.SSLKeyPath()
 	tlsEnabled := fileExists(certFile) && fileExists(keyFile)
 	svc := auth.NewService(conn, dataDir)
-	handler := panelRouter(svc)
+	h := panel.NewHandler(svc)
+	handler := panelRouter(h, svc)
 	addr, useTLS := serveMode(tlsEnabled, port)
 	if !useTLS {
 		log.Printf("SECURITY WARNING: panel is serving over HTTP without TLS; session cookies are Secure and will be blocked by browsers.")
 	}
-	srv := newServer(addr, handler)
-	if useTLS {
-		srv.TLSConfig = &tls.Config{
+	newTLSConfig := func() *tls.Config {
+		return &tls.Config{
 			GetCertificate: panel.ReloadingCertificate(certFile, keyFile),
 			MinVersion:     tls.VersionTLS12,
 		}
 	}
-	srvErr := make(chan error, 1)
-	go func() {
-		if useTLS {
-			log.Printf("ovmanager-go %s listening on https://%s (TLS)", version.Version, addr)
-			srvErr <- serveTLS(srv)
-		} else {
-			log.Printf("ovmanager-go %s listening on http://%s (no TLS)", version.Version, addr)
-			srvErr <- srv.ListenAndServe()
+	srv := newServer(addr, handler)
+	if useTLS {
+		srv.TLSConfig = newTLSConfig()
+	}
+	var subSrv *http.Server
+	if subPort != "0" {
+		if subPort == port {
+			log.Printf("SubPort must differ from Port (%s)", port)
+			return 1
 		}
-	}()
+		subAddr, _ := serveMode(tlsEnabled, subPort)
+		subSrv = newServer(subAddr, panel.SecurityHeaders(h.TrackActive(h.SubHandler())))
+		if useTLS {
+			subSrv.TLSConfig = newTLSConfig()
+		}
+	}
+	srvErr := make(chan error, 2)
+	start := func(name string, s *http.Server) {
+		go func() {
+			if useTLS {
+				log.Printf("ovmanager-go %s %s listening on https://%s (TLS)", version.Version, name, s.Addr)
+				srvErr <- serveTLS(s)
+			} else {
+				log.Printf("ovmanager-go %s %s listening on http://%s (no TLS)", version.Version, name, s.Addr)
+				srvErr <- s.ListenAndServe()
+			}
+		}()
+	}
+	start("panel", srv)
+	if subSrv != nil {
+		start("subscription", subSrv)
+	}
+	shutdown := func() error {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		err := srv.Shutdown(shutdownCtx)
+		if subSrv != nil {
+			if e := subSrv.Shutdown(shutdownCtx); e != nil && err == nil {
+				err = e
+			}
+		}
+		return err
+	}
 	select {
 	case err := <-srvErr:
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Printf("listen %s: %v", addr, err)
+			log.Printf("listen: %v", err)
+			_ = shutdown()
 			return 1
 		}
 	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		if err := srv.Shutdown(shutdownCtx); err != nil {
+		if err := shutdown(); err != nil {
 			log.Printf("shutdown: %v", err)
 			return 1
 		}
@@ -106,9 +139,7 @@ func run() int {
 
 // panelRouter assembles the panel surface: root /health, every router under
 // /api, the unprefixed subscription page, and the built SPA as the fallback.
-func panelRouter(svc *auth.Service) http.Handler {
-	h := panel.NewHandler(svc)
-
+func panelRouter(h *panel.Handler, svc *auth.Service) http.Handler {
 	api := http.NewServeMux()
 	svc.Mount(api)
 	users.NewHandler(svc).Mount(api)

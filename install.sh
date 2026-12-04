@@ -468,6 +468,7 @@ write_env() {
     {
         printf 'Host=127.0.0.1\n'
         printf 'Port=%s\n' "$PORT_VAL"
+        printf 'SubPort=2053\n'
         printf 'BasePath=%s\n' "$URLPATH_VAL"
         printf 'OwnerUsername=%s\n' "$DEFAULT_USER"
         printf 'DataDir=%s\n' "$data_dir"
