@@ -71,71 +71,6 @@ func tgFindNode(db *sql.DB, q string) *node.Node {
 
 func tgStrPtr(s string) *string { return &s }
 
-type pendingNodeAdd struct {
-	req node.NodeCreate
-	fp  string
-}
-
-var tgPendingNodeAdds sync.Map // chatID -> *pendingNodeAdd
-
-func cmdNodeAdd(m *msgCtx) {
-	fields := strings.Fields(m.arg)
-	if len(fields) < 3 {
-		tgSendKB(m.token, m.chatID, "🖥 <b>Add node</b>\n\nUsage: <code>/nodeadd &lt;name&gt; &lt;address&gt; &lt;api-key&gt; [port] [protocol] [ovpn-port] [tunnel]</code>\n\nExample: <code>/nodeadd node2 203.0.113.5 secret 2083 udp 1194 10.66.2.1</code>", ownerMenuKB())
-		return
-	}
-	name, address, key := fields[0], fields[1], fields[2]
-	if len([]rune(name)) < 1 || len([]rune(name)) > 64 || address == "" || key == "" {
-		tgSendKB(m.token, m.chatID, "⚠️ Name, address and API key are required.", ownerMenuKB())
-		return
-	}
-	port := 2083
-	ovpnPort := 1194
-	protocol := "udp"
-	tunnel := ""
-	if len(fields) > 3 {
-		if n, err := strconv.Atoi(fields[3]); err == nil && n > 0 && n <= 65535 {
-			port = n
-		} else {
-			tgSendKB(m.token, m.chatID, "⚠️ Sync port must be 1..65535.", ownerMenuKB())
-			return
-		}
-	}
-	if len(fields) > 4 {
-		if fields[4] != "udp" && fields[4] != "tcp" && fields[4] != "both" {
-			tgSendKB(m.token, m.chatID, "⚠️ Protocol must be udp, tcp, or both.", ownerMenuKB())
-			return
-		}
-		protocol = fields[4]
-	}
-	if len(fields) > 5 {
-		if n, err := strconv.Atoi(fields[5]); err == nil && n > 0 && n <= 65535 {
-			ovpnPort = n
-		} else {
-			tgSendKB(m.token, m.chatID, "⚠️ OpenVPN port must be 1..65535.", ownerMenuKB())
-			return
-		}
-	}
-	if len(fields) > 6 {
-		tunnel = fields[6]
-	}
-	cert := node.FetchServerCert(address, port, 5*time.Second)
-	if cert == "" {
-		tgSendKB(m.token, m.chatID, "❌ Could not fetch the node certificate.", ownerMenuKB())
-		return
-	}
-	fp := node.CertFingerprint(cert)
-	req := node.NodeCreate{
-		Name: name, Address: address, Port: port, OVPNPort: ovpnPort,
-		Protocol: protocol, TunnelAddress: tgStrPtr(tunnel), Key: tgStrPtr(key),
-		Cert: tgStrPtr(cert), Status: func() *bool { b := true; return &b }(),
-	}
-	tgPendingNodeAdds.Store(m.chatID, &pendingNodeAdd{req: req, fp: fp})
-	tgSendKB(m.token, m.chatID, "🔐 <b>Confirm node certificate</b>\n\nNode: <b>"+tgEsc(name)+"</b>\nFingerprint:\n<code>"+tgEsc(fp)+"</code>\n\nVerify this matches the node before adding it.", map[string]any{"inline_keyboard": [][]map[string]any{
-		{{"text": "Add node", "callback_data": "node:addok"}, {"text": "Cancel", "callback_data": "node:addcancel"}},
-	}})
-}
-
 func cmdNodeEdit(m *msgCtx) {
 	fields := strings.Fields(m.arg)
 	if len(fields) < 2 {
@@ -370,37 +305,14 @@ func cmdBackups(m *msgCtx) {
 		list = list[:10]
 	}
 	var lines []string
-	var kbd [][]map[string]any
 	for _, b := range list {
 		lines = append(lines, "• "+tgEsc(b.Name)+" · "+formatBytes(b.Size))
-		if len("b:restore:"+b.Name) <= 64 {
-			kbd = append(kbd, []map[string]any{{"text": "♻️ " + b.Name, "callback_data": "b:restore:" + b.Name}})
-		}
 	}
-	tgSendKB(m.token, m.chatID, "💾 <b>Backups</b>\n\n"+strings.Join(lines, "\n"), map[string]any{"inline_keyboard": kbd})
+	tgSendKB(m.token, m.chatID, "💾 <b>Backups</b> (restore in the web panel)\n\n"+strings.Join(lines, "\n"), ownerMenuKB())
 }
 
 func tgManageNodeCallback(db *sql.DB, token string, chatID int64, callbackID, data string) bool {
 	switch {
-	case data == "node:addok":
-		v, ok := tgPendingNodeAdds.LoadAndDelete(chatID)
-		if !ok {
-			tgAnswerCallback(token, callbackID, "Expired")
-			return true
-		}
-		p := v.(*pendingNodeAdd)
-		p.req.ExpectedFingerprint = tgStrPtr(p.fp)
-		okAdd, msg := node.AddNodeHandler(p.req, db)
-		if !okAdd {
-			tgSendKB(token, chatID, "❌ "+tgEsc(msg), ownerMenuKB())
-		} else {
-			tgSendKB(token, chatID, "✅ "+tgEsc(msg), ownerMenuKB())
-		}
-		return true
-	case data == "node:addcancel":
-		tgPendingNodeAdds.Delete(chatID)
-		tgSendKB(token, chatID, "Cancelled.", ownerMenuKB())
-		return true
 	case strings.HasPrefix(data, "node:del:"):
 		id, err := strconv.ParseInt(strings.TrimPrefix(data, "node:del:"), 10, 64)
 		if err != nil {

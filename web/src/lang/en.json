@@ -892,5 +892,7 @@
   "notifHidden": "Hidden notifications: {{count}}",
   "notifHiddenSession": "All notifications are hidden for this session.",
   "saveThresholds": "Save thresholds",
-  "keepOneUserHint": "Delete is disabled until another user exists — the panel must keep at least one."
+  "keepOneUserHint": "Delete is disabled until another user exists — the panel must keep at least one.",
+  "telegramAdmins": "Additional Telegram admins",
+  "telegramAdminsHint": "Comma-separated numeric Telegram user IDs. The owner is always an admin."
 }

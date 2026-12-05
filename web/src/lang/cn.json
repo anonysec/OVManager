@@ -892,5 +892,7 @@
   "notifHidden": "已隐藏通知：{{count}}",
   "notifHiddenSession": "本次会话已隐藏所有通知。",
   "saveThresholds": "保存阈值",
-  "keepOneUserHint": "在存在另一位用户之前无法删除——面板必须至少保留一位用户。"
+  "keepOneUserHint": "在存在另一位用户之前无法删除——面板必须至少保留一位用户。",
+  "telegramAdmins": "额外的 Telegram 管理员",
+  "telegramAdminsHint": "以逗号分隔的 Telegram 数字用户 ID。所有者始终是管理员。"
 }

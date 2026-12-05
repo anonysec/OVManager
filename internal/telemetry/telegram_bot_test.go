@@ -501,29 +501,20 @@ func TestBotAuditView(t *testing.T) {
 	}
 }
 
-func TestBotBackupListAndRestoreHooks(t *testing.T) {
+func TestBotBackupList(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	oldList, oldRestore := TgAdminListBackups, TgAdminRestoreBackup
-	t.Cleanup(func() { TgAdminListBackups, TgAdminRestoreBackup = oldList, oldRestore })
+	oldList := TgAdminListBackups
+	t.Cleanup(func() { TgAdminListBackups = oldList })
 	TgAdminListBackups = func() ([]TgBackupInfo, error) {
 		return []TgBackupInfo{{Name: "ovmanager-auto-1.db", Size: 1024}}, nil
 	}
-	called := ""
-	TgAdminRestoreBackup = func(name string) error { called = name; return nil }
 	TgHandleText(conn, "tok", 999, 999, "/backups")
-	if !strings.Contains(st.texts()[0], "ovmanager-auto-1.db") || !strings.Contains(fmt.Sprint(st.sent[0]["reply_markup"]), "b:restore:") {
-		t.Fatalf("backups = %q / %v", st.texts()[0], st.sent[0]["reply_markup"])
+	if !strings.Contains(st.texts()[0], "ovmanager-auto-1.db") || !strings.Contains(st.texts()[0], "restore in the web panel") {
+		t.Fatalf("backups = %q", st.texts()[0])
 	}
-	st.sent = nil
-	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "b:restore:ovmanager-auto-1.db", "b1")
-	if !strings.Contains(st.texts()[0], "Restore") {
-		t.Fatalf("restore confirm = %q", st.texts()[0])
-	}
-	st.sent = nil
-	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "b:restoreok:ovmanager-auto-1.db", "b2")
-	if called != "ovmanager-auto-1.db" || !strings.Contains(st.texts()[0], "Restored") {
-		t.Fatalf("restore called=%q text=%q", called, st.texts()[0])
+	if strings.Contains(fmt.Sprint(st.sent[0]["reply_markup"]), "b:restore") {
+		t.Fatalf("restore inline button should not exist")
 	}
 }
 
@@ -571,25 +562,6 @@ func TestBotNodeDeleteRunsAfterUndoWindow(t *testing.T) {
 	}
 }
 
-func TestBotNodeAddUsageAndGuard(t *testing.T) {
-	conn := newBotDB(t)
-	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/nodeadd")
-	if !strings.Contains(st.texts()[0], "Usage") {
-		t.Fatalf("nodeadd usage = %q", st.texts()[0])
-	}
-	st.sent = nil
-	TgHandleCallbackQuery(conn, "tok", 999, 42, 42, "node:addok", "g1")
-	var n int
-	_ = conn.QueryRow(`SELECT COUNT(*) FROM Node`).Scan(&n)
-	if n != 0 {
-		t.Fatalf("non-owner added a node")
-	}
-	if len(st.sent) != 0 {
-		t.Fatalf("non-owner got admin reply: %v", st.sent)
-	}
-}
-
 func TestBotInlineActionFromOtherChatAuthorizedByUser(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
@@ -619,13 +591,9 @@ func TestBotInlineActionFromOtherChatAuthorizedByUser(t *testing.T) {
 func TestBotMultipleAdmins(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/admin add 777 reviewer")
-	var count int
-	_ = conn.QueryRow(`SELECT COUNT(*) FROM TelegramAdmin WHERE chat_id=777`).Scan(&count)
-	if count != 1 {
-		t.Fatalf("admin row = %d", count)
+	if _, err := conn.Exec(`INSERT INTO TelegramAdmin (chat_id,label,added_at) VALUES (777,'reviewer',0)`); err != nil {
+		t.Fatal(err)
 	}
-	// The delegated admin can manage users and receives private output.
 	TgHandleCallbackQuery(conn, "tok", 999, 777, 777, "u:toggle:u-aaa", "ma1")
 	var active int
 	_ = conn.QueryRow(`SELECT is_active FROM User WHERE uuid='u-aaa'`).Scan(&active)
@@ -638,16 +606,11 @@ func TestBotMultipleAdmins(t *testing.T) {
 	if got, _ := st.sent[len(st.sent)-1]["chat_id"].(float64); int64(got) != 777 {
 		t.Fatalf("response chat = %v, want 777", st.sent[len(st.sent)-1]["chat_id"])
 	}
-	// A delegated admin cannot add another admin; owner can remove.
-	st.sent = nil
-	TgHandleText(conn, "tok", 999, 777, "/admin add 888 nope")
-	_ = conn.QueryRow(`SELECT COUNT(*) FROM TelegramAdmin WHERE chat_id=888`).Scan(&count)
-	if count != 0 {
-		t.Fatalf("delegated admin added another admin")
-	}
-	TgHandleText(conn, "tok", 999, 999, "/admin remove 777")
-	_ = conn.QueryRow(`SELECT COUNT(*) FROM TelegramAdmin WHERE chat_id=777`).Scan(&count)
-	if count != 0 {
-		t.Fatalf("owner remove failed")
+	// Non-admin still blocked.
+	_, _ = conn.Exec(`UPDATE User SET is_active=1 WHERE uuid='u-aaa'`)
+	TgHandleCallbackQuery(conn, "tok", 999, 42, 42, "u:toggle:u-aaa", "ma2")
+	_ = conn.QueryRow(`SELECT is_active FROM User WHERE uuid='u-aaa'`).Scan(&active)
+	if active != 1 {
+		t.Fatalf("non-admin mutated, active=%d", active)
 	}
 }

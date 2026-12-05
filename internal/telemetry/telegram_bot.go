@@ -444,11 +444,9 @@ var ownerCommands = map[string]tgCommand{
 	"/top":      cmdTop,
 	"/audit":    cmdAudit,
 	"/logs":     cmdLogs,
-	"/nodeadd":  cmdNodeAdd,
 	"/nodeedit": cmdNodeEdit,
 	"/nodedel":  cmdNodeDelete,
 	"/admins":   cmdAdmins,
-	"/admin":    cmdAdmin,
 	"/extend":   cmdExtend,
 }
 
@@ -1120,11 +1118,11 @@ func tgSetMyCommands(token string, admins map[int64]bool) {
 		map[string]string{"command": "new", "description": "Create a user"},
 		map[string]string{"command": "invite", "description": "Create activation link"},
 		map[string]string{"command": "backup", "description": "Create a backup"},
-		map[string]string{"command": "backups", "description": "List/restore backups"},
+		map[string]string{"command": "backups", "description": "List backups"},
 		map[string]string{"command": "audit", "description": "Recent audit log"},
-		map[string]string{"command": "nodeadd", "description": "Add a node"},
 		map[string]string{"command": "settings", "description": "Panel settings"},
 		map[string]string{"command": "top", "description": "Top users by traffic"},
+		map[string]string{"command": "admins", "description": "Telegram admins"},
 	)
 	tgPost(token, "setMyCommands", map[string]any{"commands": user})
 	for _, id := range ids {

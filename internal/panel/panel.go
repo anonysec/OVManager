@@ -159,13 +159,6 @@ func (h *Handler) Mount(mux *http.ServeMux) {
 		}
 		return out, nil
 	}
-	telemetry.TgAdminRestoreBackup = func(name string) error {
-		res := h.restoreStoredBackup(name, "telegram-bot")
-		if !res.Success {
-			return fmt.Errorf("%s", res.Msg)
-		}
-		return nil
-	}
 	telemetry.StartTelegramBot(h.Svc.DB)
 }
 

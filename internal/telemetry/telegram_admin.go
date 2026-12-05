@@ -33,10 +33,9 @@ type TgBackupInfo struct {
 }
 
 var (
-	TgAdminDeleteUser    func(db *sql.DB, userID int64) error
-	TgAdminBackup        func() (string, error)
-	TgAdminListBackups   func() ([]TgBackupInfo, error)
-	TgAdminRestoreBackup func(name string) error
+	TgAdminDeleteUser  func(db *sql.DB, userID int64) error
+	TgAdminBackup      func() (string, error)
+	TgAdminListBackups func() ([]TgBackupInfo, error)
 )
 
 var botUsernameCache sync.Map // token -> username
@@ -497,7 +496,7 @@ func tgNodeAction(db *sql.DB, id int64, action string) error {
 func cmdHelp(m *msgCtx) {
 	db, token, chatID, ownerID := m.db, m.token, m.chatID, m.ownerID
 	if chatID == ownerID {
-		tgSendKB(token, chatID, "ℹ️ <b>Owner commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt; [days]\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node &lt;name|id&gt;\n💾 /backup, /backups\n⚙️ /settings, /set\n📈 /top\n📜 /audit, /logs\n🖥 /nodeadd, /nodeedit, /nodedel\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user or node for inline buttons.", ownerMenuKB())
+		tgSendKB(token, chatID, "ℹ️ <b>Owner commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt; [days]\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node &lt;name|id&gt;\n💾 /backup, /backups\n⚙️ /settings, /set\n📈 /top\n📜 /audit, /logs\n🖥 /nodeedit, /nodedel\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user or node for inline buttons.", ownerMenuKB())
 		return
 	}
 	if u, err := userByChat(db, chatID); err == nil && u != nil {
@@ -513,7 +512,7 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 	isOwner := tgIsAdmin(db, fromID) || (fromID == 0 && tgIsAdmin(db, chatID))
 	// Admin-only namespaces. A non-owner gets no mutation path.
 	isAdmin := strings.HasPrefix(data, "u:") || strings.HasPrefix(data, "n:") || strings.HasPrefix(data, "users:") ||
-		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp" || data == "settings" || data == "top" || data == "backups" || data == "audit" || strings.HasPrefix(data, "b:") || strings.HasPrefix(data, "node:")
+		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp" || data == "settings" || data == "top" || data == "backups" || data == "audit" || strings.HasPrefix(data, "node:")
 	if isAdmin && !isOwner {
 		tgAnswerCallback(token, callbackID, "Owner only")
 		return true
@@ -550,27 +549,6 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 		cmdBackups(m)
 	case data == "audit":
 		cmdAudit(m)
-	case strings.HasPrefix(data, "b:restoreok:"):
-		name := strings.TrimPrefix(data, "b:restoreok:")
-		if TgAdminRestoreBackup == nil {
-			tgSendKB(token, chatID, "❌ Restore is unavailable.", ownerMenuKB())
-			return true
-		}
-		if err := TgAdminRestoreBackup(name); err != nil {
-			tgSendKB(token, chatID, "❌ Restore failed: "+tgEsc(err.Error()), ownerMenuKB())
-			return true
-		}
-		audit.Record(db, "telegram-bot", "Backup.Restore", "warning", "Backup restored via Telegram.", map[string]any{"name": name})
-		tgSendKB(token, chatID, "✅ Restored from <code>"+tgEsc(name)+"</code>.", ownerMenuKB())
-	case strings.HasPrefix(data, "b:restore:"):
-		name := strings.TrimPrefix(data, "b:restore:")
-		if len(name) == 0 || strings.ContainsAny(name, "/\\") {
-			tgSendKB(token, chatID, "⚠️ Invalid backup name.", ownerMenuKB())
-			return true
-		}
-		tgSendKB(token, chatID, "♻️ Restore <code>"+tgEsc(name)+"</code>? A safety backup is created first.", map[string]any{"inline_keyboard": [][]map[string]any{
-			{{"text": "Restore", "callback_data": "b:restoreok:" + name}, {"text": "Cancel", "callback_data": "backups"}},
-		}})
 	case strings.HasPrefix(data, "u:"):
 		parts := strings.Split(data, ":")
 		if len(parts) < 3 {
@@ -927,45 +905,4 @@ func cmdAdmins(m *msgCtx) {
 		return
 	}
 	tgSendKB(m.token, m.chatID, "👑 <b>Telegram admins</b>\n\n"+strings.Join(lines, "\n"), ownerMenuKB())
-}
-
-func cmdAdmin(m *msgCtx) {
-	if m.chatID != m.ownerID {
-		tgSendKB(m.token, m.chatID, "⚠️ Only the owner can change Telegram admins.", ownerMenuKB())
-		return
-	}
-	fields := strings.Fields(m.arg)
-	if len(fields) < 2 {
-		tgSendKB(m.token, m.chatID, "👑 <b>Admin access</b>\n\n<code>/admins</code>\n<code>/admin add &lt;telegram-id&gt; [label]</code>\n<code>/admin remove &lt;telegram-id&gt;</code>", ownerMenuKB())
-		return
-	}
-	id, err := strconv.ParseInt(fields[1], 10, 64)
-	if err != nil || id <= 0 {
-		tgSendKB(m.token, m.chatID, "⚠️ Telegram ID must be numeric.", ownerMenuKB())
-		return
-	}
-	switch fields[0] {
-	case "add":
-		label := ""
-		if len(fields) > 2 {
-			label = strings.Join(fields[2:], " ")
-		}
-		if _, err := m.db.Exec(`INSERT INTO TelegramAdmin (chat_id, label, added_at) VALUES (?, ?, ?)
-			ON CONFLICT(chat_id) DO UPDATE SET label = excluded.label`, id, label, float64(time.Now().Unix())); err != nil {
-			tgSendKB(m.token, m.chatID, "❌ Could not add the admin.", ownerMenuKB())
-			return
-		}
-		audit.Record(m.db, "telegram-bot", "TelegramAdmin.Add", "warning", "Telegram admin added.", map[string]any{"chat_id": id, "label": label})
-		tgSendKB(m.token, m.chatID, "✅ Added Telegram admin <code>"+strconv.FormatInt(id, 10)+"</code>.", ownerMenuKB())
-	case "remove", "del":
-		if id == m.ownerID {
-			tgSendKB(m.token, m.chatID, "⚠️ The owner cannot be removed.", ownerMenuKB())
-			return
-		}
-		_, _ = m.db.Exec(`DELETE FROM TelegramAdmin WHERE chat_id = ?`, id)
-		audit.Record(m.db, "telegram-bot", "TelegramAdmin.Remove", "warning", "Telegram admin removed.", map[string]any{"chat_id": id})
-		tgSendKB(m.token, m.chatID, "✅ Removed Telegram admin <code>"+strconv.FormatInt(id, 10)+"</code>.", ownerMenuKB())
-	default:
-		tgSendKB(m.token, m.chatID, "⚠️ Use add or remove.", ownerMenuKB())
-	}
 }
