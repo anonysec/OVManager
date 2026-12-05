@@ -1,0 +1,5 @@
+CREATE TABLE TelegramAdmin (
+  chat_id INTEGER PRIMARY KEY,
+  label VARCHAR NOT NULL DEFAULT '',
+  added_at REAL NOT NULL DEFAULT 0
+);

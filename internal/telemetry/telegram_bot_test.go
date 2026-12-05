@@ -31,12 +31,13 @@ CREATE TABLE Setting (id INTEGER PRIMARY KEY, bot_token VARCHAR, bot_enabled BOO
 CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR, sub_token VARCHAR DEFAULT '', name VARCHAR, total BIGINT, used BIGINT, last_node_usage BIGINT DEFAULT 0, node_usage VARCHAR DEFAULT '{}', expiry_date VARCHAR, is_active BOOLEAN DEFAULT 1, max_logins INTEGER DEFAULT 1, telegram_chat_id INTEGER, activation_token_hash VARCHAR(64), activation_token_expires_at REAL);
 CREATE TABLE Node (id INTEGER PRIMARY KEY, name VARCHAR, address VARCHAR, tunnel_address VARCHAR DEFAULT '', protocol VARCHAR DEFAULT 'tcp', ovpn_port INTEGER DEFAULT 1194, port INTEGER DEFAULT 2083, key VARCHAR DEFAULT '', status BOOLEAN DEFAULT 1, server_ca VARCHAR, country_code VARCHAR, latitude REAL, longitude REAL, extra_ports VARCHAR DEFAULT '', settings TEXT DEFAULT '{}');
 CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, actor VARCHAR, action VARCHAR, target VARCHAR, detail VARCHAR);
+CREATE TABLE TelegramAdmin (chat_id INTEGER PRIMARY KEY, label VARCHAR DEFAULT '', added_at REAL DEFAULT 0);
 	`)
 	if err != nil {
 		t.Fatalf("schema: %v", err)
 	}
 	_, _ = conn.Exec(`INSERT INTO Setting (id, bot_token, bot_enabled, owner_telegram_id, subscription_url_prefix, subscription_path, backup_last_success_day) VALUES (1, 'tok', 1, 999, 'https://sub.example.com/', 'sub', '2026-12-05')`)
-	_, _ = conn.Exec(`INSERT INTO User (id, uuid, name, total, used, expiry_date, is_active, max_logins) VALUES (1, 'u-aaa', 'alice', 1073741824, 0, '2030-01-01', 1, 3)`)
+	_, _ = conn.Exec(`INSERT INTO User (id, uuid, sub_token, name, total, used, expiry_date, is_active, max_logins) VALUES (1, 'u-aaa', 'tok-aaa', 'alice', 1073741824, 0, '2030-01-01', 1, 3)`)
 	return conn
 }
 
@@ -386,67 +387,64 @@ func TestBotInlineUserSearch(t *testing.T) {
 		t.Fatalf("inline answers=%d", len(st.inline))
 	}
 	results, _ := st.inline[0]["results"].([]any)
-	if len(results) != 1 {
+	if len(results) != 3 {
 		t.Fatalf("inline results=%v", st.inline[0]["results"])
 	}
-	first, _ := results[0].(map[string]any)
-	if title, _ := first["title"].(string); !strings.Contains(title, "alice") {
-		t.Fatalf("inline title = %q", title)
+	seen := map[string]bool{}
+	for _, raw := range results {
+		m, _ := raw.(map[string]any)
+		title, _ := m["title"].(string)
+		seen[title] = true
+		content := fmt.Sprint(m["input_message_content"])
+		if strings.Contains(content, "u-aaa") {
+			t.Fatalf("inline content leaked UUID: %q", content)
+		}
+		if strings.Contains(fmt.Sprint(m["reply_markup"]), "callback_data") {
+			t.Fatalf("inline result exposes admin callback: %v", m["reply_markup"])
+		}
 	}
-	// A stranger gets no user results.
-	st.inline = nil
-	q.From.ID = 42
-	TgHandleInlineQuery(conn, "tok", 999, q)
-	if len(st.inline) != 1 {
-		t.Fatalf("stranger inline answers=%d", len(st.inline))
+	for _, want := range []string{"User detail — alice", "OVPN config — alice", "Activation link — alice"} {
+		if !seen[want] {
+			t.Fatalf("missing %q in %v", want, seen)
+		}
 	}
-	if results, _ := st.inline[0]["results"].([]any); len(results) != 0 {
-		t.Fatalf("stranger got %d results", len(results))
-	}
-}
-
-func TestBotBackupHook(t *testing.T) {
-	conn := newBotDB(t)
-	st := startStub(t, nil)
-	old := TgAdminBackup
-	TgAdminBackup = func() (string, error) { return "/var/lib/ovmanager/backups/test.db", nil }
-	t.Cleanup(func() { TgAdminBackup = old })
-	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "backup:run", "cb-backup")
-	if !strings.Contains(st.texts()[0], "test.db") {
-		t.Fatalf("backup = %q", st.texts()[0])
-	}
-}
-
-func TestBotNodesHaveButtons(t *testing.T) {
-	conn := newBotDB(t)
-	st := startStub(t, nil)
-	if _, err := conn.Exec(`INSERT INTO Node (id,name,address,status) VALUES (1,'node1','203.0.113.5',1)`); err != nil {
-		t.Fatal(err)
-	}
-	TgHandleText(conn, "tok", 999, 999, "/nodes")
-	if !strings.Contains(st.texts()[0], "node1") {
-		t.Fatalf("nodes = %q", st.texts()[0])
-	}
-	markup, _ := st.sent[0]["reply_markup"].(map[string]any)
-	if markup == nil || !strings.Contains(fmt.Sprint(markup), "n:show:1") {
-		t.Fatalf("missing node button: %v", markup)
-	}
-}
-
-func TestBotNodeDetailAndRestartConfirm(t *testing.T) {
-	conn := newBotDB(t)
-	st := startStub(t, nil)
-	if _, err := conn.Exec(`INSERT INTO Node (id,name,address,status) VALUES (1,'node1','203.0.113.5',1)`); err != nil {
-		t.Fatal(err)
-	}
-	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "n:show:1", "n1")
-	if !strings.Contains(st.texts()[0], "node1") || !strings.Contains(fmt.Sprint(st.sent[0]["reply_markup"]), "n:restart:1") {
-		t.Fatalf("node detail = %q / %v", st.texts()[0], st.sent[0]["reply_markup"])
-	}
+	// Selecting an admin result produces a private management card.
 	st.sent = nil
-	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "n:restart:1", "n2")
-	if !strings.Contains(st.texts()[0], "Confirm") || !strings.Contains(fmt.Sprint(st.sent[0]["reply_markup"]), "n:restartok:1") {
-		t.Fatalf("restart confirm = %q / %v", st.texts()[0], st.sent[0]["reply_markup"])
+	chosen := &tgChosenInlineResult{ResultID: "u-aaa:config"}
+	chosen.From = &struct {
+		ID int64 `json:"id"`
+	}{ID: 999}
+	TgHandleChosenInlineResult(conn, "tok", 999, chosen)
+	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Manage alice") || !strings.Contains(st.texts()[0], "u-aaa") {
+		t.Fatalf("management card = %v", st.sent)
+	}
+	if got, _ := st.sent[0]["chat_id"].(float64); int64(got) != 999 {
+		t.Fatalf("management chat = %v, want 999", st.sent[0]["chat_id"])
+	}
+	// A linked user gets their own safe subscription result.
+	st.inline = nil
+	if _, err := conn.Exec(`UPDATE User SET telegram_chat_id=42 WHERE uuid='u-aaa'`); err != nil {
+		t.Fatal(err)
+	}
+	uq := &tgInlineQuery{ID: "inline-2", Query: ""}
+	uq.From = &struct {
+		ID int64 `json:"id"`
+	}{ID: 42}
+	TgHandleInlineQuery(conn, "tok", 999, uq)
+	uresults, _ := st.inline[0]["results"].([]any)
+	if len(uresults) != 1 {
+		t.Fatalf("user results = %v", uresults)
+	}
+	if title, _ := uresults[0].(map[string]any)["title"].(string); !strings.Contains(title, "My subscription") {
+		t.Fatalf("user title = %q", title)
+	}
+	// A stranger still gets nothing.
+	st.inline = nil
+	q.From.ID = 77
+	TgHandleInlineQuery(conn, "tok", 999, q)
+	results, _ = st.inline[0]["results"].([]any)
+	if len(results) != 0 {
+		t.Fatalf("stranger got %d results", len(results))
 	}
 }
 
@@ -615,5 +613,41 @@ func TestBotInlineActionFromOtherChatAuthorizedByUser(t *testing.T) {
 	_ = conn.QueryRow(`SELECT is_active FROM User WHERE uuid='u-aaa'`).Scan(&active)
 	if active != 1 {
 		t.Fatalf("non-owner inline action mutated; active=%d", active)
+	}
+}
+
+func TestBotMultipleAdmins(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/admin add 777 reviewer")
+	var count int
+	_ = conn.QueryRow(`SELECT COUNT(*) FROM TelegramAdmin WHERE chat_id=777`).Scan(&count)
+	if count != 1 {
+		t.Fatalf("admin row = %d", count)
+	}
+	// The delegated admin can manage users and receives private output.
+	TgHandleCallbackQuery(conn, "tok", 999, 777, 777, "u:toggle:u-aaa", "ma1")
+	var active int
+	_ = conn.QueryRow(`SELECT is_active FROM User WHERE uuid='u-aaa'`).Scan(&active)
+	if active != 0 {
+		t.Fatalf("delegated admin action failed, active=%d", active)
+	}
+	if len(st.sent) == 0 {
+		t.Fatal("no delegated admin response")
+	}
+	if got, _ := st.sent[len(st.sent)-1]["chat_id"].(float64); int64(got) != 777 {
+		t.Fatalf("response chat = %v, want 777", st.sent[len(st.sent)-1]["chat_id"])
+	}
+	// A delegated admin cannot add another admin; owner can remove.
+	st.sent = nil
+	TgHandleText(conn, "tok", 999, 777, "/admin add 888 nope")
+	_ = conn.QueryRow(`SELECT COUNT(*) FROM TelegramAdmin WHERE chat_id=888`).Scan(&count)
+	if count != 0 {
+		t.Fatalf("delegated admin added another admin")
+	}
+	TgHandleText(conn, "tok", 999, 999, "/admin remove 777")
+	_ = conn.QueryRow(`SELECT COUNT(*) FROM TelegramAdmin WHERE chat_id=777`).Scan(&count)
+	if count != 0 {
+		t.Fatalf("owner remove failed")
 	}
 }

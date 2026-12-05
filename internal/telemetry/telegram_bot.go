@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -59,11 +60,19 @@ func NotifyBotSettingsChanged() {
 var telegramBotOnce sync.Once
 
 type tgUpdate struct {
-	UpdateID      int              `json:"update_id"`
-	Message       *tgMessage       `json:"message"`
-	EditedMessage *tgMessage       `json:"edited_message"`
-	CallbackQuery *tgCallbackQuery `json:"callback_query"`
-	InlineQuery   *tgInlineQuery   `json:"inline_query"`
+	UpdateID           int                   `json:"update_id"`
+	Message            *tgMessage            `json:"message"`
+	EditedMessage      *tgMessage            `json:"edited_message"`
+	CallbackQuery      *tgCallbackQuery      `json:"callback_query"`
+	InlineQuery        *tgInlineQuery        `json:"inline_query"`
+	ChosenInlineResult *tgChosenInlineResult `json:"chosen_inline_result"`
+}
+
+type tgChosenInlineResult struct {
+	ResultID string `json:"result_id"`
+	From     *struct {
+		ID int64 `json:"id"`
+	} `json:"from"`
 }
 
 type tgInlineQuery struct {
@@ -438,11 +447,13 @@ var ownerCommands = map[string]tgCommand{
 	"/nodeadd":  cmdNodeAdd,
 	"/nodeedit": cmdNodeEdit,
 	"/nodedel":  cmdNodeDelete,
+	"/admins":   cmdAdmins,
+	"/admin":    cmdAdmin,
 	"/extend":   cmdExtend,
 }
 
 func cmdStart(m *msgCtx) {
-	db, token, ownerID, chatID := m.db, m.token, m.ownerID, m.chatID
+	db, token, chatID := m.db, m.token, m.chatID
 	if m.arg != "" {
 		now := time.Now()
 		cutoff := now.Add(-10 * time.Minute)
@@ -496,7 +507,7 @@ func cmdStart(m *msgCtx) {
 		tgSendKB(token, chatID, "✅ <b>Linked!</b> "+res.StatusText+"\n\nTap below or send /ovpn to download your config.", userMenuKB())
 		return
 	}
-	if chatID == ownerID {
+	if tgIsAdmin(db, chatID) {
 		tgSendKB(token, chatID, "👋 <b>Welcome, owner!</b>\n\nFull management access.\n\n📊 /dashboard\n📋 /users\n🖥 /nodes\n💾 /backup\n\nTap below or send /help.", ownerMenuKB())
 		return
 	}
@@ -747,7 +758,7 @@ func TgHandleTextWithType(db *sql.DB, token string, ownerID int64, chatID int64,
 		fn(m)
 		return
 	}
-	if chatID != ownerID {
+	if !tgIsAdmin(db, chatID) {
 		if u, err := userByChat(db, chatID); err == nil && u != nil {
 			tgSendKB(token, chatID, "ℹ️ Unknown command.\n\nUse the buttons below or send /help.", userMenuKB())
 		} else {
@@ -973,6 +984,8 @@ func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64)
 	for _, up := range out.Result {
 		if up.InlineQuery != nil {
 			TgHandleInlineQuery(db, token, ownerID, up.InlineQuery)
+		} else if up.ChosenInlineResult != nil {
+			TgHandleChosenInlineResult(db, token, ownerID, up.ChosenInlineResult)
 		} else if up.CallbackQuery != nil {
 			var chatID int64
 			if up.CallbackQuery.Message != nil && up.CallbackQuery.Message.Chat != nil {
@@ -1078,8 +1091,17 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 
 var lastCommandsToken string
 
-func tgSetMyCommands(token string, ownerID int64) {
-	key := token + ":" + strconv.FormatInt(ownerID, 10)
+func tgSetMyCommands(token string, admins map[int64]bool) {
+	ids := make([]int64, 0, len(admins))
+	for id := range admins {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	parts := make([]string, 0, len(ids))
+	for _, id := range ids {
+		parts = append(parts, strconv.FormatInt(id, 10))
+	}
+	key := token + ":" + strings.Join(parts, ",")
 	if token == "" || key == lastCommandsToken {
 		return
 	}
@@ -1105,7 +1127,9 @@ func tgSetMyCommands(token string, ownerID int64) {
 		map[string]string{"command": "top", "description": "Top users by traffic"},
 	)
 	tgPost(token, "setMyCommands", map[string]any{"commands": user})
-	tgPost(token, "setMyCommands", map[string]any{"commands": owner, "scope": map[string]any{"type": "chat", "chat_id": ownerID}})
+	for _, id := range ids {
+		tgPost(token, "setMyCommands", map[string]any{"commands": owner, "scope": map[string]any{"type": "chat", "chat_id": id}})
+	}
 	lastCommandsToken = key
 }
 
@@ -1132,7 +1156,7 @@ func tgBotLoop(getDB func() *sql.DB, ctx context.Context, changed <-chan struct{
 					continue
 				}
 			}
-			tgSetMyCommands(token, ownerID)
+			tgSetMyCommands(token, tgAdminIDs(db))
 		}
 		for {
 			db = getDB()
