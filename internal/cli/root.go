@@ -237,7 +237,7 @@ func (a *app) tlsCmd() *cobra.Command {
 				a.emit(text, code)
 			case args[0] == "issue" || args[0] == "acme":
 				if len(args) < 2 {
-					a.emit("usage: ovmanager tls issue <domain-or-ip> [email]\n", 2)
+					a.emit("usage: ovmanager tls issue <domain[,domain]> [email]\n", 2)
 					return nil
 				}
 				email := ""

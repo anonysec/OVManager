@@ -254,9 +254,20 @@ func tlsRenewWindow(cert *x509.Certificate) time.Duration {
 	return window
 }
 
+func splitACMEDomains(raw string) []string {
+	var out []string
+	for _, d := range strings.Split(raw, ",") {
+		if d = strings.TrimSpace(d); d != "" {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
 func runTLSAcme(inst Install, domain, email string) (string, int) {
-	if domain == "" {
-		return block([]string{heading("HTTPS certificate"), "usage: ovmanager tls acme <domain> [email]"}), 2
+	domains := splitACMEDomains(domain)
+	if len(domains) == 0 {
+		return block([]string{heading("HTTPS certificate"), "usage: ovmanager tls acme <domain[,domain]> [email]"}), 2
 	}
 
 	port := acmeHTTPPortCLI(inst)
@@ -322,11 +333,11 @@ func runTLSAcme(inst Install, domain, email string) (string, int) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	profile := ""
-	if net.ParseIP(domain) != nil {
+	if len(domains) == 1 && net.ParseIP(domains[0]) != nil {
 		profile = "shortlived"
 	}
 	res, err := acme.Issue(ctx, acme.Options{
-		Domains:      []string{domain},
+		Domains:      domains,
 		AccountKey:   key,
 		DirectoryURL: acmeDirectoryURLCLI(inst),
 		HTTPPort:     port,
@@ -360,13 +371,13 @@ func runTLSAcme(inst Install, domain, email string) (string, int) {
 	// self-signed installs remove the record instead.
 	enrollment, _ := json.Marshal(struct {
 		Target string `json:"target"`
-	}{Target: domain})
+	}{Target: domains[0]})
 	if err := os.WriteFile(filepath.Join(dir, "acme.json"), append(enrollment, '\n'), 0o600); err != nil {
 		return block([]string{heading("HTTPS certificate"), "could not record the renewal target: " + err.Error()}), 1
 	}
 	_ = fixTLSOwnership(filepath.Join(dir, "acme.json"), 0o600)
 	_ = email
-	return block([]string{heading("HTTPS certificate"), fmt.Sprintf("Let's Encrypt cert issued for %s", domain), "restart panel to serve HTTPS on 0.0.0.0", "fix            ovmanager service restart"}), 0
+	return block([]string{heading("HTTPS certificate"), fmt.Sprintf("Let's Encrypt cert issued for %s", strings.Join(domains, ", ")), "the running panel reloads it on the next TLS handshake"}), 0
 }
 
 // portOccupant returns the process name and (best-effort) systemd unit

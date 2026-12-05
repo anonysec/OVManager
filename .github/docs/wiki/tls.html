@@ -59,8 +59,9 @@
       the client answers the HTTP-01 challenge on a listener that exists only
       while it runs. Issue or replace a certificate at any time with:
     </p>
-    <figure class="cmd"><pre><code>ovmanager tls acme panel.example.com   # domain
-ovmanager tls acme 203.0.113.9         # Let's Encrypt IP certificate</code></pre></figure>
+    <figure class="cmd"><pre><code>ovmanager tls acme panel.example.com           # domain
+ovmanager tls acme star.example.com,cdn.example.com  # one cert, two names
+ovmanager tls acme 203.0.113.9                 # Let's Encrypt IP certificate</code></pre></figure>
     <p>
       The panel stores the pair at <code>DATA_DIR/tls</code> (or the
       <code>TlsCertFile</code>/<code>TlsKeyFile</code> you declare) and renews

@@ -124,21 +124,24 @@ func loadOrCreateAccountKey() (crypto.Signer, error) {
 	return key, nil
 }
 
-// runIssuance obtains a pair for target and activates it. Nothing is written
-// unless the whole ACME flow succeeds.
-func (h *Handler) runIssuance(ctx context.Context, target string) (*x509.Certificate, error) {
+// runIssuance obtains a pair for every target and activates it. Nothing is
+// written unless the whole ACME flow succeeds.
+func (h *Handler) runIssuance(ctx context.Context, targets []string) (*x509.Certificate, error) {
+	if len(targets) == 0 {
+		return nil, fmt.Errorf("acme: no targets")
+	}
 	signer, err := loadOrCreateAccountKey()
 	if err != nil {
 		return nil, err
 	}
 	profile := ""
-	if net.ParseIP(target) != nil {
+	if len(targets) == 1 && net.ParseIP(targets[0]) != nil {
 		profile = "shortlived"
 	}
 	ctxCall, cancel := context.WithTimeout(ctx, acmeIssueTimeout)
 	defer cancel()
 	res, err := acme.Issue(ctxCall, acme.Options{
-		Domains:      []string{target},
+		Domains:      targets,
 		AccountKey:   signer,
 		DirectoryURL: acmeDirectoryURL(),
 		HTTPPort:     acmeHTTPPort(),
@@ -154,7 +157,9 @@ func (h *Handler) runIssuance(ctx context.Context, target string) (*x509.Certifi
 	if err != nil {
 		return nil, err
 	}
-	saveACMEEnrollment(target)
+	// The first name is the enrollment marker; renewal reads every SAN from
+	// the active certificate so additional names are not dropped.
+	saveACMEEnrollment(targets[0])
 	return parsed, nil
 }
 
@@ -175,16 +180,24 @@ func acmeRenewWindow(cert *x509.Certificate) time.Duration {
 	return window
 }
 
-// acmeTarget is the name to renew: the first DNS SAN, then the first IP SAN,
-// then the common name.
-func acmeTarget(cert *x509.Certificate) string {
+// acmeTargets are all names on the certificate: DNS SANs, else IP SANs, else
+// the common name. Renewal reissues every one, so a multi-domain pair keeps
+// its other names.
+func acmeTargets(cert *x509.Certificate) []string {
 	if len(cert.DNSNames) > 0 {
-		return cert.DNSNames[0]
+		return cert.DNSNames
 	}
 	if len(cert.IPAddresses) > 0 {
-		return cert.IPAddresses[0].String()
+		out := make([]string, 0, len(cert.IPAddresses))
+		for _, ip := range cert.IPAddresses {
+			out = append(out, ip.String())
+		}
+		return out
 	}
-	return strings.TrimSpace(cert.Subject.CommonName)
+	if cn := strings.TrimSpace(cert.Subject.CommonName); cn != "" {
+		return []string{cn}
+	}
+	return nil
 }
 
 // acmeTick is one worker run. It returns true when there is nothing to do or
@@ -210,21 +223,29 @@ func (h *Handler) acmeTick(ctx context.Context) bool {
 	if time.Until(cert.NotAfter) > acmeRenewWindow(cert) {
 		return true
 	}
-	if normalizeACMETarget(acmeTarget(cert)) != normalizeACMETarget(target) {
+	targets := acmeTargets(cert)
+	enrolled := false
+	for _, t := range targets {
+		if normalizeACMETarget(t) == normalizeACMETarget(target) {
+			enrolled = true
+			break
+		}
+	}
+	if !enrolled {
 		// The active pair is not the one this panel enrolled (a custom or
 		// self-signed replacement); never overwrite it.
 		return true
 	}
-	parsed, err := h.runIssuance(ctx, target)
+	parsed, err := h.runIssuance(ctx, targets)
 	if err != nil {
 		telemetry.RecordEvent(h.Svc.DB(), "tls_acme.renew", "error",
-			"Automatic Let's Encrypt renewal failed for "+target,
-			map[string]any{"target": target, "detail": err.Error()})
+			"Automatic Let's Encrypt renewal failed for "+strings.Join(targets, ", "),
+			map[string]any{"targets": targets, "detail": err.Error()})
 		return false
 	}
 	telemetry.RecordEvent(h.Svc.DB(), "tls_acme.renew", "info",
-		"Let's Encrypt certificate renewed for "+target,
-		map[string]any{"target": target, "expires_days": daysUntil(parsed)})
+		"Let's Encrypt certificate renewed for "+strings.Join(targets, ", "),
+		map[string]any{"targets": targets, "expires_days": daysUntil(parsed)})
 	return true
 }
 

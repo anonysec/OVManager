@@ -74,17 +74,19 @@ func TestACMEWindowFollowsLifetime(t *testing.T) {
 	}
 }
 
-func TestACMETargetPrefersDNSThenIP(t *testing.T) {
+func TestACMETargetsPrefersDNSThenIP(t *testing.T) {
 	now := time.Now()
-	_, certPEM := testPair(t, now.Add(-time.Hour), now.Add(time.Hour), []string{"panel.example"}, nil)
+	_, certPEM := testPair(t, now.Add(-time.Hour), now.Add(time.Hour), []string{"star.example", "orbit.example"}, nil)
 	cert, _ := parseCertificatePEM(certPEM)
-	if got := acmeTarget(cert); got != "panel.example" {
-		t.Fatalf("target = %q", got)
+	got := acmeTargets(cert)
+	if len(got) != 2 || got[0] != "star.example" || got[1] != "orbit.example" {
+		t.Fatalf("targets = %q", got)
 	}
 	_, certPEM = testPair(t, now.Add(-time.Hour), now.Add(time.Hour), nil, []net.IP{net.ParseIP("203.0.113.9")})
 	cert, _ = parseCertificatePEM(certPEM)
-	if got := acmeTarget(cert); got != "203.0.113.9" {
-		t.Fatalf("target = %q", got)
+	got = acmeTargets(cert)
+	if len(got) != 1 || got[0] != "203.0.113.9" {
+		t.Fatalf("targets = %q", got)
 	}
 }
 
