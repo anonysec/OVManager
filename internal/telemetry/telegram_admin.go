@@ -489,7 +489,7 @@ func tgNodeAction(db *sql.DB, id int64, action string) error {
 func cmdHelp(m *msgCtx) {
 	db, token, chatID, ownerID := m.db, m.token, m.chatID, m.ownerID
 	if chatID == ownerID {
-		tgSendKB(token, chatID, "ℹ️ <b>Owner commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt; [days]\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node &lt;name|id&gt;\n💾 /backup\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user or node for inline buttons.", ownerMenuKB())
+		tgSendKB(token, chatID, "ℹ️ <b>Owner commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt; [days]\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node &lt;name|id&gt;\n💾 /backup\n⚙️ /settings\n📈 /top\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user or node for inline buttons.", ownerMenuKB())
 		return
 	}
 	if u, err := userByChat(db, chatID); err == nil && u != nil {
@@ -503,7 +503,7 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID int64, call
 	isOwner := chatID == ownerID
 	// Admin-only namespaces. A non-owner gets no mutation path.
 	isAdmin := strings.HasPrefix(data, "u:") || strings.HasPrefix(data, "n:") || strings.HasPrefix(data, "users:") ||
-		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp"
+		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp" || data == "settings" || data == "top"
 	if isAdmin && !isOwner {
 		tgAnswerCallback(token, callbackID, "Owner only")
 		return true
