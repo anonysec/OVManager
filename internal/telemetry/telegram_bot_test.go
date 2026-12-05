@@ -27,7 +27,7 @@ func newBotDB(t *testing.T) *sql.DB {
 	t.Cleanup(func() { _ = conn.Close() })
 	_, err = conn.Exec(`
 CREATE TABLE Setting (id INTEGER PRIMARY KEY, bot_token VARCHAR, bot_enabled BOOLEAN, owner_telegram_id INTEGER, telegram_last_update_id BIGINT DEFAULT 0,
-  subscription_url_prefix VARCHAR, subscription_path VARCHAR DEFAULT 'sub', panel_domain VARCHAR, backup_last_success_day VARCHAR);
+  subscription_url_prefix VARCHAR, subscription_path VARCHAR DEFAULT 'sub', panel_domain VARCHAR, backup_last_success_day VARCHAR, urlpath VARCHAR DEFAULT 'dashboard', auto_backup_enabled BOOLEAN DEFAULT 1, auto_backup_time VARCHAR DEFAULT '03:30', telegram_backup_enabled BOOLEAN DEFAULT 0);
 CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR, sub_token VARCHAR DEFAULT '', name VARCHAR, total BIGINT, used BIGINT, last_node_usage BIGINT DEFAULT 0, node_usage VARCHAR DEFAULT '{}', expiry_date VARCHAR, is_active BOOLEAN DEFAULT 1, max_logins INTEGER DEFAULT 1, telegram_chat_id INTEGER, activation_token_hash VARCHAR(64), activation_token_expires_at REAL);
 CREATE TABLE Node (id INTEGER PRIMARY KEY, name VARCHAR, address VARCHAR, tunnel_address VARCHAR DEFAULT '', protocol VARCHAR DEFAULT 'tcp', ovpn_port INTEGER DEFAULT 1194, port INTEGER DEFAULT 2083, key VARCHAR DEFAULT '', status BOOLEAN DEFAULT 1, server_ca VARCHAR, country_code VARCHAR, latitude REAL, longitude REAL, extra_ports VARCHAR DEFAULT '', settings TEXT DEFAULT '{}');
 CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, actor VARCHAR, action VARCHAR, target VARCHAR, detail VARCHAR);
@@ -447,5 +447,19 @@ func TestBotNodeDetailAndRestartConfirm(t *testing.T) {
 	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "n:restart:1", "n2")
 	if !strings.Contains(st.texts()[0], "Confirm") || !strings.Contains(fmt.Sprint(st.sent[0]["reply_markup"]), "n:restartok:1") {
 		t.Fatalf("restart confirm = %q / %v", st.texts()[0], st.sent[0]["reply_markup"])
+	}
+}
+
+func TestBotSettingsAndTop(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/settings")
+	if !strings.Contains(st.texts()[0], "Auto backup: on") || !strings.Contains(st.texts()[0], "Sub path: <code>sub</code>") {
+		t.Fatalf("settings = %q", st.texts()[0])
+	}
+	st.sent = nil
+	TgHandleText(conn, "tok", 999, 999, "/top")
+	if !strings.Contains(st.texts()[0], "alice") {
+		t.Fatalf("top = %q", st.texts()[0])
 	}
 }

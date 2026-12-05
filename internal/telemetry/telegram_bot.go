@@ -215,7 +215,8 @@ func ownerMenuKB() any {
 	return map[string]any{"inline_keyboard": [][]map[string]any{
 		{{"text": "📊 Dashboard", "callback_data": "dash"}, {"text": "📋 Users", "callback_data": "users:0"}},
 		{{"text": "🖥 Nodes", "callback_data": "nodes"}, {"text": "💾 Backup", "callback_data": "backup"}},
-		{{"text": "➕ New user", "callback_data": "newhelp"}, {"text": "ℹ️ Help", "callback_data": "help"}},
+		{{"text": "➕ New user", "callback_data": "newhelp"}, {"text": "⚙️ Settings", "callback_data": "settings"}},
+		{{"text": "📈 Top traffic", "callback_data": "top"}, {"text": "ℹ️ Help", "callback_data": "help"}},
 	}}
 }
 
@@ -426,8 +427,10 @@ var ownerCommands = map[string]tgCommand{
 	"/invite": cmdInvite, "/activate": cmdInvite,
 	"/rotate": cmdRotate,
 	"/nodes":  cmdNodes, "/node": cmdNode,
-	"/backup": cmdBackup,
-	"/extend": cmdExtend,
+	"/backup":   cmdBackup,
+	"/settings": cmdSettings,
+	"/top":      cmdTop,
+	"/extend":   cmdExtend,
 }
 
 func cmdStart(m *msgCtx) {
@@ -1046,6 +1049,10 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 		cmdText = "/help"
 	case "extend_help":
 		cmdText = "/help"
+	case "settings":
+		cmdText = "/settings"
+	case "top":
+		cmdText = "/top"
 	case "retry":
 		cmdText = "/start"
 	default:
@@ -1076,6 +1083,8 @@ func tgSetMyCommands(token string, ownerID int64) {
 		map[string]string{"command": "new", "description": "Create a user"},
 		map[string]string{"command": "invite", "description": "Create activation link"},
 		map[string]string{"command": "backup", "description": "Create a backup"},
+		map[string]string{"command": "settings", "description": "Panel settings"},
+		map[string]string{"command": "top", "description": "Top users by traffic"},
 	)
 	tgPost(token, "setMyCommands", map[string]any{"commands": user})
 	tgPost(token, "setMyCommands", map[string]any{"commands": owner, "scope": map[string]any{"type": "chat", "chat_id": ownerID}})

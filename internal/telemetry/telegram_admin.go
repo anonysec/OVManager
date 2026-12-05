@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -670,4 +671,49 @@ func TgHandleInlineQuery(db *sql.DB, token string, ownerID int64, q *tgInlineQue
 		}
 	}
 	tgPost(token, "answerInlineQuery", map[string]any{"inline_query_id": q.ID, "cache_time": 0, "results": results})
+}
+
+func cmdSettings(m *msgCtx) {
+	db, token, chatID := m.db, m.token, m.chatID
+	var prefix, subPath, backupTime, urlpath string
+	var autoBackup, telegramBackup int
+	err := db.QueryRow(`SELECT COALESCE(subscription_url_prefix,''), COALESCE(subscription_path,'sub'),
+		COALESCE(auto_backup_enabled,0), COALESCE(auto_backup_time,'03:30'),
+		COALESCE(telegram_backup_enabled,0), COALESCE(urlpath,'') FROM Setting LIMIT 1`).
+		Scan(&prefix, &subPath, &autoBackup, &backupTime, &telegramBackup, &urlpath)
+	if err != nil {
+		tgSendKB(token, chatID, "❌ Could not read settings.", ownerMenuKB())
+		return
+	}
+	if prefix == "" {
+		prefix = strings.TrimSpace(os.Getenv("PublicUrl"))
+	}
+	if prefix == "" {
+		prefix = "—"
+	}
+	text := fmt.Sprintf("⚙️ <b>Settings</b>\n\nSub URL: <code>%s</code>\nSub path: <code>%s</code>\nPanel path: <code>/%s</code>\nAuto backup: %s at %s\nTelegram backup: %s", tgEsc(prefix), tgEsc(subPath), tgEsc(strings.Trim(urlpath, "/")), map[int]string{0: "off", 1: "on"}[autoBackup], backupTime, map[int]string{0: "off", 1: "on"}[telegramBackup])
+	tgSendKB(token, chatID, text, ownerMenuKB())
+}
+
+func cmdTop(m *msgCtx) {
+	db, token, chatID := m.db, m.token, m.chatID
+	rows, err := db.Query(`SELECT name, COALESCE(used,0) FROM User ORDER BY COALESCE(used,0) DESC LIMIT 5`)
+	if err != nil {
+		tgSendKB(token, chatID, "❌ Could not read usage.", ownerMenuKB())
+		return
+	}
+	defer rows.Close()
+	var lines []string
+	for rows.Next() {
+		var name string
+		var used int64
+		if rows.Scan(&name, &used) == nil {
+			lines = append(lines, "• "+tgEsc(name)+" — "+formatBytes(used))
+		}
+	}
+	if len(lines) == 0 {
+		tgSendKB(token, chatID, "ℹ️ No usage yet.", ownerMenuKB())
+		return
+	}
+	tgSendKB(token, chatID, "📈 <b>Top users by traffic</b>\n\n"+strings.Join(lines, "\n"), ownerMenuKB())
 }
