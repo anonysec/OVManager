@@ -994,6 +994,11 @@ func redeemActivation(ctx context.Context, db *sql.DB, token string, chatID int6
 		if priorChat.Valid {
 			result.PriorChat = priorChat.Int64
 		}
+		// Read once more outside the binding transaction so the welcome text
+		// reflects the current counters even if a traffic pass just landed.
+		if fresh, err := userByUUID(db, uuid); err == nil {
+			result.StatusText = statusText(fresh)
+		}
 		break
 	}
 

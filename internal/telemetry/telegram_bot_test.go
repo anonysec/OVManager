@@ -646,7 +646,7 @@ func TestUserExpiryAlertsOncePerStep(t *testing.T) {
 func TestBotActivationShowsUsageAndDate(t *testing.T) {
 	activateAttempts.Delete(int64(42))
 	conn := newBotDB(t)
-	_, _ = conn.Exec(`UPDATE User SET used=5368709120, expiry_date='2030-01-01T00:00:00Z', activation_token_hash=?, activation_token_expires_at=? WHERE uuid='u-aaa'`,
+	_, _ = conn.Exec(`UPDATE User SET used=322122547200, total=536870912000, expiry_date='2030-01-01T00:00:00Z', activation_token_hash=?, activation_token_expires_at=? WHERE uuid='u-aaa'`,
 		"e0e77a507412b120f6ede61f62295b1a7b2ff19d3dcc8f7253e51663470c888e", float64(time.Now().UnixNano())/1e9+3600)
 	st := startStub(t, nil)
 	TgHandleText(conn, "tok", 999, 42, "/start aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
@@ -654,7 +654,7 @@ func TestBotActivationShowsUsageAndDate(t *testing.T) {
 		t.Fatal("no activation reply")
 	}
 	text := st.texts()[0]
-	if !strings.Contains(text, "5.0 GiB") || !strings.Contains(text, "01 Jan 2030") || strings.Contains(text, "T00:00") {
+	if !strings.Contains(text, "300.0 GiB") || !strings.Contains(text, "01 Jan 2030") || strings.Contains(text, "T00:00") {
 		t.Fatalf("activation status = %q", text)
 	}
 }
