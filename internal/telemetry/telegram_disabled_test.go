@@ -28,7 +28,7 @@ func TestBotDisabledRunsZeroSelects(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	changed := make(chan struct{})
 	_ = changed
-	go tgBotLoop(conn, ctx, changed)
+	go tgBotLoop(func() *sql.DB { return conn }, ctx, changed)
 	time.Sleep(200 * time.Millisecond)
 	cancel()
 	// bot disabled: loop checks token on interval (60s default), no tight spin

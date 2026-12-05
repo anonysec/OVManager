@@ -420,6 +420,10 @@ func sessionDiagnosticsMap(s *SessionsResponse) map[string]any {
 
 // --- handlers request bodies ---
 
+// NodeCreate is the public node input used by integrations such as the
+// Telegram bot. It is the same shape as the panel's node create/update body.
+type NodeCreate = nodeCreate
+
 type nodeCreate struct {
 	Name                string          `json:"name"`
 	Address             string          `json:"address"`

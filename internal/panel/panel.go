@@ -151,7 +151,22 @@ func (h *Handler) Mount(mux *http.ServeMux) {
 	telemetry.TgAdminBackup = func() (string, error) {
 		return CreateBackup(14, "telegram", dataDir())
 	}
-	telemetry.StartTelegramBot(h.Svc.DB())
+	telemetry.TgAdminListBackups = func() ([]telemetry.TgBackupInfo, error) {
+		list, _ := ListStoredBackups(dataDir())
+		out := make([]telemetry.TgBackupInfo, 0, len(list))
+		for _, b := range list {
+			out = append(out, telemetry.TgBackupInfo{Name: b.Name, Size: b.Size, Modified: b.Mtime})
+		}
+		return out, nil
+	}
+	telemetry.TgAdminRestoreBackup = func(name string) error {
+		res := h.restoreStoredBackup(name, "telegram-bot")
+		if !res.Success {
+			return fmt.Errorf("%s", res.Msg)
+		}
+		return nil
+	}
+	telemetry.StartTelegramBot(h.Svc.DB)
 }
 
 // SubHandler routes any request under the current subscription path.

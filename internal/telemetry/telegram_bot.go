@@ -216,6 +216,7 @@ func ownerMenuKB() any {
 		{{"text": "📊 Dashboard", "callback_data": "dash"}, {"text": "📋 Users", "callback_data": "users:0"}},
 		{{"text": "🖥 Nodes", "callback_data": "nodes"}, {"text": "💾 Backup", "callback_data": "backup"}},
 		{{"text": "➕ New user", "callback_data": "newhelp"}, {"text": "⚙️ Settings", "callback_data": "settings"}},
+		{{"text": "💾 Backups", "callback_data": "backups"}, {"text": "📜 Audit", "callback_data": "audit"}},
 		{{"text": "📈 Top traffic", "callback_data": "top"}, {"text": "ℹ️ Help", "callback_data": "help"}},
 	}}
 }
@@ -428,8 +429,15 @@ var ownerCommands = map[string]tgCommand{
 	"/rotate": cmdRotate,
 	"/nodes":  cmdNodes, "/node": cmdNode,
 	"/backup":   cmdBackup,
+	"/backups":  cmdBackups,
 	"/settings": cmdSettings,
+	"/set":      cmdSet,
 	"/top":      cmdTop,
+	"/audit":    cmdAudit,
+	"/logs":     cmdLogs,
+	"/nodeadd":  cmdNodeAdd,
+	"/nodeedit": cmdNodeEdit,
+	"/nodedel":  cmdNodeDelete,
 	"/extend":   cmdExtend,
 }
 
@@ -1053,6 +1061,10 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 		cmdText = "/settings"
 	case "top":
 		cmdText = "/top"
+	case "backups":
+		cmdText = "/backups"
+	case "audit":
+		cmdText = "/audit"
 	case "retry":
 		cmdText = "/start"
 	default:
@@ -1083,6 +1095,9 @@ func tgSetMyCommands(token string, ownerID int64) {
 		map[string]string{"command": "new", "description": "Create a user"},
 		map[string]string{"command": "invite", "description": "Create activation link"},
 		map[string]string{"command": "backup", "description": "Create a backup"},
+		map[string]string{"command": "backups", "description": "List/restore backups"},
+		map[string]string{"command": "audit", "description": "Recent audit log"},
+		map[string]string{"command": "nodeadd", "description": "Add a node"},
 		map[string]string{"command": "settings", "description": "Panel settings"},
 		map[string]string{"command": "top", "description": "Top users by traffic"},
 	)
@@ -1093,7 +1108,8 @@ func tgSetMyCommands(token string, ownerID int64) {
 
 var botDisabledCheckInterval = 30 * time.Second
 
-func tgBotLoop(db *sql.DB, ctx context.Context, changed <-chan struct{}) {
+func tgBotLoop(getDB func() *sql.DB, ctx context.Context, changed <-chan struct{}) {
+	db := getDB()
 	token, ownerID, ok := tgBotToken(db)
 	for {
 		if !ok {
@@ -1101,11 +1117,13 @@ func tgBotLoop(db *sql.DB, ctx context.Context, changed <-chan struct{}) {
 			case <-ctx.Done():
 				return
 			case <-changed:
+				db = getDB()
 				token, ownerID, ok = tgBotToken(db)
 				if !ok {
 					continue
 				}
 			case <-time.After(botDisabledCheckInterval):
+				db = getDB()
 				token, ownerID, ok = tgBotToken(db)
 				if !ok {
 					continue
@@ -1114,11 +1132,13 @@ func tgBotLoop(db *sql.DB, ctx context.Context, changed <-chan struct{}) {
 			tgSetMyCommands(token, ownerID)
 		}
 		for {
+			db = getDB()
 			tgPollOnceCtx(ctx, db, token, ownerID)
 			select {
 			case <-ctx.Done():
 				return
 			case <-changed:
+				db = getDB()
 				token, ownerID, ok = tgBotToken(db)
 			default:
 			}
@@ -1129,11 +1149,11 @@ func tgBotLoop(db *sql.DB, ctx context.Context, changed <-chan struct{}) {
 	}
 }
 
-func StartTelegramBot(db *sql.DB) {
+func StartTelegramBot(getDB func() *sql.DB) {
 	telegramBotOnce.Do(func() {
 		go func() {
 			defer func() { _ = recover() }()
-			tgBotLoop(db, context.Background(), BotSettingsChanged)
+			tgBotLoop(getDB, context.Background(), BotSettingsChanged)
 		}()
 	})
 }

@@ -463,3 +463,131 @@ func TestBotSettingsAndTop(t *testing.T) {
 		t.Fatalf("top = %q", st.texts()[0])
 	}
 }
+
+func TestBotSettingsWritable(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/set subprefix https://vpn.example.com/")
+	if !strings.Contains(st.texts()[0], "subprefix") {
+		t.Fatalf("set = %q", st.texts()[0])
+	}
+	var prefix string
+	_ = conn.QueryRow(`SELECT subscription_url_prefix FROM Setting LIMIT 1`).Scan(&prefix)
+	if prefix != "https://vpn.example.com" {
+		t.Fatalf("prefix = %q", prefix)
+	}
+	st.sent = nil
+	TgHandleText(conn, "tok", 999, 999, "/set backup off")
+	var enabled int
+	_ = conn.QueryRow(`SELECT auto_backup_enabled FROM Setting LIMIT 1`).Scan(&enabled)
+	if enabled != 0 {
+		t.Fatalf("backup = %d", enabled)
+	}
+	TgHandleText(conn, "tok", 999, 999, "/set backuptime 04:15")
+	var tm string
+	_ = conn.QueryRow(`SELECT auto_backup_time FROM Setting LIMIT 1`).Scan(&tm)
+	if tm != "04:15" {
+		t.Fatalf("time = %q", tm)
+	}
+}
+
+func TestBotAuditView(t *testing.T) {
+	conn := newBotDB(t)
+	if _, err := conn.Exec(`INSERT INTO audit_logs (ts,actor,action,target,detail) VALUES (?,?,?,?,?)`, float64(time.Now().Unix()), "owner", "User.Create", "alice", ""); err != nil {
+		t.Fatal(err)
+	}
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/audit 5")
+	if !strings.Contains(st.texts()[0], "User.Create") || !strings.Contains(st.texts()[0], "alice") {
+		t.Fatalf("audit = %q", st.texts()[0])
+	}
+}
+
+func TestBotBackupListAndRestoreHooks(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	oldList, oldRestore := TgAdminListBackups, TgAdminRestoreBackup
+	t.Cleanup(func() { TgAdminListBackups, TgAdminRestoreBackup = oldList, oldRestore })
+	TgAdminListBackups = func() ([]TgBackupInfo, error) {
+		return []TgBackupInfo{{Name: "ovmanager-auto-1.db", Size: 1024}}, nil
+	}
+	called := ""
+	TgAdminRestoreBackup = func(name string) error { called = name; return nil }
+	TgHandleText(conn, "tok", 999, 999, "/backups")
+	if !strings.Contains(st.texts()[0], "ovmanager-auto-1.db") || !strings.Contains(fmt.Sprint(st.sent[0]["reply_markup"]), "b:restore:") {
+		t.Fatalf("backups = %q / %v", st.texts()[0], st.sent[0]["reply_markup"])
+	}
+	st.sent = nil
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "b:restore:ovmanager-auto-1.db", "b1")
+	if !strings.Contains(st.texts()[0], "Restore") {
+		t.Fatalf("restore confirm = %q", st.texts()[0])
+	}
+	st.sent = nil
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "b:restoreok:ovmanager-auto-1.db", "b2")
+	if called != "ovmanager-auto-1.db" || !strings.Contains(st.texts()[0], "Restored") {
+		t.Fatalf("restore called=%q text=%q", called, st.texts()[0])
+	}
+}
+
+func TestBotNodeDeleteUndo(t *testing.T) {
+	conn := newBotDB(t)
+	if _, err := conn.Exec(`INSERT INTO Node (id,name,address,status) VALUES (1,'node1','203.0.113.5',1)`); err != nil {
+		t.Fatal(err)
+	}
+	st := startStub(t, nil)
+	old := tgUndoWindow
+	tgUndoWindow = time.Hour
+	t.Cleanup(func() { tgUndoWindow = old; tgCancelDelete(999) })
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "node:delok:1", "d1")
+	var n int
+	_ = conn.QueryRow(`SELECT COUNT(*) FROM Node WHERE id=1`).Scan(&n)
+	if n != 1 {
+		t.Fatalf("node deleted before undo")
+	}
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "node:undel:1", "d2")
+	if !strings.Contains(st.texts()[len(st.texts())-1], "cancelled") {
+		t.Fatalf("undo = %q", st.texts()[len(st.texts())-1])
+	}
+}
+
+func TestBotNodeDeleteRunsAfterUndoWindow(t *testing.T) {
+	conn := newBotDB(t)
+	if _, err := conn.Exec(`INSERT INTO Node (id,name,address,status) VALUES (1,'node1','203.0.113.5',1)`); err != nil {
+		t.Fatal(err)
+	}
+	st := startStub(t, nil)
+	old := tgUndoWindow
+	tgUndoWindow = 20 * time.Millisecond
+	t.Cleanup(func() { tgUndoWindow = old; tgCancelDelete(999) })
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "node:delok:1", "d1")
+	var n int
+	for i := 0; i < 50; i++ {
+		_ = conn.QueryRow(`SELECT COUNT(*) FROM Node WHERE id=1`).Scan(&n)
+		if n == 0 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if n != 0 {
+		t.Fatalf("node still present after undo window; sent=%v", st.texts())
+	}
+}
+
+func TestBotNodeAddUsageAndGuard(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/nodeadd")
+	if !strings.Contains(st.texts()[0], "Usage") {
+		t.Fatalf("nodeadd usage = %q", st.texts()[0])
+	}
+	st.sent = nil
+	TgHandleCallbackQuery(conn, "tok", 999, 42, 42, "node:addok", "g1")
+	var n int
+	_ = conn.QueryRow(`SELECT COUNT(*) FROM Node`).Scan(&n)
+	if n != 0 {
+		t.Fatalf("non-owner added a node")
+	}
+	if len(st.sent) != 0 {
+		t.Fatalf("non-owner got admin reply: %v", st.sent)
+	}
+}
