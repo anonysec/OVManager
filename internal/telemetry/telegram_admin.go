@@ -502,12 +502,14 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID int64, call
 	isOwner := chatID == ownerID
 	// Admin-only namespaces. A non-owner gets no mutation path.
 	isAdmin := strings.HasPrefix(data, "u:") || strings.HasPrefix(data, "n:") || strings.HasPrefix(data, "users:") ||
-		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp" || data == "list"
+		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp"
 	if isAdmin && !isOwner {
 		tgAnswerCallback(token, callbackID, "Owner only")
 		return true
 	}
-	tgAnswerCallback(token, callbackID, "")
+	if isAdmin {
+		tgAnswerCallback(token, callbackID, "")
+	}
 	m := &msgCtx{db: db, token: token, ownerID: ownerID, chatID: chatID}
 	switch {
 	case data == "dash":
