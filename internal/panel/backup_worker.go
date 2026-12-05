@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/anonysec/OVManager/internal/backup"
-	"github.com/anonysec/OVManager/internal/crypto"
 	"github.com/anonysec/OVManager/internal/node"
 	"github.com/anonysec/OVManager/internal/telemetry"
 )
@@ -103,25 +102,9 @@ func (h *Handler) backupTickAt(now time.Time) {
 	// archive next to its own database backup.
 	h.backupNodes(path, keep)
 
-	// Optional encryption at rest, using the panel secret key.
-	if s.boolean("backup_encrypt_enabled", false) {
-		key, keyErr := crypto.GetOrCreateSecretKey(dataDir())
-		if keyErr != nil {
-			log.Printf("backup worker: encryption key unavailable: %v", keyErr)
-			return
-		}
-		encPath := path + ".enc"
-		if err := crypto.EncryptFile(path, encPath, key); err != nil {
-			log.Printf("backup worker: encryption failed: %v", err)
-			return
-		}
-		_ = os.Remove(path)
-		path = encPath
-	}
-
 	target := strings.TrimSpace(s.strOr("offsite_backup_target"))
 	if target != "" {
-		tool, copyErr := backup.CopyOffsite(dataDir(), path, target)
+		tool, copyErr := backup.CopyOffsite(path, target)
 		recordOffsiteResult(db, target, tool, copyErr)
 		if copyErr != nil {
 			log.Printf("backup worker: offsite copy failed: %v", copyErr)

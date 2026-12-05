@@ -6,14 +6,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
-
-	"github.com/anonysec/OVManager/internal/crypto"
 )
 
 // offsiteTimeout bounds rsync/scp so a hung ssh cannot block the caller
@@ -72,9 +69,9 @@ func ParseOffsiteTarget(target string) (user, host, path string, err error) {
 
 // CopyOffsite pushes one backup file to the offsite target. It returns the
 // tool it used ("rsync" or "scp") and the error, if any.
-func CopyOffsite(dataDir, sourcePath, target string) (string, error) {
+func CopyOffsite(sourcePath, target string) (string, error) {
 	if strings.HasPrefix(strings.TrimSpace(target), "gdrive:") {
-		return copyGoogleDrive(dataDir, sourcePath, target)
+		return copyGoogleDrive(sourcePath, target)
 	}
 	user, host, dir, err := ParseOffsiteTarget(target)
 	if err != nil {
@@ -85,25 +82,12 @@ func CopyOffsite(dataDir, sourcePath, target string) (string, error) {
 		dest = user + "@" + host
 	}
 
-	key, keyErr := crypto.GetOrCreateSecretKey(dataDir)
-	if keyErr != nil {
-		return "", keyErr
-	}
-	if len(key) != 32 {
-		return "", fmt.Errorf("invalid secret key length: %d", len(key))
-	}
-	encPath := sourcePath + ".enc"
-	if err := crypto.EncryptFile(sourcePath, encPath, key); err != nil {
-		return "", err
-	}
-	defer os.Remove(encPath) // #nosec G304 // intentional cleanup
-
-	remote := dest + ":" + strings.TrimSuffix(dir, "/") + "/" + filepath.Base(encPath)
+	remote := dest + ":" + strings.TrimSuffix(dir, "/") + "/" + filepath.Base(sourcePath)
 
 	if _, lookErr := exec.LookPath("rsync"); lookErr == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), offsiteTimeout)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, "rsync", "-a", "-e", "ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3", encPath, remote) // #nosec G204 // arguments validated
+		cmd := exec.CommandContext(ctx, "rsync", "-a", "-e", "ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3", sourcePath, remote) // #nosec G204 // arguments validated
 		if out, runErr := cmd.CombinedOutput(); runErr != nil {
 			return "rsync", fmt.Errorf("rsync failed: %s", strings.TrimSpace(string(out)))
 		}
@@ -111,7 +95,7 @@ func CopyOffsite(dataDir, sourcePath, target string) (string, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), offsiteTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "scp", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3", encPath, remote) // #nosec G204 // arguments validated
+	cmd := exec.CommandContext(ctx, "scp", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3", sourcePath, remote) // #nosec G204 // arguments validated
 	if out, runErr := cmd.CombinedOutput(); runErr != nil {
 		return "scp", fmt.Errorf("scp failed: %s", strings.TrimSpace(string(out)))
 	}
@@ -121,31 +105,18 @@ func CopyOffsite(dataDir, sourcePath, target string) (string, error) {
 // copyGoogleDrive uploads one backup file to Google Drive with rclone. rclone
 // must be installed and configured (a "gdrive" remote); the panel never holds
 // Google credentials.
-func copyGoogleDrive(dataDir, sourcePath, target string) (string, error) {
+func copyGoogleDrive(sourcePath, target string) (string, error) {
 	remote, dir, err := ParseGoogleDriveTarget(target)
 	if err != nil {
 		return "", err
 	}
-	key, keyErr := crypto.GetOrCreateSecretKey(dataDir)
-	if keyErr != nil {
-		return "", keyErr
-	}
-	if len(key) != 32 {
-		return "", fmt.Errorf("invalid secret key length: %d", len(key))
-	}
-	encPath := sourcePath + ".enc"
-	if err := crypto.EncryptFile(sourcePath, encPath, key); err != nil {
-		return "", err
-	}
-	defer os.Remove(encPath) // #nosec G304 // intentional cleanup
-
 	if _, lookErr := exec.LookPath("rclone"); lookErr != nil {
 		return "rclone", errors.New("rclone is not installed; install and configure a gdrive remote first")
 	}
-	dest := remote + ":" + strings.TrimSuffix(dir, "/") + "/" + filepath.Base(encPath)
+	dest := remote + ":" + strings.TrimSuffix(dir, "/") + "/" + filepath.Base(sourcePath)
 	ctx, cancel := context.WithTimeout(context.Background(), offsiteTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "rclone", "copyto", encPath, dest) // #nosec G204 // arguments validated
+	cmd := exec.CommandContext(ctx, "rclone", "copyto", sourcePath, dest) // #nosec G204 // arguments validated
 	if out, runErr := cmd.CombinedOutput(); runErr != nil {
 		return "rclone", fmt.Errorf("rclone failed: %s", strings.TrimSpace(string(out)))
 	}

@@ -5,9 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 
-	"github.com/anonysec/OVManager/internal/crypto"
 	"github.com/anonysec/OVManager/internal/maintenance"
 )
 
@@ -103,58 +101,8 @@ func runRestore(install Install, name string) (string, int) {
 		}
 	}()
 
-	// Encrypted backup: decrypt to a temp file first. Candidate validation
-	// failures after this point are handled by the service-coordinated
-	// boundary below, not by an early return.
-	encrypted := strings.HasSuffix(name, ".db.enc")
-	var tmpName string
-	restoreName := name
-	if encrypted {
-		backupDir := filepath.Join(install.DataDir, "backups")
-		src := filepath.Join(backupDir, name)
-		if resolved, err := filepath.EvalSymlinks(src); err == nil {
-			src = resolved
-		}
-		base, _ := filepath.Abs(backupDir)
-		absSrc, _ := filepath.Abs(src)
-		if !strings.HasPrefix(absSrc, base+string(os.PathSeparator)) {
-			return block([]string{failedLine("Invalid backup path")}), 1
-		}
-		if lstat, err := os.Lstat(src); err != nil || lstat.Mode()&os.ModeSymlink != 0 {
-			return block([]string{failedLine("Backup file not found: " + name)}), 1
-		}
-		if _, err := os.Stat(src); err != nil {
-			return block([]string{failedLine("Backup file not found: " + name)}), 1
-		}
-		if resolved, err := filepath.EvalSymlinks(src); err == nil {
-			src = resolved
-		}
-		key, err := crypto.GetOrCreateSecretKey(install.DataDir)
-		if err != nil {
-			return block([]string{failedLine("Restore failed: " + err.Error())}), 1
-		}
-		tmpFile, err := os.CreateTemp(backupDir, "restore-decrypted-*.db")
-		if err != nil {
-			return block([]string{failedLine("Restore failed: " + err.Error())}), 1
-		}
-		tmpName = tmpFile.Name()
-		_ = tmpFile.Close()
-		_ = os.Remove(tmpName)
-		if err := crypto.DecryptFile(src, tmpName, key); err != nil {
-			_ = os.Remove(tmpName)
-			return block([]string{failedLine("Restore failed: invalid or wrong-key backup: " + err.Error())}), 1
-		}
-		restoreName = filepath.Base(tmpName)
-	}
-	cleanupTemp := func() {
-		if tmpName != "" {
-			_ = os.Remove(tmpName)
-		}
-	}
-
 	// Reject unowned/manual service arrangements before any file action.
 	if !restoreServiceOwned() {
-		cleanupTemp()
 		return block([]string{failedLine("Restore failed: panel service is not an owned systemd service")}), 1
 	}
 
@@ -163,12 +111,11 @@ func runRestore(install Install, name string) (string, int) {
 	if wasRunning {
 		ServiceStop(install)
 		if !waitForServiceStopped() {
-			cleanupTemp()
 			return block([]string{failedLine("Restore failed: could not verify the service stopped")}), 1
 		}
 	}
 
-	success, msg, data := maintenance.RestoreStored(restoreName, "ovmanager-cli", install.DataDir)
+	success, msg, data := maintenance.RestoreStored(name, "ovmanager-cli", install.DataDir)
 
 	resumeService := func() bool {
 		if !wasRunning {
@@ -187,7 +134,6 @@ func runRestore(install Install, name string) (string, int) {
 		// may find a root-owned 0600 database it cannot read.
 		repairDBOwnership(restoreDBPath(install))
 		resumed := resumeService()
-		cleanupTemp()
 		lines := []string{failedLine(msg)}
 		if safety, _ := data["safety_backup"].(string); safety != "" {
 			lines = append(lines, kv("Safety copy", safety))
@@ -204,7 +150,6 @@ func runRestore(install Install, name string) (string, int) {
 
 	if wasRunning {
 		healthy := resumeService()
-		cleanupTemp()
 		if !healthy {
 			lines := []string{failedLine("Restore succeeded but the service health check failed")}
 			if safety, _ := data["safety_backup"].(string); safety != "" {
@@ -214,7 +159,6 @@ func runRestore(install Install, name string) (string, int) {
 			return block(lines), 1
 		}
 	} else {
-		cleanupTemp()
 	}
 
 	items := [][2]string{{"Restored", name}}

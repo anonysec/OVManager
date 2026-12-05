@@ -24,8 +24,7 @@ import (
 // offsiteCopy pushes one backup file to the offsite target. It returns the
 // tool it used ("rsync" or "scp") and the error, if any.
 func offsiteCopy(target, path string) (string, error) {
-	dataDir := filepath.Dir(filepath.Dir(path))
-	return backup.CopyOffsite(dataDir, path, target)
+	return backup.CopyOffsite(path, target)
 }
 
 // copyOffsiteAfterBackup copies the newest backup to the configured target

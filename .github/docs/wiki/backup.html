@@ -49,10 +49,11 @@
     <div class="note">
       <h3>Treat a backup as secret material</h3>
       <p>
-        The database holds node API keys and the owner password hash. It is
-        encrypted at rest with AES-256-GCM using a key in the data directory
-        (mode <code>0600</code>), and the data directory itself is <code>0700</code>.
-        Move any off-site copy over an encrypted channel.
+        The database holds node API keys and the owner password hash. Sensitive
+        database values are encrypted with AES-256-GCM, but the backup file
+        itself is plaintext. The data directory is <code>0700</code> and backups
+        are <code>0600</code>. Treat any off-site copy as secret material and
+        move it over an encrypted channel.
       </p>
     </div>
 

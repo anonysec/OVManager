@@ -16,7 +16,9 @@ func newBackupTestHandler(t *testing.T) (*Handler, string) {
 	t.Helper()
 	dataDir := t.TempDir()
 	t.Setenv("DataDir", dataDir)
-	conn, err := db.Open(filepath.Join(dataDir, "panel.db"))
+	dbPath := filepath.Join(dataDir, "panel.db")
+	t.Setenv("DbPath", dbPath)
+	conn, err := db.Open(dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,5 +132,85 @@ func TestPruneNodeBackupsIsPerNode(t *testing.T) {
 		if len(matches) != 2 {
 			t.Fatalf("node %d kept %d archives, want 2: %v", id, len(matches), matches)
 		}
+	}
+}
+
+func TestRestoreStoredBackupDrill(t *testing.T) {
+	dataDir := t.TempDir()
+	t.Setenv("DataDir", dataDir)
+	dbPath := filepath.Join(dataDir, "app.db")
+	t.Setenv("DbPath", dbPath)
+
+	conn, err := db.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Migrate(conn); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`UPDATE Setting SET timezone = 'DRILL-ORIGINAL' WHERE id = 1`); err != nil {
+		t.Fatal(err)
+	}
+	_ = conn.Close()
+
+	backupPath, err := CreateBackup(1, "drill", dataDir)
+	if err != nil || backupPath == "" {
+		t.Fatalf("create backup: %v (path %q)", err, backupPath)
+	}
+	conn, err = db.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`UPDATE Setting SET timezone = 'DRILL-CHANGED' WHERE id = 1`); err != nil {
+		t.Fatal(err)
+	}
+	_ = conn.Close()
+
+	ok, msg, _ := RestoreStored(filepath.Base(backupPath), "drill", dataDir)
+	if !ok {
+		t.Fatalf("restore failed: %s", msg)
+	}
+
+	conn, err = db.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	var tz string
+	if err := conn.QueryRow(`SELECT timezone FROM Setting ORDER BY id LIMIT 1`).Scan(&tz); err != nil {
+		t.Fatal(err)
+	}
+	if tz != "DRILL-ORIGINAL" {
+		t.Fatalf("restored timezone = %q, want DRILL-ORIGINAL", tz)
+	}
+}
+
+func TestBackupTickCreatesPlaintextBackup(t *testing.T) {
+	dataDir := t.TempDir()
+	t.Setenv("DataDir", dataDir)
+	dbPath := filepath.Join(dataDir, "panel.db")
+	t.Setenv("DbPath", dbPath)
+	conn, err := db.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	if _, err := db.Migrate(conn); err != nil {
+		t.Fatal(err)
+	}
+	h := NewHandler(auth.NewService(conn, dataDir))
+	setBackupSettings(t, h, 1, "00:00", "UTC")
+	h.backupTickAt(time.Date(2026, 11, 6, 12, 0, 0, 0, time.UTC))
+
+	if got := lastSuccessDay(t, h); got != "2026-11-06" {
+		t.Fatalf("last success day = %q", got)
+	}
+	plains, _ := filepath.Glob(filepath.Join(dataDir, "backups", "ovmanager-auto-*.db"))
+	if len(plains) != 1 {
+		t.Fatalf("plaintext backups = %d, want 1", len(plains))
+	}
+	encs, _ := filepath.Glob(filepath.Join(dataDir, "backups", "*.enc"))
+	if len(encs) != 0 {
+		t.Fatalf("encrypted files left behind: %v", encs)
 	}
 }

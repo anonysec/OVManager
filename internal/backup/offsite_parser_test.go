@@ -38,7 +38,7 @@ func TestParseOffsiteTarget(t *testing.T) {
 }
 
 func TestCopyOffsiteRejectsBadTarget(t *testing.T) {
-	if _, err := CopyOffsite(t.TempDir(), "/nonexistent/file", "not a target"); err == nil {
+	if _, err := CopyOffsite("/nonexistent/file", "not a target"); err == nil {
 		t.Fatalf("bad target accepted")
 	}
 }

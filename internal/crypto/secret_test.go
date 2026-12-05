@@ -58,32 +58,3 @@ func TestSecretKeyGenerationAndEncryption(t *testing.T) {
 		t.Fatalf("expected unencrypted text preserved, got %q", got)
 	}
 }
-
-func TestFileEncryptionAndDecryption(t *testing.T) {
-	tmp := t.TempDir()
-	src := filepath.Join(tmp, "test.db")
-	enc := filepath.Join(tmp, "test.db.enc")
-	dec := filepath.Join(tmp, "test_dec.db")
-
-	data := []byte("SQLite format 3\x00sensitive database content")
-	if err := os.WriteFile(src, data, 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	key := []byte("01234567890123456789012345678901") // 32 bytes
-	if err := EncryptFile(src, enc, key); err != nil {
-		t.Fatalf("EncryptFile: %v", err)
-	}
-
-	if err := DecryptFile(enc, dec, key); err != nil {
-		t.Fatalf("DecryptFile: %v", err)
-	}
-
-	decData, err := os.ReadFile(dec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(decData) != string(data) {
-		t.Fatalf("decrypted file mismatch")
-	}
-}

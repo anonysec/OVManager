@@ -5,12 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/anonysec/OVManager/internal/crypto"
 	"github.com/anonysec/OVManager/internal/db"
 	_ "modernc.org/sqlite"
 )
 
-func TestRestoreEncryptedBackupRoundTrip(t *testing.T) {
+func TestRestoreBackupRoundTrip(t *testing.T) {
 	// Restore requires an owned service arrangement; stub the seams so the
 	// test does not depend on a host systemd unit.
 	oldState, oldStop, oldRestart := ServiceState, ServiceStop, ServiceRestart
@@ -40,22 +39,14 @@ func TestRestoreEncryptedBackupRoundTrip(t *testing.T) {
 	}
 	_ = conn.Close()
 
-	// create encrypted backup
+	// create a plaintext backup
 	srcBackup := filepath.Join(backupDir, "ovmanager-backup.db")
 	if err := copyFile(dbPath, srcBackup); err != nil {
 		t.Fatal(err)
 	}
-	encBackup := filepath.Join(backupDir, "ovmanager-backup.db.enc")
-	key, err := crypto.GetOrCreateSecretKey(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := crypto.EncryptFile(srcBackup, encBackup, key); err != nil {
-		t.Fatal(err)
-	}
 
 	install := Install{InstallDir: installDir, DataDir: dir}
-	text, code := runRestore(install, "ovmanager-backup.db.enc")
+	text, code := runRestore(install, "ovmanager-backup.db")
 	if code != 0 {
 		t.Fatalf("runRestore failed: %s", text)
 	}
