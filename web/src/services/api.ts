@@ -90,7 +90,9 @@ function handleAuthExpired(requestUrl: string) {
 
 // `data` is the parsed response body (external JSON), hence `any`.
 function reportError(status: number, data: any, message: string, requestUrl: string, silent = false) {
-  if (silent || isPreAuth(requestUrl)) return;
+  // 401 already redirects to login via handleAuthExpired; a toast on top of
+  // that just leaves "Could not validate credentials" on the login page.
+  if (silent || status === 401 || isPreAuth(requestUrl)) return;
   // Bare axios text ("Request failed with status 502") names no cause; a 5xx
   // from the panel usually means the gateway in front of it is down.
   const fallback = status >= 500 ? `Panel unavailable (${status})` : message;
