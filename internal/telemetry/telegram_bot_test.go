@@ -591,3 +591,29 @@ func TestBotNodeAddUsageAndGuard(t *testing.T) {
 		t.Fatalf("non-owner got admin reply: %v", st.sent)
 	}
 }
+
+func TestBotInlineActionFromOtherChatAuthorizedByUser(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	// Simulates an inline result posted in chat 42 by the owner (user 999).
+	TgHandleCallbackQuery(conn, "tok", 999, 42, 999, "u:toggle:u-aaa", "inline-guard")
+	var active int
+	_ = conn.QueryRow(`SELECT is_active FROM User WHERE uuid='u-aaa'`).Scan(&active)
+	if active != 0 {
+		t.Fatalf("owner inline action was rejected; active=%d", active)
+	}
+	if len(st.sent) == 0 {
+		t.Fatal("no action response")
+	}
+	// Admin output must go to the owner's private chat, not the group.
+	if got, _ := st.sent[len(st.sent)-1]["chat_id"].(float64); int64(got) != 999 {
+		t.Fatalf("response chat_id = %v, want 999", st.sent[len(st.sent)-1]["chat_id"])
+	}
+	// A non-owner in the same chat still cannot mutate.
+	_, _ = conn.Exec(`UPDATE User SET is_active=1 WHERE uuid='u-aaa'`)
+	TgHandleCallbackQuery(conn, "tok", 999, 42, 42, "u:toggle:u-aaa", "inline-guard-2")
+	_ = conn.QueryRow(`SELECT is_active FROM User WHERE uuid='u-aaa'`).Scan(&active)
+	if active != 1 {
+		t.Fatalf("non-owner inline action mutated; active=%d", active)
+	}
+}

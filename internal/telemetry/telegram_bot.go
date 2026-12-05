@@ -973,8 +973,11 @@ func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64)
 	for _, up := range out.Result {
 		if up.InlineQuery != nil {
 			TgHandleInlineQuery(db, token, ownerID, up.InlineQuery)
-		} else if up.CallbackQuery != nil && up.CallbackQuery.Message != nil && up.CallbackQuery.Message.Chat != nil {
-			chatID := up.CallbackQuery.Message.Chat.ID
+		} else if up.CallbackQuery != nil {
+			var chatID int64
+			if up.CallbackQuery.Message != nil && up.CallbackQuery.Message.Chat != nil {
+				chatID = up.CallbackQuery.Message.Chat.ID
+			}
 			var senderID int64
 			if up.CallbackQuery.From != nil {
 				senderID = up.CallbackQuery.From.ID
@@ -994,7 +997,7 @@ func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64)
 }
 
 func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int64, data, callbackID string) {
-	if tgHandleAdminCallback(db, token, ownerID, chatID, callbackID, data) {
+	if tgHandleAdminCallback(db, token, ownerID, chatID, fromID, callbackID, data) {
 		return
 	}
 	tgAnswerCallback(token, callbackID, "")

@@ -507,8 +507,10 @@ func cmdHelp(m *msgCtx) {
 	tgSendKB(token, chatID, "👋 You need an activation link first.\n\nAsk your operator — then send <code>/start &lt;token&gt;</code>.", retryKB())
 }
 
-func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID int64, callbackID, data string) bool {
-	isOwner := chatID == ownerID
+func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int64, callbackID, data string) bool {
+	// Inline results can be posted in any chat. Authorize by the Telegram user
+	// who tapped, not by the chat, then send admin output privately.
+	isOwner := fromID == ownerID || (fromID == 0 && chatID == ownerID)
 	// Admin-only namespaces. A non-owner gets no mutation path.
 	isAdmin := strings.HasPrefix(data, "u:") || strings.HasPrefix(data, "n:") || strings.HasPrefix(data, "users:") ||
 		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp" || data == "settings" || data == "top" || data == "backups" || data == "audit" || strings.HasPrefix(data, "b:") || strings.HasPrefix(data, "node:")
@@ -518,6 +520,9 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID int64, call
 	}
 	if isAdmin {
 		tgAnswerCallback(token, callbackID, "")
+		if chatID != ownerID {
+			chatID = ownerID
+		}
 	}
 	if strings.HasPrefix(data, "node:") {
 		if tgManageNodeCallback(db, token, chatID, callbackID, data) {
@@ -703,15 +708,22 @@ func TgHandleInlineQuery(db *sql.DB, token string, ownerID int64, q *tgInlineQue
 					if rows.Scan(&uuid, &name, &active, &expiry) != nil {
 						continue
 					}
-					status := "🟢"
+					status := "🟢 active"
 					if active == 0 {
-						status = "🔴"
+						status = "🔴 disabled"
 					}
-					desc := "expires " + expiry.String
+					title := name.String
+					if title == "" {
+						title = uuid.String
+					}
+					desc := status
+					if expiry.String != "" {
+						desc += " · expires " + expiry.String
+					}
 					results = append(results, map[string]any{
 						"type":        "article",
 						"id":          uuid.String,
-						"title":       status + " " + name.String,
+						"title":       title,
 						"description": desc,
 						"input_message_content": map[string]any{
 							"message_text": "👤 <b>" + tgEsc(name.String) + "</b>\n<code>" + tgEsc(uuid.String) + "</code>",
