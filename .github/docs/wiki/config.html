@@ -50,9 +50,10 @@
 <h2 id="telegram">Telegram management bot</h2>
 <p>The bot is in-panel (long-poll from the panel, no external service) and inactive until Settings → Telegram holds a bot token and an owner chat ID. The token is stored encrypted and masked as <code>••last4</code>.</p>
 <ul>
-<li><strong>User activation:</strong> owner creates a user in the panel and hands over an activation link of the form <code>t.me/&lt;bot&gt;?start=&lt;user-uuid&gt;</code>. A user taps Start to bind their chat to that account. Unbound chats see only the prompt to ask their operator for a link.</li>
-<li><strong>User commands (read-only):</strong> <code>/me</code> (status, used/limit, expiry), <code>/ovpn</code> (points to the panel subscription page). Users cannot extend, disable, or delete themselves.</li>
-<li><strong>Owner commands:</strong> <code>/list</code>, <code>/extend &lt;uuid|name&gt; &lt;days&gt; [gb]</code> (Stacks onto a future expiry, or counts from today). Owner is the chat in Settings → Telegram → Chat ID.</li>
+<li><strong>User activation:</strong> the owner issues a one-time activation link with <code>/invite &lt;user&gt;</code> (or the panel). It has the form <code>t.me/&lt;bot&gt;?start=&lt;activation-token&gt;</code>; the token is stored only as a hash and expires. A user taps Start to bind their chat. Unbound chats see only the prompt to ask the operator.</li>
+<li><strong>User commands (read-only):</strong> <code>/me</code>, <code>/ovpn</code>, <code>/subscription</code>, <code>/nodes</code>, <code>/balance</code>, <code>/help</code>. Users cannot extend, disable, or delete themselves.</li>
+<li><strong>Owner management:</strong> <code>/dashboard</code>, <code>/users [search]</code>, <code>/user &lt;name|uuid&gt;</code>, <code>/new &lt;name&gt; [days] [gb]</code>, <code>/invite &lt;user&gt; [days]</code>, <code>/rotate &lt;user&gt;</code>, <code>/nodes</code>, <code>/node &lt;name|id&gt;</code>, <code>/backup</code>, <code>/extend</code>. User and node screens carry inline buttons for status, reset, kick, delete, extend, invite, rotate, restart, renew, and update.</li>
+<li><strong>Inline search:</strong> in the owner chat, type <code>@&lt;bot&gt; alice</code> to get matching user results with an action button. Inline mode must be enabled for the bot in BotFather.</li>
 <li><strong>One-way alerts:</strong> node down/up, threshold alerts, and the daily summary use the same sender. Any Telegram failure returns <code>false</code> and never blocks panel work.</li>
 </ul>
 </div></main>

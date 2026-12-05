@@ -25,9 +25,9 @@
 <h1>FAQ</h1>
 <p class="lede">The questions that recur, answered from the code and docs.</p>
 <h2>Do users need to install anything to activate the Telegram bot?</h2>
-<p>No. The owner creates the user in the panel and hands over the activation link (<code>t.me/&lt;bot&gt;?start=&lt;user-uuid&gt;</code>). The user taps Start once; the chat bound to that account thereafter shows <code>/me</code> and <code>/ovpn</code>. Users cannot extend or disable themselves.</p>
+<p>No. The owner issues a one-time activation link with <code>/invite &lt;user&gt;</code> (or the panel) of the form <code>t.me/&lt;bot&gt;?start=&lt;activation-token&gt;</code>. The user taps Start once; the bound chat shows <code>/me</code>, <code>/ovpn</code>, and the rest of the read-only user menu. Users cannot extend or disable themselves.</p>
 <h2>Can a user extend their quota from Telegram?</h2>
-<p>No. Extend is owner-side by design: panel actions or the owner's <code>/extend &lt;user&gt; &lt;days&gt; [gb]</code> command. The user bot is read-only.</p>
+<p>No. Extend is owner-side by design: panel actions, the owner's <code>/extend</code> command, or the extend button on a user screen. The user bot is read-only.</p>
 <h2>What happens when I delete a user or a node by accident?</h2>
 <p>You have <strong>25 seconds</strong> to press Undo in the banner. After that the snapshot expires (<code>410 Gone</code> for users, <code>Undo window expired</code> for nodes). There is no undo after 25 seconds by design.</p>
 <h2>Why does the panel use a random URL path?</h2>

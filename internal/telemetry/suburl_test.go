@@ -39,7 +39,7 @@ func TestSubURLUsesConfiguredDomain(t *testing.T) {
 	// A configured domain is the fallback: the old localhost fallback handed
 	// every Telegram user a dead link, and the urlpath must not come back.
 	got := subURL(subURLDB(t, "", "vpn.example.com"), "abc")
-	want := "https://vpn.example.com/sub/abc.txt"
+	want := "https://vpn.example.com/sub/abc"
 	if got != want {
 		t.Fatalf("subURL = %q, want %q", got, want)
 	}
@@ -47,7 +47,7 @@ func TestSubURLUsesConfiguredDomain(t *testing.T) {
 
 func TestSubURLExplicitPrefixWins(t *testing.T) {
 	got := subURL(subURLDB(t, "https://sub.example.com/", "vpn.example.com"), "abc")
-	want := "https://sub.example.com/sub/abc.txt"
+	want := "https://sub.example.com/sub/abc"
 	if got != want {
 		t.Fatalf("subURL = %q, want %q", got, want)
 	}

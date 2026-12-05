@@ -25,6 +25,7 @@ import (
 	"github.com/anonysec/OVManager/internal/crypto"
 	"github.com/anonysec/OVManager/internal/node"
 	"github.com/anonysec/OVManager/internal/telemetry"
+	"github.com/anonysec/OVManager/internal/users"
 )
 
 // Handler serves the Phase 4 routes.
@@ -143,6 +144,13 @@ func (h *Handler) Mount(mux *http.ServeMux) {
 
 	// Telegram management bot: long-poll worker; inactive until a bot
 	// token + owner chat are configured (gated inside the poll loop).
+	telemetry.TgAdminDeleteUser = func(db *sql.DB, userID int64) error {
+		_, err := users.DeleteAccount(db, userID, false)
+		return err
+	}
+	telemetry.TgAdminBackup = func() (string, error) {
+		return CreateBackup(14, "telegram", dataDir())
+	}
 	telemetry.StartTelegramBot(h.Svc.DB())
 }
 

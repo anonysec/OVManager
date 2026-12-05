@@ -77,9 +77,9 @@
     </p>
     <p>
       There is no external database, cache or message queue to run or keep
-      alive. A configured Telegram bot does not exist in this line: the only
-      async noise the panel makes is the audit log, written by the jobs that
-      produce it. The panel is reachable from the network and parses untrusted
+      alive. The optional Telegram bot polls from inside the panel; when it is
+      not configured, the only async noise the panel makes is the audit log,
+      written by the jobs that produce it. The panel is reachable from the network and parses untrusted
       input, so a compromise of the web app should not be a compromise of the
       host. The panel cannot replace its own code &mdash; that needs root &mdash;
       so the recovery command is shell, not the web UI:

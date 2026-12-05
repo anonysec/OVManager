@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -25,22 +26,26 @@ func newBotDB(t *testing.T) *sql.DB {
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 	_, err = conn.Exec(`
-CREATE TABLE Setting (id INTEGER PRIMARY KEY, bot_token VARCHAR, bot_enabled BOOLEAN, owner_telegram_id INTEGER, telegram_last_update_id BIGINT DEFAULT 0);
-CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR, sub_token VARCHAR DEFAULT '', name VARCHAR, total BIGINT, used BIGINT, expiry_date VARCHAR, is_active BOOLEAN DEFAULT 1, max_logins INTEGER DEFAULT 1, telegram_chat_id INTEGER, activation_token_hash VARCHAR(64), activation_token_expires_at REAL);
+CREATE TABLE Setting (id INTEGER PRIMARY KEY, bot_token VARCHAR, bot_enabled BOOLEAN, owner_telegram_id INTEGER, telegram_last_update_id BIGINT DEFAULT 0,
+  subscription_url_prefix VARCHAR, subscription_path VARCHAR DEFAULT 'sub', panel_domain VARCHAR, backup_last_success_day VARCHAR);
+CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR, sub_token VARCHAR DEFAULT '', name VARCHAR, total BIGINT, used BIGINT, last_node_usage BIGINT DEFAULT 0, node_usage VARCHAR DEFAULT '{}', expiry_date VARCHAR, is_active BOOLEAN DEFAULT 1, max_logins INTEGER DEFAULT 1, telegram_chat_id INTEGER, activation_token_hash VARCHAR(64), activation_token_expires_at REAL);
+CREATE TABLE Node (id INTEGER PRIMARY KEY, name VARCHAR, address VARCHAR, tunnel_address VARCHAR DEFAULT '', protocol VARCHAR DEFAULT 'tcp', ovpn_port INTEGER DEFAULT 1194, port INTEGER DEFAULT 2083, key VARCHAR DEFAULT '', status BOOLEAN DEFAULT 1, server_ca VARCHAR, country_code VARCHAR, latitude REAL, longitude REAL, extra_ports VARCHAR DEFAULT '', settings TEXT DEFAULT '{}');
 CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, actor VARCHAR, action VARCHAR, target VARCHAR, detail VARCHAR);
 	`)
 	if err != nil {
 		t.Fatalf("schema: %v", err)
 	}
-	_, _ = conn.Exec(`INSERT INTO Setting (id, bot_token, bot_enabled, owner_telegram_id) VALUES (1, 'tok', 1, 999)`)
+	_, _ = conn.Exec(`INSERT INTO Setting (id, bot_token, bot_enabled, owner_telegram_id, subscription_url_prefix, subscription_path, backup_last_success_day) VALUES (1, 'tok', 1, 999, 'https://sub.example.com/', 'sub', '2026-12-05')`)
 	_, _ = conn.Exec(`INSERT INTO User (id, uuid, name, total, used, expiry_date, is_active, max_logins) VALUES (1, 'u-aaa', 'alice', 1073741824, 0, '2030-01-01', 1, 3)`)
 	return conn
 }
 
 type stubTelegram struct {
-	srv     *httptest.Server
-	sent    []map[string]any
-	updates []tgUpdate
+	srv       *httptest.Server
+	sent      []map[string]any
+	inline    []map[string]any
+	callbacks []map[string]any
+	updates   []tgUpdate
 }
 
 func startStub(t *testing.T, updates []tgUpdate) *stubTelegram {
@@ -50,8 +55,25 @@ func startStub(t *testing.T, updates []tgUpdate) *stubTelegram {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		if strings.HasSuffix(r.URL.Path, "/getMe") {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"ok":true,"result":{"username":"testbot"}}`))
+			return
+		}
 		if strings.HasSuffix(r.URL.Path, "/sendMessage") {
 			st.sent = append(st.sent, body)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"ok":true}`))
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/answerInlineQuery") {
+			st.inline = append(st.inline, body)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"ok":true}`))
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/answerCallbackQuery") {
+			st.callbacks = append(st.callbacks, body)
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"ok":true}`))
 			return
@@ -266,5 +288,164 @@ func TestBotOwnerExtendKeepsUnlimited(t *testing.T) {
 	}
 	if total.Valid {
 		t.Fatalf("total = %d, want NULL (unlimited)", total.Int64)
+	}
+}
+
+func TestBotDashboard(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/dashboard")
+	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Dashboard") || !strings.Contains(st.texts()[0], "Users: 1") {
+		t.Fatalf("dashboard = %v", st.texts())
+	}
+	if !strings.Contains(st.texts()[0], "Last backup: 2026-12-05") {
+		t.Fatalf("dashboard backup = %q", st.texts()[0])
+	}
+}
+
+func TestBotCreateUserAndInvite(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/new bob 10 5")
+	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "created") || !strings.Contains(st.texts()[0], "t.me/testbot?start=") {
+		t.Fatalf("create = %v", st.texts())
+	}
+	var total int64
+	var expiry, sub string
+	var activation sql.NullString
+	if err := conn.QueryRow(`SELECT total, expiry_date, sub_token, activation_token_hash FROM User WHERE name='bob'`).Scan(&total, &expiry, &sub, &activation); err != nil {
+		t.Fatal(err)
+	}
+	if total != 5*1024*1024*1024 || len(sub) != 64 || !activation.Valid || activation.String == "" {
+		t.Fatalf("created row total=%d sub=%d activation=%v", total, len(sub), activation.Valid)
+	}
+	wantExpiry := time.Now().UTC().AddDate(0, 0, 10).Format("2006-01-02")
+	if expiry != wantExpiry {
+		t.Fatalf("expiry = %s, want %s", expiry, wantExpiry)
+	}
+}
+
+func TestBotUserActions(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	if _, err := conn.Exec(`UPDATE User SET used=123, node_usage='{}' WHERE uuid='u-aaa'`); err != nil {
+		t.Fatal(err)
+	}
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "u:toggle:u-aaa", "cb1")
+	var active int
+	_ = conn.QueryRow(`SELECT is_active FROM User WHERE uuid='u-aaa'`).Scan(&active)
+	if active != 0 {
+		t.Fatalf("toggle left active=%d", active)
+	}
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "u:reset:u-aaa", "cb2")
+	var used int64
+	var state string
+	_ = conn.QueryRow(`SELECT used, node_usage FROM User WHERE uuid='u-aaa'`).Scan(&used, &state)
+	if used != 0 || !strings.Contains(state, "__reseed") {
+		t.Fatalf("reset used=%d state=%s", used, state)
+	}
+	oldToken := ""
+	_ = conn.QueryRow(`SELECT sub_token FROM User WHERE uuid='u-aaa'`).Scan(&oldToken)
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "u:rot:u-aaa", "cb3")
+	var newToken string
+	_ = conn.QueryRow(`SELECT sub_token FROM User WHERE uuid='u-aaa'`).Scan(&newToken)
+	if newToken == "" || newToken == oldToken || !strings.Contains(st.texts()[len(st.texts())-1], "sub.example.com/sub/") {
+		t.Fatalf("rotate old=%q new=%q", oldToken, newToken)
+	}
+}
+
+func TestBotInviteAndOwnerGuard(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/invite u-aaa 3")
+	if !strings.Contains(st.texts()[0], "t.me/testbot?start=") {
+		t.Fatalf("invite = %q", st.texts()[0])
+	}
+	st.sent = nil
+	st.callbacks = nil
+	TgHandleCallbackQuery(conn, "tok", 999, 42, 42, "u:toggle:u-aaa", "cb-guard")
+	var active int
+	_ = conn.QueryRow(`SELECT is_active FROM User WHERE uuid='u-aaa'`).Scan(&active)
+	if active != 1 {
+		t.Fatalf("non-owner callback mutated active=%d", active)
+	}
+	if len(st.callbacks) == 0 {
+		t.Fatal("guard did not answer callback")
+	}
+}
+
+func TestBotInlineUserSearch(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	q := &tgInlineQuery{ID: "inline-1", Query: "alice"}
+	q.From = &struct {
+		ID int64 `json:"id"`
+	}{ID: 999}
+	TgHandleInlineQuery(conn, "tok", 999, q)
+	if len(st.inline) != 1 {
+		t.Fatalf("inline answers=%d", len(st.inline))
+	}
+	results, _ := st.inline[0]["results"].([]any)
+	if len(results) != 1 {
+		t.Fatalf("inline results=%v", st.inline[0]["results"])
+	}
+	first, _ := results[0].(map[string]any)
+	if title, _ := first["title"].(string); !strings.Contains(title, "alice") {
+		t.Fatalf("inline title = %q", title)
+	}
+	// A stranger gets no user results.
+	st.inline = nil
+	q.From.ID = 42
+	TgHandleInlineQuery(conn, "tok", 999, q)
+	if len(st.inline) != 1 {
+		t.Fatalf("stranger inline answers=%d", len(st.inline))
+	}
+	if results, _ := st.inline[0]["results"].([]any); len(results) != 0 {
+		t.Fatalf("stranger got %d results", len(results))
+	}
+}
+
+func TestBotBackupHook(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	old := TgAdminBackup
+	TgAdminBackup = func() (string, error) { return "/var/lib/ovmanager/backups/test.db", nil }
+	t.Cleanup(func() { TgAdminBackup = old })
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "backup:run", "cb-backup")
+	if !strings.Contains(st.texts()[0], "test.db") {
+		t.Fatalf("backup = %q", st.texts()[0])
+	}
+}
+
+func TestBotNodesHaveButtons(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	if _, err := conn.Exec(`INSERT INTO Node (id,name,address,status) VALUES (1,'node1','203.0.113.5',1)`); err != nil {
+		t.Fatal(err)
+	}
+	TgHandleText(conn, "tok", 999, 999, "/nodes")
+	if !strings.Contains(st.texts()[0], "node1") {
+		t.Fatalf("nodes = %q", st.texts()[0])
+	}
+	markup, _ := st.sent[0]["reply_markup"].(map[string]any)
+	if markup == nil || !strings.Contains(fmt.Sprint(markup), "n:show:1") {
+		t.Fatalf("missing node button: %v", markup)
+	}
+}
+
+func TestBotNodeDetailAndRestartConfirm(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	if _, err := conn.Exec(`INSERT INTO Node (id,name,address,status) VALUES (1,'node1','203.0.113.5',1)`); err != nil {
+		t.Fatal(err)
+	}
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "n:show:1", "n1")
+	if !strings.Contains(st.texts()[0], "node1") || !strings.Contains(fmt.Sprint(st.sent[0]["reply_markup"]), "n:restart:1") {
+		t.Fatalf("node detail = %q / %v", st.texts()[0], st.sent[0]["reply_markup"])
+	}
+	st.sent = nil
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "n:restart:1", "n2")
+	if !strings.Contains(st.texts()[0], "Confirm") || !strings.Contains(fmt.Sprint(st.sent[0]["reply_markup"]), "n:restartok:1") {
+		t.Fatalf("restart confirm = %q / %v", st.texts()[0], st.sent[0]["reply_markup"])
 	}
 }
