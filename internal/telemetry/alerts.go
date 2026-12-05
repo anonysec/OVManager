@@ -84,6 +84,9 @@ func promoteEvents(db *sql.DB, send func(string) bool) int {
 			continue
 		}
 		action, _ := obj["action"].(string)
+		if action == "threshold_expiry" {
+			continue // expiry goes to the linked user, never the admin
+		}
 		// check delivered
 		var exists int
 		_ = db.QueryRow(`SELECT COUNT(*) FROM Delivered WHERE subscription = ? AND event_key = ?`, action, key).Scan(&exists)
@@ -130,6 +133,9 @@ func checkThresholdAlerts(db *sql.DB) int {
 		}
 	}
 	for _, kind := range kinds {
+		if kind == "threshold_expiry" {
+			continue // expiry is delivered to the linked user, not the admin
+		}
 		group := groups[kind]
 		signature := signatureOf(group)
 		last := lastEventMeta(db, kind)
@@ -185,6 +191,61 @@ func messageOf(group []map[string]any) string {
 		body += fmt.Sprintf(" (+%d more)", extra)
 	}
 	return "Threshold alert: " + body
+}
+
+func checkUserExpiryAlerts(db *sql.DB) int {
+	s := readSettings(db)
+	if !s.notifyExpiry {
+		return 0
+	}
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	rows, err := db.Query(`SELECT id, COALESCE(name,''), COALESCE(expiry_date,''), COALESCE(telegram_chat_id,0), COALESCE(is_active,0) FROM User`)
+	if err != nil {
+		return 0
+	}
+	defer rows.Close()
+	sent := 0
+	for rows.Next() {
+		var id, chatID, active int64
+		var name, expiry string
+		if rows.Scan(&id, &name, &expiry, &chatID, &active) != nil || active == 0 || chatID == 0 {
+			continue
+		}
+		exp, err := parseUserDate(expiry)
+		if err != nil || exp.Before(today) {
+			continue
+		}
+		left := int(exp.Sub(today).Hours() / 24)
+		step := 0
+		switch {
+		case left <= 7 && left > 2:
+			step = 7
+		case left <= 2 && left > 1:
+			step = 2
+		case left <= 1 && left >= 0:
+			step = 1
+		}
+		if step == 0 {
+			continue
+		}
+		expiresOn := exp.Format("2006-01-02")
+		res, err := db.Exec(`INSERT OR IGNORE INTO UserExpiryAlert (user_id, step, expires_on, sent_at) VALUES (?, ?, ?, ?)`, id, step, expiresOn, nowSecs())
+		if err != nil {
+			continue
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			continue
+		}
+		when := "in " + strconv.Itoa(left) + " day(s)"
+		if left == 1 {
+			when = "in 1 day"
+		}
+		msg := fmt.Sprintf("⏳ Subscription expiring\n\n%s expires %s (%s).\n\nSend /subscription for your link.", name, formatUserDate(exp), when)
+		if sendTelegramChat(db, chatID, msg) {
+			sent++
+		}
+	}
+	return sent
 }
 
 const downAlertCooldownSeconds = 30 * 60
@@ -326,6 +387,45 @@ func sendTelegram(db *sql.DB, text string) bool {
 	return out.Ok
 }
 
+// sendTelegramChat sends one message to a specific Telegram chat.
+func sendTelegramChat(db *sql.DB, chatID int64, text string) bool {
+	if db == nil || chatID == 0 || text == "" {
+		return false
+	}
+	var token string
+	var enabled sql.NullInt64
+	if err := db.QueryRow(`SELECT bot_token, bot_enabled FROM Setting LIMIT 1`).Scan(&token, &enabled); err != nil {
+		return false
+	}
+	token = plainToken(db, token)
+	if token == "" || !enabled.Valid || enabled.Int64 == 0 {
+		return false
+	}
+	body, err := json.Marshal(map[string]any{"chat_id": chatID, "text": text})
+	if err != nil {
+		return false
+	}
+	req, err := http.NewRequest(http.MethodPost, telegramAPIBase+"/bot"+token+"/sendMessage", bytes.NewReader(body))
+	if err != nil {
+		return false
+	}
+	req.Header.Set("Content-Type", "application/json")
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	resp, err := telegramClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
+	var out struct {
+		Ok bool `json:"ok"`
+	}
+	return json.NewDecoder(resp.Body).Decode(&out) == nil && out.Ok
+}
+
 // plainToken decrypts a stored bot token; unencrypted values pass through.
 func plainToken(db *sql.DB, stored string) string {
 	_ = db
@@ -387,6 +487,7 @@ func readSettings(db *sql.DB) settingsRow {
 }
 
 type userAlert struct {
+	id       int64
 	uuid     string
 	name     string
 	isActive int64
@@ -396,7 +497,7 @@ type userAlert struct {
 }
 
 func scanUserAlerts(db *sql.DB) []userAlert {
-	rows, err := db.Query(`SELECT COALESCE(uuid,''), name, COALESCE(is_active,0), COALESCE(expiry_date,''), total, used FROM User`)
+	rows, err := db.Query(`SELECT id, COALESCE(uuid,''), name, COALESCE(is_active,0), COALESCE(expiry_date,''), total, used FROM User`)
 	if err != nil {
 		return nil
 	}
@@ -405,7 +506,7 @@ func scanUserAlerts(db *sql.DB) []userAlert {
 	for rows.Next() {
 		var u userAlert
 		var expiry sql.NullString
-		if rows.Scan(&u.uuid, &u.name, &u.isActive, &expiry, &u.total, &u.used) == nil {
+		if rows.Scan(&u.id, &u.uuid, &u.name, &u.isActive, &expiry, &u.total, &u.used) == nil {
 			u.expiry = expiry.String
 			out = append(out, u)
 		}

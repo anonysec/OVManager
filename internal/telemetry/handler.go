@@ -402,6 +402,7 @@ func CollectMetrics(db *sql.DB) {
 
 	checkNodeAlerts(db, nodeRows, readSettings(db).notifyNodeDown)
 	checkThresholdAlerts(db)
+	checkUserExpiryAlerts(db)
 
 	var activeConnections int64
 	for _, r := range nodeRows {

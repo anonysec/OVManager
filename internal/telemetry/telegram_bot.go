@@ -165,6 +165,26 @@ func formatBytes(n int64) string {
 	return fmt.Sprintf("%.1f %s", f, units[i])
 }
 
+func parseUserDate(raw string) (time.Time, error) {
+	raw = strings.TrimSpace(raw)
+	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02"} {
+		if t, err := time.Parse(layout, raw); err == nil {
+			return t, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("unrecognized date %q", raw)
+}
+
+func formatUserDate(t time.Time) string { return t.Format("02 Jan 2006") }
+
+func formatDate(raw string) string {
+	t, err := parseUserDate(raw)
+	if err != nil {
+		return strings.TrimSpace(raw)
+	}
+	return formatUserDate(t)
+}
+
 func tgSend(token string, chatID int64, text string) bool {
 	body, err := json.Marshal(map[string]any{"chat_id": chatID, "text": text, "parse_mode": "HTML"})
 	if err != nil {
@@ -341,7 +361,7 @@ func statusText(u *tgUser) string {
 	}
 	expiry := "—"
 	if u.Expiry.Valid && u.Expiry.String != "" {
-		expiry = u.Expiry.String
+		expiry = formatDate(u.Expiry.String)
 	}
 	active := "active"
 	if u.IsActive == 0 {
@@ -644,7 +664,7 @@ func cmdBalance(m *msgCtx) {
 	}
 	exp := "—"
 	if u.Expiry.Valid && u.Expiry.String != "" {
-		exp = u.Expiry.String
+		exp = formatDate(u.Expiry.String)
 	}
 	if total <= 0 {
 		m.reply("💾 <b>Balance</b>\n\nUsed "+formatBytes(used)+" / unlimited\nExpires "+exp, userMenuKB())
@@ -680,7 +700,7 @@ func cmdList(m *msgCtx) {
 		}
 		exp := "—"
 		if expiry.Valid && expiry.String != "" {
-			exp = expiry.String
+			exp = formatDate(expiry.String)
 		}
 		line := state + " " + html.EscapeString(name.String) + " · " + exp
 		lines = append(lines, line)
@@ -884,13 +904,15 @@ func redeemActivation(ctx context.Context, db *sql.DB, token string, chatID int6
 		var uuid, name string
 		var priorChat sql.NullInt64
 		var isActive int64
+		var total, used sql.NullInt64
+		var expiry sql.NullString
 		err := conn.QueryRowContext(ctx,
-			`SELECT uuid, name, telegram_chat_id, is_active
+			`SELECT uuid, name, telegram_chat_id, is_active, total, used, expiry_date
 			 FROM User
 			 WHERE activation_token_hash = ?
 			   AND activation_token_expires_at IS NOT NULL
 			   AND activation_token_expires_at > ?`,
-			hashHex, nowSecs()).Scan(&uuid, &name, &priorChat, &isActive)
+			hashHex, nowSecs()).Scan(&uuid, &name, &priorChat, &isActive, &total, &used, &expiry)
 		if err == sql.ErrNoRows {
 			_, _ = conn.ExecContext(ctx, `ROLLBACK`)
 			txOpen = false
@@ -967,7 +989,7 @@ func redeemActivation(ctx context.Context, db *sql.DB, token string, chatID int6
 			Name:       name,
 			PriorChat:  0,
 			NewChat:    chatID,
-			StatusText: statusText(&tgUser{UUID: uuid, Name: name, IsActive: isActive}),
+			StatusText: statusText(&tgUser{UUID: uuid, Name: name, IsActive: isActive, Total: total, Used: used, Expiry: expiry}),
 		}
 		if priorChat.Valid {
 			result.PriorChat = priorChat.Int64

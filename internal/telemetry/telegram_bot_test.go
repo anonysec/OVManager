@@ -32,6 +32,7 @@ CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR, sub_token VARCHAR DEFAU
 CREATE TABLE Node (id INTEGER PRIMARY KEY, name VARCHAR, address VARCHAR, tunnel_address VARCHAR DEFAULT '', protocol VARCHAR DEFAULT 'tcp', ovpn_port INTEGER DEFAULT 1194, port INTEGER DEFAULT 2083, key VARCHAR DEFAULT '', status BOOLEAN DEFAULT 1, server_ca VARCHAR, country_code VARCHAR, latitude REAL, longitude REAL, extra_ports VARCHAR DEFAULT '', settings TEXT DEFAULT '{}');
 CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, actor VARCHAR, action VARCHAR, target VARCHAR, detail VARCHAR);
 CREATE TABLE TelegramAdmin (chat_id INTEGER PRIMARY KEY, label VARCHAR DEFAULT '', added_at REAL DEFAULT 0);
+CREATE TABLE UserExpiryAlert (user_id INTEGER NOT NULL, step INTEGER NOT NULL, expires_on TEXT NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id, step, expires_on));
 	`)
 	if err != nil {
 		t.Fatalf("schema: %v", err)
@@ -252,7 +253,7 @@ func TestBotActivationRateLimit(t *testing.T) {
 	conn := newBotDB(t)
 	_, _ = conn.Exec(`UPDATE User SET activation_token_hash = ?, activation_token_expires_at = ? WHERE uuid = 'u-aaa'`,
 		"c2f480d4dda9f4522b9f6d590011636d904accfe59f12f9d66a0221c2558e3a2", float64(time.Now().UnixNano())/1e9+3600)
-	activateAttempts.Delete(42)
+	activateAttempts.Delete(int64(42))
 	activateAttempts.Delete(99)
 	st := startStub(t, nil)
 	for range 5 {
@@ -306,7 +307,7 @@ func TestBotDashboard(t *testing.T) {
 	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Dashboard") || !strings.Contains(st.texts()[0], "Users: 1") {
 		t.Fatalf("dashboard = %v", st.texts())
 	}
-	if !strings.Contains(st.texts()[0], "Last backup: 2026-12-05") {
+	if !strings.Contains(st.texts()[0], "Last backup: 05 Dec 2026") {
 		t.Fatalf("dashboard backup = %q", st.texts()[0])
 	}
 }
@@ -610,5 +611,65 @@ func TestBotCallbackEditsMessage(t *testing.T) {
 	}
 	if len(st.sent) != 0 {
 		t.Fatalf("callback sent a new message instead of editing: %v", st.sent)
+	}
+}
+
+func TestUserExpiryAlertsOncePerStep(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	if _, err := conn.Exec(`UPDATE User SET telegram_chat_id=42, used=1073741824 WHERE uuid='u-aaa'`); err != nil {
+		t.Fatal(err)
+	}
+	steps := []int{7, 2, 1}
+	for _, days := range steps {
+		expiry := time.Now().UTC().AddDate(0, 0, days).Format("2006-01-02")
+		if _, err := conn.Exec(`UPDATE User SET expiry_date=? WHERE uuid='u-aaa'`, expiry); err != nil {
+			t.Fatal(err)
+		}
+		if got := checkUserExpiryAlerts(conn); got != 1 {
+			t.Fatalf("step %d sent=%d", days, got)
+		}
+		if got := checkUserExpiryAlerts(conn); got != 0 {
+			t.Fatalf("step %d duplicated", days)
+		}
+	}
+	if len(st.sent) != 3 {
+		t.Fatalf("sent=%d, want 3", len(st.sent))
+	}
+	for _, m := range st.sent {
+		if id, _ := m["chat_id"].(float64); int64(id) != 42 {
+			t.Fatalf("expiry alert sent to chat %v, want user 42", m["chat_id"])
+		}
+	}
+}
+
+func TestBotActivationShowsUsageAndDate(t *testing.T) {
+	activateAttempts.Delete(int64(42))
+	conn := newBotDB(t)
+	_, _ = conn.Exec(`UPDATE User SET used=5368709120, expiry_date='2030-01-01T00:00:00Z', activation_token_hash=?, activation_token_expires_at=? WHERE uuid='u-aaa'`,
+		"e0e77a507412b120f6ede61f62295b1a7b2ff19d3dcc8f7253e51663470c888e", float64(time.Now().UnixNano())/1e9+3600)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 42, "/start aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+	if len(st.sent) == 0 {
+		t.Fatal("no activation reply")
+	}
+	text := st.texts()[0]
+	if !strings.Contains(text, "5.0 GiB") || !strings.Contains(text, "01 Jan 2030") || strings.Contains(text, "T00:00") {
+		t.Fatalf("activation status = %q", text)
+	}
+}
+
+func TestAdminThresholdDoesNotSendExpiryAlerts(t *testing.T) {
+	conn := newBotDB(t)
+	expiry := time.Now().UTC().AddDate(0, 0, 2).Format("2006-01-02")
+	if _, err := conn.Exec(`UPDATE User SET expiry_date=? WHERE uuid='u-aaa'`, expiry); err != nil {
+		t.Fatal(err)
+	}
+	st := startStub(t, nil)
+	if got := checkThresholdAlerts(conn); got != 0 {
+		t.Fatalf("admin threshold sent %d expiry alerts", got)
+	}
+	if len(st.sent) != 0 {
+		t.Fatalf("admin received expiry threshold: %v", st.texts())
 	}
 }

@@ -93,7 +93,7 @@ func tgUserDetail(u *tgUser) string {
 	}
 	expiry := "—"
 	if u.Expiry.Valid && u.Expiry.String != "" {
-		expiry = u.Expiry.String
+		expiry = formatDate(u.Expiry.String)
 	}
 	total := "∞"
 	if u.Total.Valid && u.Total.Int64 > 0 {
@@ -136,7 +136,7 @@ func dashboardText(db *sql.DB) string {
 	_ = db.QueryRow(`SELECT backup_last_success_day FROM Setting LIMIT 1`).Scan(&lastBackup)
 	backup := "—"
 	if lastBackup.Valid && lastBackup.String != "" {
-		backup = lastBackup.String
+		backup = formatDate(lastBackup.String)
 	}
 	return fmt.Sprintf("📊 <b>Dashboard</b>\n\n👥 Users: %d (%d active, %d expired)\n📦 Traffic counted: %s\n🖥 Nodes: %d (%d enabled)\n💾 Last backup: %s",
 		users, active, expired, formatBytes(used), nodes, online, backup)
@@ -178,7 +178,7 @@ func cmdUsers(m *msgCtx) {
 		}
 		exp := "—"
 		if expiry.Valid && expiry.String != "" {
-			exp = expiry.String[:min(10, len(expiry.String))]
+			exp = formatDate(expiry.String)
 		}
 		quota := "∞"
 		if total.Valid && total.Int64 > 0 {
@@ -707,7 +707,7 @@ func tgInlineResults(db *sql.DB, botToken string, u *tgUser) []map[string]any {
 	}
 	expiry := ""
 	if u.Expiry.Valid && u.Expiry.String != "" {
-		expiry = " · expires " + u.Expiry.String
+		expiry = " · expires " + formatDate(u.Expiry.String)
 	}
 	detail := "👤 <b>" + tgEsc(name) + "</b>\n" + status + expiry
 	manageURL := tgManageDeepLink(botToken, u)
