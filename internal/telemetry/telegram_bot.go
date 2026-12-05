@@ -19,6 +19,7 @@ import (
 	"modernc.org/sqlite"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -347,6 +348,10 @@ func subURL(db *sql.DB, subToken string) string {
 		return ""
 	}
 	prefix = strings.TrimSpace(prefix)
+	if prefix == "" {
+		// Match the panel: PublicUrl is the external subscription origin.
+		prefix = strings.TrimSpace(os.Getenv("PublicUrl"))
+	}
 	if prefix == "" {
 		// No explicit prefix: use the configured subscription domain. A
 		// localhost fallback would hand every Telegram user a dead link.

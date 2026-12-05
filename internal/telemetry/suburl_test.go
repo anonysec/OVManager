@@ -58,3 +58,12 @@ func TestSubURLWithoutPrefixOrDomainIsEmpty(t *testing.T) {
 		t.Fatalf("subURL = %q, want empty (no usable host)", got)
 	}
 }
+
+func TestSubURLUsesPublicURLFromEnvironment(t *testing.T) {
+	t.Setenv("PublicUrl", "https://orbit.example.com:2053/")
+	got := subURL(subURLDB(t, "", ""), "abc")
+	want := "https://orbit.example.com:2053/sub/abc"
+	if got != want {
+		t.Fatalf("subURL = %q, want %q", got, want)
+	}
+}
