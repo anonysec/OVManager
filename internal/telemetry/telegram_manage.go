@@ -4,9 +4,6 @@
 package telemetry
 
 import (
-	"database/sql"
-	"encoding/json"
-	"fmt"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -15,10 +12,15 @@ import (
 	"time"
 
 	"github.com/anonysec/OVManager/internal/audit"
-	"github.com/anonysec/OVManager/internal/node"
 )
 
 var tgUndoWindow = 10 * time.Second
+
+var settingColumn = map[string]string{
+	"subpath": "subscription_path", "subprefix": "subscription_url_prefix",
+	"backup": "auto_backup_enabled", "backuptime": "auto_backup_time",
+	"telegrambackup": "telegram_backup_enabled",
+}
 
 type tgPendingDelete struct {
 	kind string
@@ -50,113 +52,6 @@ func tgQueueDelete(chatID int64, token, kind string, id int64, uuid, name string
 func tgCancelDelete(chatID int64) bool {
 	_, ok := tgPendingDeletes.LoadAndDelete(chatID)
 	return ok
-}
-
-func tgFindNode(db *sql.DB, q string) *node.Node {
-	q = strings.TrimSpace(q)
-	if q == "" {
-		return nil
-	}
-	if id, err := strconv.ParseInt(q, 10, 64); err == nil {
-		if n := node.GetNodeByID(db, id); n != nil {
-			return n
-		}
-	}
-	var id int64
-	if db.QueryRow(`SELECT id FROM Node WHERE name = ?`, q).Scan(&id) == nil {
-		return node.GetNodeByID(db, id)
-	}
-	return nil
-}
-
-func tgStrPtr(s string) *string { return &s }
-
-func cmdNodeEdit(m *msgCtx) {
-	fields := strings.Fields(m.arg)
-	if len(fields) < 2 {
-		tgSendKB(m.token, m.chatID, "🖥 <b>Edit node</b>\n\nUsage: <code>/nodeedit &lt;name|id&gt; name=... address=... port=... protocol=... ovpn_port=... tunnel=... status=on|off key=...</code>", ownerMenuKB())
-		return
-	}
-	n := tgFindNode(m.db, fields[0])
-	if n == nil {
-		tgSendKB(m.token, m.chatID, "⚠️ Node not found.", ownerMenuKB())
-		return
-	}
-	req := node.NodeCreate{
-		Name: n.Name, Address: n.Address, Port: n.Port, OVPNPort: n.OVPNPort,
-		Protocol: n.Protocol, TunnelAddress: tgStrPtr(n.TunnelAddress),
-		Status:   func() *bool { b := n.Status; return &b }(),
-		Settings: json.RawMessage(n.Settings),
-	}
-	if n.CountryCode.Valid {
-		req.CountryCode = tgStrPtr(n.CountryCode.String)
-	}
-	for _, raw := range fields[1:] {
-		k, v, ok := strings.Cut(raw, "=")
-		if !ok {
-			tgSendKB(m.token, m.chatID, "⚠️ Each change must be key=value.", ownerMenuKB())
-			return
-		}
-		switch k {
-		case "name":
-			req.Name = v
-		case "address":
-			req.Address = v
-		case "port":
-			if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 65535 {
-				req.Port = n
-			} else {
-				tgSendKB(m.token, m.chatID, "⚠️ Invalid port.", ownerMenuKB())
-				return
-			}
-		case "ovpn_port":
-			if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 65535 {
-				req.OVPNPort = n
-			} else {
-				tgSendKB(m.token, m.chatID, "⚠️ Invalid OpenVPN port.", ownerMenuKB())
-				return
-			}
-		case "protocol":
-			if v != "udp" && v != "tcp" && v != "both" {
-				tgSendKB(m.token, m.chatID, "⚠️ Protocol must be udp, tcp, or both.", ownerMenuKB())
-				return
-			}
-			req.Protocol = v
-		case "tunnel":
-			req.TunnelAddress = tgStrPtr(v)
-		case "status":
-			b := v == "on" || v == "true" || v == "1"
-			req.Status = &b
-		case "key":
-			req.Key = tgStrPtr(v)
-		default:
-			tgSendKB(m.token, m.chatID, "⚠️ Unknown field: "+tgEsc(k), ownerMenuKB())
-			return
-		}
-	}
-	ok, msg := node.UpdateNodeHandler(n.ID, req, m.db)
-	if !ok {
-		tgSendKB(m.token, m.chatID, "❌ "+tgEsc(msg), tgNodeKeyboard(n))
-		return
-	}
-	tgSendKB(m.token, m.chatID, "✅ "+tgEsc(msg), tgNodeKeyboard(n))
-}
-
-func cmdNodeDelete(m *msgCtx) {
-	n := tgFindNode(m.db, m.arg)
-	if n == nil {
-		tgSendKB(m.token, m.chatID, "⚠️ Usage: <code>/nodedel &lt;name|id&gt;</code>", ownerMenuKB())
-		return
-	}
-	tgSendKB(m.token, m.chatID, "🗑 Delete node <b>"+tgEsc(n.Name)+"</b>? Its users and configs are removed. Undo is available for 10 seconds.", map[string]any{"inline_keyboard": [][]map[string]any{
-		{{"text": "Delete node", "callback_data": "node:delok:" + strconv.FormatInt(n.ID, 10)}, {"text": "Cancel", "callback_data": "n:show:" + strconv.FormatInt(n.ID, 10)}},
-	}})
-}
-
-var settingColumn = map[string]string{
-	"subpath": "subscription_path", "subprefix": "subscription_url_prefix",
-	"backup": "auto_backup_enabled", "backuptime": "auto_backup_time",
-	"telegrambackup": "telegram_backup_enabled",
 }
 
 func cmdSet(m *msgCtx) {
@@ -244,49 +139,6 @@ func cmdAudit(m *msgCtx) {
 	tgSendKB(m.token, m.chatID, "📜 <b>Recent audit</b>\n\n"+strings.Join(lines, "\n"), ownerMenuKB())
 }
 
-func cmdLogs(m *msgCtx) {
-	fields := strings.Fields(m.arg)
-	n := tgFindNode(m.db, fields[0])
-	if n == nil {
-		var id int64
-		if m.db.QueryRow(`SELECT id FROM Node ORDER BY id LIMIT 1`).Scan(&id) == nil {
-			n = node.GetNodeByID(m.db, id)
-		}
-	}
-	if n == nil {
-		tgSendKB(m.token, m.chatID, "ℹ️ No nodes configured.", ownerMenuKB())
-		return
-	}
-	level := "INFO"
-	if len(fields) > 1 {
-		level = strings.ToUpper(fields[1])
-	}
-	c := node.NodeClient(n, node.PanelIDFor(m.db))
-	if c == nil {
-		tgSendKB(m.token, m.chatID, "❌ Node client unavailable.", tgNodeKeyboard(n))
-		return
-	}
-	logs, err := c.GetLogs(level, 30)
-	if err != nil || logs == nil {
-		tgSendKB(m.token, m.chatID, "❌ Could not fetch node logs.", tgNodeKeyboard(n))
-		return
-	}
-	var lines []string
-	for i := len(logs.Records) - 1; i >= 0 && len(lines) < 20; i-- {
-		r := logs.Records[i]
-		lines = append(lines, "• "+tgEsc(r.Time)+" <b>"+tgEsc(r.Level)+"</b> "+tgEsc(r.Message))
-	}
-	if len(lines) == 0 {
-		tgSendKB(m.token, m.chatID, "ℹ️ Node returned no log records.", tgNodeKeyboard(n))
-		return
-	}
-	text := "📜 <b>Logs: " + tgEsc(n.Name) + "</b>\n\n" + strings.Join(lines, "\n")
-	if len(text) > 3800 {
-		text = text[:3800] + "…"
-	}
-	tgSendKB(m.token, m.chatID, text, tgNodeKeyboard(n))
-}
-
 func cmdBackups(m *msgCtx) {
 	if TgAdminListBackups == nil {
 		tgSendKB(m.token, m.chatID, "❌ Backup listing is unavailable.", ownerMenuKB())
@@ -309,48 +161,4 @@ func cmdBackups(m *msgCtx) {
 		lines = append(lines, "• "+tgEsc(b.Name)+" · "+formatBytes(b.Size))
 	}
 	tgSendKB(m.token, m.chatID, "💾 <b>Backups</b> (restore in the web panel)\n\n"+strings.Join(lines, "\n"), ownerMenuKB())
-}
-
-func tgManageNodeCallback(db *sql.DB, token string, chatID int64, callbackID, data string) bool {
-	switch {
-	case strings.HasPrefix(data, "node:del:"):
-		id, err := strconv.ParseInt(strings.TrimPrefix(data, "node:del:"), 10, 64)
-		if err != nil {
-			return true
-		}
-		n := node.GetNodeByID(db, id)
-		if n == nil {
-			tgSendKB(token, chatID, "⚠️ Node not found.", ownerMenuKB())
-			return true
-		}
-		tgSendKB(token, chatID, "🗑 Delete <b>"+tgEsc(n.Name)+"</b>? Its users and configs are removed. Undo is available for 10 seconds.", map[string]any{"inline_keyboard": [][]map[string]any{
-			{{"text": "Delete node", "callback_data": "node:delok:" + strconv.FormatInt(id, 10)}, {"text": "Cancel", "callback_data": "n:show:" + strconv.FormatInt(id, 10)}},
-		}})
-		return true
-	case strings.HasPrefix(data, "node:delok:"):
-		id, err := strconv.ParseInt(strings.TrimPrefix(data, "node:delok:"), 10, 64)
-		if err != nil {
-			return true
-		}
-		n := node.GetNodeByID(db, id)
-		if n == nil {
-			tgSendKB(token, chatID, "⚠️ Node not found.", ownerMenuKB())
-			return true
-		}
-		tgQueueDelete(chatID, token, "node", id, "", n.Name, func() error {
-			if !node.DeleteNodeHandler(id, db) {
-				return fmt.Errorf("node delete failed")
-			}
-			audit.Record(db, "telegram-bot", "Node.Delete", "warning", "Node deleted via Telegram.", map[string]any{"target": n.Name})
-			return nil
-		})
-		tgSendKB(token, chatID, "🗑 Delete queued for <b>"+tgEsc(n.Name)+"</b>. Undo within 10 seconds.", map[string]any{"inline_keyboard": [][]map[string]any{{{"text": "Undo", "callback_data": "node:undel:" + strconv.FormatInt(id, 10)}}}})
-		return true
-	case strings.HasPrefix(data, "node:undel:"):
-		if tgCancelDelete(chatID) {
-			tgSendKB(token, chatID, "↩️ Node delete cancelled.", ownerMenuKB())
-		}
-		return true
-	}
-	return false
 }

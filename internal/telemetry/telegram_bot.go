@@ -60,19 +60,11 @@ func NotifyBotSettingsChanged() {
 var telegramBotOnce sync.Once
 
 type tgUpdate struct {
-	UpdateID           int                   `json:"update_id"`
-	Message            *tgMessage            `json:"message"`
-	EditedMessage      *tgMessage            `json:"edited_message"`
-	CallbackQuery      *tgCallbackQuery      `json:"callback_query"`
-	InlineQuery        *tgInlineQuery        `json:"inline_query"`
-	ChosenInlineResult *tgChosenInlineResult `json:"chosen_inline_result"`
-}
-
-type tgChosenInlineResult struct {
-	ResultID string `json:"result_id"`
-	From     *struct {
-		ID int64 `json:"id"`
-	} `json:"from"`
+	UpdateID      int              `json:"update_id"`
+	Message       *tgMessage       `json:"message"`
+	EditedMessage *tgMessage       `json:"edited_message"`
+	CallbackQuery *tgCallbackQuery `json:"callback_query"`
+	InlineQuery   *tgInlineQuery   `json:"inline_query"`
 }
 
 type tgInlineQuery struct {
@@ -443,15 +435,24 @@ var ownerCommands = map[string]tgCommand{
 	"/set":      cmdSet,
 	"/top":      cmdTop,
 	"/audit":    cmdAudit,
-	"/logs":     cmdLogs,
-	"/nodeedit": cmdNodeEdit,
-	"/nodedel":  cmdNodeDelete,
-	"/admins":   cmdAdmins,
 	"/extend":   cmdExtend,
 }
 
 func cmdStart(m *msgCtx) {
 	db, token, chatID := m.db, m.token, m.chatID
+	if strings.HasPrefix(m.arg, "manage_") {
+		if !tgIsAdmin(db, chatID) {
+			tgSendKB(token, chatID, "⛔ Admin only.", retryKB())
+			return
+		}
+		u, err := tgFindUser(db, strings.TrimPrefix(m.arg, "manage_"))
+		if err != nil {
+			tgSendKB(token, chatID, "⚠️ User not found.", ownerMenuKB())
+			return
+		}
+		tgSendKB(token, chatID, "🛠 <b>Manage "+tgEsc(u.Name)+"</b>\n\n"+tgUserDetail(u), tgUserKeyboard(u))
+		return
+	}
 	if m.arg != "" {
 		now := time.Now()
 		cutoff := now.Add(-10 * time.Minute)
@@ -982,8 +983,6 @@ func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64)
 	for _, up := range out.Result {
 		if up.InlineQuery != nil {
 			TgHandleInlineQuery(db, token, ownerID, up.InlineQuery)
-		} else if up.ChosenInlineResult != nil {
-			TgHandleChosenInlineResult(db, token, ownerID, up.ChosenInlineResult)
 		} else if up.CallbackQuery != nil {
 			var chatID int64
 			if up.CallbackQuery.Message != nil && up.CallbackQuery.Message.Chat != nil {

@@ -382,8 +382,7 @@ func tgNodeDetail(n *node.Node) string {
 
 func tgNodeKeyboard(n *node.Node) any {
 	return map[string]any{"inline_keyboard": [][]map[string]any{
-		{{"text": "♻️ Restart VPN", "callback_data": "n:restart:" + strconv.FormatInt(n.ID, 10)}, {"text": "🔐 Renew cert", "callback_data": "n:renew:" + strconv.FormatInt(n.ID, 10)}},
-		{{"text": "⬆️ Update node", "callback_data": "n:update:" + strconv.FormatInt(n.ID, 10)}, {"text": "⬅️ Nodes", "callback_data": "nodes"}},
+		{{"text": "⬅️ Nodes", "callback_data": "nodes"}},
 	}}
 }
 
@@ -473,30 +472,10 @@ func tgKickUser(db *sql.DB, u *tgUser) (int, []string) {
 	return killed, failed
 }
 
-func tgNodeAction(db *sql.DB, id int64, action string) error {
-	n := node.GetNodeByID(db, id)
-	if n == nil {
-		return fmt.Errorf("node not found")
-	}
-	c := node.NodeClient(n, node.PanelIDFor(db))
-	if c == nil {
-		return fmt.Errorf("node client unavailable")
-	}
-	switch action {
-	case "restart":
-		return c.RestartVPN()
-	case "renew":
-		return c.RenewServerCert()
-	case "update":
-		return c.TriggerUpdate()
-	}
-	return fmt.Errorf("unknown action")
-}
-
 func cmdHelp(m *msgCtx) {
 	db, token, chatID, ownerID := m.db, m.token, m.chatID, m.ownerID
 	if chatID == ownerID {
-		tgSendKB(token, chatID, "ℹ️ <b>Owner commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt; [days]\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node &lt;name|id&gt;\n💾 /backup, /backups\n⚙️ /settings, /set\n📈 /top\n📜 /audit, /logs\n🖥 /nodeedit, /nodedel\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user or node for inline buttons.", ownerMenuKB())
+		tgSendKB(token, chatID, "ℹ️ <b>Owner commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt; [days]\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node — read-only status\n💾 /backup, /backups (restore in panel)\n⚙️ /settings, /set\n📈 /top\n📜 /audit\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user for management buttons.", ownerMenuKB())
 		return
 	}
 	if u, err := userByChat(db, chatID); err == nil && u != nil {
@@ -512,7 +491,7 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 	isOwner := tgIsAdmin(db, fromID) || (fromID == 0 && tgIsAdmin(db, chatID))
 	// Admin-only namespaces. A non-owner gets no mutation path.
 	isAdmin := strings.HasPrefix(data, "u:") || strings.HasPrefix(data, "n:") || strings.HasPrefix(data, "users:") ||
-		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp" || data == "settings" || data == "top" || data == "backups" || data == "audit" || strings.HasPrefix(data, "node:")
+		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp" || data == "settings" || data == "top" || data == "backups" || data == "audit"
 	if isAdmin && !isOwner {
 		tgAnswerCallback(token, callbackID, "Owner only")
 		return true
@@ -521,11 +500,6 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 		tgAnswerCallback(token, callbackID, "")
 		if fromID != 0 && chatID != fromID {
 			chatID = fromID
-		}
-	}
-	if strings.HasPrefix(data, "node:") {
-		if tgManageNodeCallback(db, token, chatID, callbackID, data) {
-			return true
 		}
 	}
 	m := &msgCtx{db: db, token: token, ownerID: ownerID, chatID: chatID}
@@ -629,7 +603,6 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 		if len(parts) < 3 {
 			return true
 		}
-		action := parts[1]
 		id, err := strconv.ParseInt(parts[2], 10, 64)
 		if err != nil {
 			return true
@@ -639,30 +612,7 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 			tgSendKB(token, chatID, "⚠️ Node not found.", ownerMenuKB())
 			return true
 		}
-		switch action {
-		case "restart", "renew", "update":
-			labels := map[string]string{"restart": "restart VPN", "renew": "renew the certificate", "update": "update the node"}
-			tgSendKB(token, chatID, "⚠️ Confirm: "+labels[action]+" on <b>"+tgEsc(n.Name)+"</b>?", map[string]any{"inline_keyboard": [][]map[string]any{
-				{{"text": "Confirm", "callback_data": "n:" + action + "ok:" + parts[2]}, {"text": "Cancel", "callback_data": "n:show:" + parts[2]}},
-			}})
-		case "show":
-			tgSendKB(token, chatID, tgNodeDetail(n), tgNodeKeyboard(n))
-		case "logs":
-			m.arg = n.Name
-			cmdLogs(m)
-		default:
-			if strings.HasSuffix(action, "ok") {
-				real := strings.TrimSuffix(action, "ok")
-				if err := tgNodeAction(db, id, real); err != nil {
-					tgSendKB(token, chatID, "❌ "+real+" failed: "+tgEsc(err.Error()), tgNodeKeyboard(n))
-				} else {
-					audit.Record(db, "telegram-bot", "Node."+map[string]string{"restart": "Restart", "renew": "Renew", "update": "Update"}[real], "info", "Node action via Telegram.", map[string]any{"target": n.Name})
-					tgSendKB(token, chatID, "✅ "+real+" sent to <b>"+tgEsc(n.Name)+"</b>.", tgNodeKeyboard(n))
-				}
-			} else {
-				tgSendKB(token, chatID, tgNodeDetail(n), tgNodeKeyboard(n))
-			}
-		}
+		tgSendKB(token, chatID, tgNodeDetail(n), tgNodeKeyboard(n))
 	default:
 		return false
 	}
@@ -732,6 +682,14 @@ func TgHandleInlineQuery(db *sql.DB, token string, ownerID int64, q *tgInlineQue
 	tgPost(token, "answerInlineQuery", map[string]any{"inline_query_id": q.ID, "cache_time": 0, "results": results})
 }
 
+func tgManageDeepLink(botToken string, u *tgUser) string {
+	username := tgBotUsername(botToken)
+	if username == "" {
+		return ""
+	}
+	return "https://t.me/" + username + "?start=manage_" + u.UUID
+}
+
 // tgInlineResults are the safe things an admin can post in any chat. The
 // result ids carry the user internally; the visible text never exposes UUIDs
 // or admin-only actions.
@@ -749,8 +707,13 @@ func tgInlineResults(db *sql.DB, botToken string, u *tgUser) []map[string]any {
 		expiry = " · expires " + u.Expiry.String
 	}
 	detail := "👤 <b>" + tgEsc(name) + "</b>\n" + status + expiry
+	manageURL := tgManageDeepLink(botToken, u)
+	manageRow := []map[string]any{}
+	if manageURL != "" {
+		manageRow = append(manageRow, map[string]any{"text": "Manage in bot", "url": manageURL})
+	}
 	var out []map[string]any
-	out = append(out, map[string]any{
+	detailResult := map[string]any{
 		"type":        "article",
 		"id":          u.UUID + ":detail",
 		"title":       "User detail — " + name,
@@ -759,7 +722,11 @@ func tgInlineResults(db *sql.DB, botToken string, u *tgUser) []map[string]any {
 			"message_text": detail,
 			"parse_mode":   "HTML",
 		},
-	})
+	}
+	if manageURL != "" {
+		detailResult["reply_markup"] = map[string]any{"inline_keyboard": [][]map[string]any{manageRow}}
+	}
+	out = append(out, detailResult)
 	if link := subURL(db, u.SubToken); link != "" {
 		out = append(out, map[string]any{
 			"type":        "article",
@@ -770,7 +737,7 @@ func tgInlineResults(db *sql.DB, botToken string, u *tgUser) []map[string]any {
 				"message_text": "📥 <b>OpenVPN config for " + tgEsc(name) + "</b>\n\n" + tgEsc(link),
 				"parse_mode":   "HTML",
 			},
-			"reply_markup": map[string]any{"inline_keyboard": [][]map[string]any{{{"text": "Open download page", "url": link}}}},
+			"reply_markup": inlineRows([][]map[string]any{append([]map[string]any{{"text": "Open download page", "url": link}}, manageRow...)}),
 		})
 	}
 	if link := tgInlineActivationLink(db, botToken, u); link != "" {
@@ -783,28 +750,20 @@ func tgInlineResults(db *sql.DB, botToken string, u *tgUser) []map[string]any {
 				"message_text": "🔑 <b>Activation for " + tgEsc(name) + "</b>\n\n" + tgEsc(link),
 				"parse_mode":   "HTML",
 			},
-			"reply_markup": map[string]any{"inline_keyboard": [][]map[string]any{{{"text": "Open bot", "url": link}}}},
+			"reply_markup": inlineRows([][]map[string]any{append([]map[string]any{{"text": "Open bot", "url": link}}, manageRow...)}),
 		})
 	}
 	return out
 }
 
-// TgHandleChosenInlineResult turns an admin's inline selection into a normal
-// management card in that admin's private bot chat. The shared inline message
-// itself stays customer-safe.
-func TgHandleChosenInlineResult(db *sql.DB, token string, ownerID int64, c *tgChosenInlineResult) {
-	if c == nil || c.From == nil || !tgIsAdmin(db, c.From.ID) {
-		return
+func inlineRows(rows [][]map[string]any) map[string]any {
+	out := make([][]map[string]any, 0, len(rows))
+	for _, row := range rows {
+		if len(row) > 0 {
+			out = append(out, row)
+		}
 	}
-	uuid, _, ok := strings.Cut(c.ResultID, ":")
-	if !ok || uuid == "" {
-		return
-	}
-	u, err := tgFindUser(db, uuid)
-	if err != nil {
-		return
-	}
-	tgSendKB(token, c.From.ID, "🛠 <b>Manage "+tgEsc(u.Name)+"</b>\n\n"+tgUserDetail(u), tgUserKeyboard(u))
+	return map[string]any{"inline_keyboard": out}
 }
 
 func cmdSettings(m *msgCtx) {
@@ -877,32 +836,4 @@ func tgIsAdmin(db *sql.DB, id int64) bool {
 		return false
 	}
 	return tgAdminIDs(db)[id]
-}
-
-func cmdAdmins(m *msgCtx) {
-	if !tgIsAdmin(m.db, m.chatID) {
-		return
-	}
-	var owner sql.NullInt64
-	_ = m.db.QueryRow(`SELECT owner_telegram_id FROM Setting LIMIT 1`).Scan(&owner)
-	var lines []string
-	if owner.Valid {
-		lines = append(lines, "• <code>"+strconv.FormatInt(owner.Int64, 10)+"</code> — owner")
-	}
-	rows, err := m.db.Query(`SELECT chat_id, label FROM TelegramAdmin ORDER BY added_at`)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var id int64
-			var label string
-			if rows.Scan(&id, &label) == nil {
-				lines = append(lines, "• <code>"+strconv.FormatInt(id, 10)+"</code> — "+tgEsc(label))
-			}
-		}
-	}
-	if len(lines) == 0 {
-		tgSendKB(m.token, m.chatID, "ℹ️ No admins configured.", ownerMenuKB())
-		return
-	}
-	tgSendKB(m.token, m.chatID, "👑 <b>Telegram admins</b>\n\n"+strings.Join(lines, "\n"), ownerMenuKB())
 }

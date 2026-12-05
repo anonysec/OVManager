@@ -402,24 +402,14 @@ func TestBotInlineUserSearch(t *testing.T) {
 		if strings.Contains(fmt.Sprint(m["reply_markup"]), "callback_data") {
 			t.Fatalf("inline result exposes admin callback: %v", m["reply_markup"])
 		}
+		if title, _ := m["title"].(string); title != "Activation link — alice" && !strings.Contains(fmt.Sprint(m["reply_markup"]), "start=manage_") {
+			t.Fatalf("missing manage deep link for %q", title)
+		}
 	}
 	for _, want := range []string{"User detail — alice", "OVPN config — alice", "Activation link — alice"} {
 		if !seen[want] {
 			t.Fatalf("missing %q in %v", want, seen)
 		}
-	}
-	// Selecting an admin result produces a private management card.
-	st.sent = nil
-	chosen := &tgChosenInlineResult{ResultID: "u-aaa:config"}
-	chosen.From = &struct {
-		ID int64 `json:"id"`
-	}{ID: 999}
-	TgHandleChosenInlineResult(conn, "tok", 999, chosen)
-	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Manage alice") || !strings.Contains(st.texts()[0], "u-aaa") {
-		t.Fatalf("management card = %v", st.sent)
-	}
-	if got, _ := st.sent[0]["chat_id"].(float64); int64(got) != 999 {
-		t.Fatalf("management chat = %v, want 999", st.sent[0]["chat_id"])
 	}
 	// A linked user gets their own safe subscription result.
 	st.inline = nil
@@ -518,50 +508,6 @@ func TestBotBackupList(t *testing.T) {
 	}
 }
 
-func TestBotNodeDeleteUndo(t *testing.T) {
-	conn := newBotDB(t)
-	if _, err := conn.Exec(`INSERT INTO Node (id,name,address,status) VALUES (1,'node1','203.0.113.5',1)`); err != nil {
-		t.Fatal(err)
-	}
-	st := startStub(t, nil)
-	old := tgUndoWindow
-	tgUndoWindow = time.Hour
-	t.Cleanup(func() { tgUndoWindow = old; tgCancelDelete(999) })
-	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "node:delok:1", "d1")
-	var n int
-	_ = conn.QueryRow(`SELECT COUNT(*) FROM Node WHERE id=1`).Scan(&n)
-	if n != 1 {
-		t.Fatalf("node deleted before undo")
-	}
-	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "node:undel:1", "d2")
-	if !strings.Contains(st.texts()[len(st.texts())-1], "cancelled") {
-		t.Fatalf("undo = %q", st.texts()[len(st.texts())-1])
-	}
-}
-
-func TestBotNodeDeleteRunsAfterUndoWindow(t *testing.T) {
-	conn := newBotDB(t)
-	if _, err := conn.Exec(`INSERT INTO Node (id,name,address,status) VALUES (1,'node1','203.0.113.5',1)`); err != nil {
-		t.Fatal(err)
-	}
-	st := startStub(t, nil)
-	old := tgUndoWindow
-	tgUndoWindow = 20 * time.Millisecond
-	t.Cleanup(func() { tgUndoWindow = old; tgCancelDelete(999) })
-	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "node:delok:1", "d1")
-	var n int
-	for i := 0; i < 50; i++ {
-		_ = conn.QueryRow(`SELECT COUNT(*) FROM Node WHERE id=1`).Scan(&n)
-		if n == 0 {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if n != 0 {
-		t.Fatalf("node still present after undo window; sent=%v", st.texts())
-	}
-}
-
 func TestBotInlineActionFromOtherChatAuthorizedByUser(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
@@ -612,5 +558,19 @@ func TestBotMultipleAdmins(t *testing.T) {
 	_ = conn.QueryRow(`SELECT is_active FROM User WHERE uuid='u-aaa'`).Scan(&active)
 	if active != 1 {
 		t.Fatalf("non-admin mutated, active=%d", active)
+	}
+}
+
+func TestBotManageDeepLink(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/start manage_u-aaa")
+	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Manage alice") {
+		t.Fatalf("manage deep link = %v", st.texts())
+	}
+	st.sent = nil
+	TgHandleText(conn, "tok", 999, 42, "/start manage_u-aaa")
+	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Admin only") {
+		t.Fatalf("non-admin manage = %v", st.texts())
 	}
 }
