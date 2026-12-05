@@ -44,6 +44,7 @@ CREATE TABLE TelegramAdmin (chat_id INTEGER PRIMARY KEY, label VARCHAR DEFAULT '
 type stubTelegram struct {
 	srv       *httptest.Server
 	sent      []map[string]any
+	edited    []map[string]any
 	inline    []map[string]any
 	callbacks []map[string]any
 	updates   []tgUpdate
@@ -75,6 +76,12 @@ func startStub(t *testing.T, updates []tgUpdate) *stubTelegram {
 		}
 		if strings.HasSuffix(r.URL.Path, "/answerCallbackQuery") {
 			st.callbacks = append(st.callbacks, body)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"ok":true}`))
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/editMessageText") {
+			st.edited = append(st.edited, body)
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"ok":true}`))
 			return
@@ -572,5 +579,36 @@ func TestBotManageDeepLink(t *testing.T) {
 	TgHandleText(conn, "tok", 999, 42, "/start manage_u-aaa")
 	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Admin only") {
 		t.Fatalf("non-admin manage = %v", st.texts())
+	}
+}
+
+func TestBotAdminStartIsDashboardAndMenuHasNoDashSettings(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/start")
+	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Dashboard") || !strings.Contains(st.texts()[0], "Settings") {
+		t.Fatalf("start = %v", st.texts())
+	}
+	if strings.Contains(st.texts()[0], "/users") {
+		t.Fatalf("start lists commands: %q", st.texts()[0])
+	}
+	markup := fmt.Sprint(st.sent[0]["reply_markup"])
+	if strings.Contains(markup, "callback_data:dash") || strings.Contains(markup, "callback_data:settings") {
+		t.Fatalf("dashboard/settings buttons still present: %s", markup)
+	}
+}
+
+func TestBotCallbackEditsMessage(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "users:0", "edit-1", 555)
+	if len(st.edited) == 0 {
+		t.Fatalf("no edit call; sent=%v", st.sent)
+	}
+	if got, _ := st.edited[0]["message_id"].(float64); int(got) != 555 {
+		t.Fatalf("edited message_id = %v", st.edited[0]["message_id"])
+	}
+	if len(st.sent) != 0 {
+		t.Fatalf("callback sent a new message instead of editing: %v", st.sent)
 	}
 }

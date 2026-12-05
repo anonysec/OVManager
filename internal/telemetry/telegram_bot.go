@@ -90,7 +90,8 @@ type tgCallbackQuery struct {
 		ID int64 `json:"id"`
 	} `json:"from"`
 	Message *struct {
-		Chat *struct {
+		MessageID int `json:"message_id"`
+		Chat      *struct {
 			ID int64 `json:"id"`
 		} `json:"chat"`
 	} `json:"message"`
@@ -202,6 +203,16 @@ func tgSendKB(token string, chatID int64, text string, markup any) bool {
 	return tgPost(token, "sendMessage", payload)
 }
 
+// tgEditKB edits one bot message in place. Callers fall back to a new message
+// when Telegram refuses the edit (old/inline/inaccessible message).
+func tgEditKB(token string, chatID int64, messageID int, text string, markup any) bool {
+	payload := map[string]any{"chat_id": chatID, "message_id": messageID, "text": text, "parse_mode": "HTML"}
+	if markup != nil {
+		payload["reply_markup"] = markup
+	}
+	return tgPost(token, "editMessageText", payload)
+}
+
 // userMenuKB returns the main user keyboard.
 func userMenuKB() any {
 	return map[string]any{"inline_keyboard": [][]map[string]any{
@@ -214,11 +225,10 @@ func userMenuKB() any {
 // ownerMenuKB returns the owner keyboard.
 func ownerMenuKB() any {
 	return map[string]any{"inline_keyboard": [][]map[string]any{
-		{{"text": "📊 Dashboard", "callback_data": "dash"}, {"text": "📋 Users", "callback_data": "users:0"}},
-		{{"text": "🖥 Nodes", "callback_data": "nodes"}, {"text": "💾 Backup", "callback_data": "backup"}},
-		{{"text": "➕ New user", "callback_data": "newhelp"}, {"text": "⚙️ Settings", "callback_data": "settings"}},
-		{{"text": "💾 Backups", "callback_data": "backups"}, {"text": "📜 Audit", "callback_data": "audit"}},
-		{{"text": "📈 Top traffic", "callback_data": "top"}, {"text": "ℹ️ Help", "callback_data": "help"}},
+		{{"text": "📋 Users", "callback_data": "users:0"}, {"text": "🖥 Nodes", "callback_data": "nodes"}},
+		{{"text": "➕ New user", "callback_data": "newhelp"}, {"text": "💾 Backups", "callback_data": "backups"}},
+		{{"text": "📜 Audit", "callback_data": "audit"}, {"text": "📈 Top traffic", "callback_data": "top"}},
+		{{"text": "ℹ️ Help", "callback_data": "help"}},
 	}}
 }
 
@@ -402,12 +412,24 @@ func TgHandleText(db *sql.DB, token string, ownerID int64, chatID int64, text st
 }
 
 type msgCtx struct {
-	db       *sql.DB
-	token    string
-	ownerID  int64
-	chatID   int64
-	arg      string
-	chatType string
+	db        *sql.DB
+	token     string
+	ownerID   int64
+	chatID    int64
+	arg       string
+	chatType  string
+	messageID int
+}
+
+// reply edits the message that carried a button, or sends a fresh one when
+// there is no editable message (commands and deep links).
+func (m *msgCtx) reply(text string, markup any) bool {
+	if m.messageID != 0 {
+		if tgEditKB(m.token, m.chatID, m.messageID, text, markup) {
+			return true
+		}
+	}
+	return tgSendKB(m.token, m.chatID, text, markup)
 }
 
 type tgCommand func(m *msgCtx)
@@ -442,15 +464,15 @@ func cmdStart(m *msgCtx) {
 	db, token, chatID := m.db, m.token, m.chatID
 	if strings.HasPrefix(m.arg, "manage_") {
 		if !tgIsAdmin(db, chatID) {
-			tgSendKB(token, chatID, "⛔ Admin only.", retryKB())
+			m.reply("⛔ Admin only.", retryKB())
 			return
 		}
 		u, err := tgFindUser(db, strings.TrimPrefix(m.arg, "manage_"))
 		if err != nil {
-			tgSendKB(token, chatID, "⚠️ User not found.", ownerMenuKB())
+			m.reply("⚠️ User not found.", ownerMenuKB())
 			return
 		}
-		tgSendKB(token, chatID, "🛠 <b>Manage "+tgEsc(u.Name)+"</b>\n\n"+tgUserDetail(u), tgUserKeyboard(u))
+		m.reply("🛠 <b>Manage "+tgEsc(u.Name)+"</b>\n\n"+tgUserDetail(u), tgUserKeyboard(u))
 		return
 	}
 	if m.arg != "" {
@@ -490,24 +512,24 @@ func cmdStart(m *msgCtx) {
 		if err != nil {
 			switch err {
 			case ErrActivationInvalid:
-				tgSendKB(token, chatID, "⚠️ That link is invalid or has already been used.\n\nAsk your operator for a fresh activation link.", retryKB())
+				m.reply("⚠️ That link is invalid or has already been used.\n\nAsk your operator for a fresh activation link.", retryKB())
 			case ErrActivationInactive:
-				tgSendKB(token, chatID, "⚠️ Your account is inactive — contact your operator.", retryKB())
+				m.reply("⚠️ Your account is inactive — contact your operator.", retryKB())
 			case ErrActivationConflict:
-				tgSendKB(token, chatID, "⚠️ This link was already used.\n\nAsk your operator for a fresh activation link.", retryKB())
+				m.reply("⚠️ This link was already used.\n\nAsk your operator for a fresh activation link.", retryKB())
 			default:
-				tgSendKB(token, chatID, "❌ Binding failed — try again, or open the panel.", retryKB())
+				m.reply("❌ Binding failed — try again, or open the panel.", retryKB())
 			}
 			return
 		}
 		if res.PriorChat != 0 && res.PriorChat != chatID {
 			tgSend(token, res.PriorChat, "ℹ️ Your account was re-linked to a new Telegram chat.\nIf this was not you, contact the panel owner.")
 		}
-		tgSendKB(token, chatID, "✅ <b>Linked!</b> "+res.StatusText+"\n\nTap below or send /ovpn to download your config.", userMenuKB())
+		m.reply("✅ <b>Linked!</b> "+res.StatusText+"\n\nTap below or send /ovpn to download your config.", userMenuKB())
 		return
 	}
 	if tgIsAdmin(db, chatID) {
-		tgSendKB(token, chatID, "👋 <b>Welcome, owner!</b>\n\nFull management access.\n\n📊 /dashboard\n📋 /users\n🖥 /nodes\n💾 /backup\n\nTap below or send /help.", ownerMenuKB())
+		m.reply(dashboardText(db)+"\n\n"+settingsText(db), ownerMenuKB())
 		return
 	}
 	if u, err := userByChat(db, chatID); err == nil {
@@ -516,35 +538,35 @@ func cmdStart(m *msgCtx) {
 		if link != "" {
 			msg += "\n\n🔗 Subscription:\n<code>" + link + "</code>"
 		}
-		tgSendKB(token, chatID, msg, userMenuKB())
+		m.reply(msg, userMenuKB())
 		return
 	}
-	tgSendKB(token, chatID, "👋 <b>Welcome!</b>\n\nSend <code>/start &lt;token&gt;</code> with your activation link from your operator.", retryKB())
+	m.reply("👋 <b>Welcome!</b>\n\nSend <code>/start &lt;token&gt;</code> with your activation link from your operator.", retryKB())
 }
 
 func cmdMe(m *msgCtx) {
-	db, token, chatID := m.db, m.token, m.chatID
+	db, chatID := m.db, m.chatID
 	if u, err := userByChat(db, chatID); err == nil && u != nil {
 		msg := "📊 <b>" + html.EscapeString(u.Name) + "</b>\n\n" + statusText(u)
 		if link := subURL(db, u.SubToken); link != "" {
 			msg += "\n\n🔗 <code>" + link + "</code>"
 		}
-		tgSendKB(token, chatID, msg, userMenuKB())
+		m.reply(msg, userMenuKB())
 	} else {
-		tgSendKB(token, chatID, "⚠️ Not linked yet.\n\nAsk your operator for an activation link.", retryKB())
+		m.reply("⚠️ Not linked yet.\n\nAsk your operator for an activation link.", retryKB())
 	}
 }
 
 func cmdSubscription(m *msgCtx) {
-	db, token, chatID := m.db, m.token, m.chatID
+	db, chatID := m.db, m.chatID
 	if u, err := userByChat(db, chatID); err == nil && u != nil {
 		if link := subURL(db, u.SubToken); link != "" {
-			tgSendKB(token, chatID, "🔗 <b>Your subscription:</b>\n\n<code>"+link+"</code>\n\nTap to copy (long-press on mobile).", userMenuKB())
+			m.reply("🔗 <b>Your subscription:</b>\n\n<code>"+link+"</code>\n\nTap to copy (long-press on mobile).", userMenuKB())
 		} else {
-			tgSendKB(token, chatID, "⚠️ Subscription link unavailable. Open the panel instead.", userMenuKB())
+			m.reply("⚠️ Subscription link unavailable. Open the panel instead.", userMenuKB())
 		}
 	} else {
-		tgSendKB(token, chatID, "⚠️ Not linked yet.\n\nAsk your operator for an activation link.", retryKB())
+		m.reply("⚠️ Not linked yet.\n\nAsk your operator for an activation link.", retryKB())
 	}
 }
 
@@ -568,12 +590,12 @@ func cmdOVPN(m *msgCtx) {
 }
 
 func cmdNodes(m *msgCtx) {
-	db, token, chatID, ownerID := m.db, m.token, m.chatID, m.ownerID
+	db, chatID, ownerID := m.db, m.chatID, m.ownerID
 	var lines []string
 	var kbd [][]map[string]any
 	rows, err := db.Query(`SELECT id, name, status FROM Node ORDER BY id`)
 	if err != nil {
-		tgSendKB(token, chatID, "❌ Could not fetch nodes.", userMenuKB())
+		m.reply("❌ Could not fetch nodes.", userMenuKB())
 		return
 	}
 	defer rows.Close()
@@ -594,25 +616,25 @@ func cmdNodes(m *msgCtx) {
 		}
 	}
 	if err := rows.Err(); err != nil {
-		tgSendKB(token, chatID, "❌ Could not fetch nodes.", userMenuKB())
+		m.reply("❌ Could not fetch nodes.", userMenuKB())
 		return
 	}
 	if len(lines) == 0 {
-		tgSendKB(token, chatID, "ℹ️ No nodes configured.", userMenuKB())
+		m.reply("ℹ️ No nodes configured.", userMenuKB())
 		return
 	}
 	markup := any(map[string]any{"inline_keyboard": kbd})
 	if chatID != ownerID {
 		markup = userMenuKB()
 	}
-	tgSendKB(token, chatID, "🖥 <b>Nodes</b>\n\n"+strings.Join(lines, "\n"), markup)
+	m.reply("🖥 <b>Nodes</b>\n\n"+strings.Join(lines, "\n"), markup)
 }
 
 func cmdBalance(m *msgCtx) {
-	db, token, chatID := m.db, m.token, m.chatID
+	db, chatID := m.db, m.chatID
 	u, err := userByChat(db, chatID)
 	if err != nil || u == nil {
-		tgSendKB(token, chatID, "⚠️ Not linked yet.\n\nAsk your operator for an activation link.", retryKB())
+		m.reply("⚠️ Not linked yet.\n\nAsk your operator for an activation link.", retryKB())
 		return
 	}
 	used := u.Used.Int64
@@ -625,7 +647,7 @@ func cmdBalance(m *msgCtx) {
 		exp = u.Expiry.String
 	}
 	if total <= 0 {
-		tgSendKB(token, chatID, "💾 <b>Balance</b>\n\nUsed "+formatBytes(used)+" / unlimited\nExpires "+exp, userMenuKB())
+		m.reply("💾 <b>Balance</b>\n\nUsed "+formatBytes(used)+" / unlimited\nExpires "+exp, userMenuKB())
 		return
 	}
 	remaining := total - used
@@ -633,14 +655,14 @@ func cmdBalance(m *msgCtx) {
 		remaining = 0
 	}
 	pct := float64(used) / float64(total) * 100
-	tgSendKB(token, chatID, "💾 <b>Balance</b>\n\nUsed "+formatBytes(used)+" / "+formatBytes(total)+" ("+fmt.Sprintf("%.0f", pct)+"%%)\nRemaining "+formatBytes(remaining)+"\nExpires "+exp, userMenuKB())
+	m.reply("💾 <b>Balance</b>\n\nUsed "+formatBytes(used)+" / "+formatBytes(total)+" ("+fmt.Sprintf("%.0f", pct)+"%%)\nRemaining "+formatBytes(remaining)+"\nExpires "+exp, userMenuKB())
 }
 
 func cmdList(m *msgCtx) {
-	db, token, chatID := m.db, m.token, m.chatID
+	db := m.db
 	rows, err := db.Query(`SELECT uuid, name, is_active, expiry_date FROM User ORDER BY id`)
 	if err != nil {
-		tgSendKB(token, chatID, "❌ Could not list users.", ownerMenuKB())
+		m.reply("❌ Could not list users.", ownerMenuKB())
 		return
 	}
 	defer rows.Close()
@@ -670,28 +692,28 @@ func cmdList(m *msgCtx) {
 		}
 	}
 	if err := rows.Err(); err != nil {
-		tgSendKB(token, chatID, "❌ Could not list users.", ownerMenuKB())
+		m.reply("❌ Could not list users.", ownerMenuKB())
 		return
 	}
 	if len(lines) == 0 {
-		tgSendKB(token, chatID, "ℹ️ No users yet.", ownerMenuKB())
+		m.reply("ℹ️ No users yet.", ownerMenuKB())
 		return
 	}
 	kbd := map[string]any{"inline_keyboard": kbdRows}
-	tgSendKB(token, chatID, "📋 <b>Users</b> (tap to extend):\n\n"+strings.Join(lines, "\n"), kbd)
+	m.reply("📋 <b>Users</b> (tap to extend):\n\n"+strings.Join(lines, "\n"), kbd)
 }
 
 func cmdExtend(m *msgCtx) {
-	db, token, chatID := m.db, m.token, m.chatID
+	db := m.db
 	arg := m.arg
 	fields := strings.Fields(arg)
 	if len(fields) < 2 {
-		tgSendKB(token, chatID, "✏️ <b>Usage:</b> <code>/extend &lt;user&gt; &lt;days&gt; [gb]</code>\n\nExample: <code>/extend alice 30 10</code>", ownerMenuKB())
+		m.reply("✏️ <b>Usage:</b> <code>/extend &lt;user&gt; &lt;days&gt; [gb]</code>\n\nExample: <code>/extend alice 30 10</code>", ownerMenuKB())
 		return
 	}
 	days, err := strconv.Atoi(fields[1])
 	if err != nil || days <= 0 || days > 3650 {
-		tgSendKB(token, chatID, "⚠️ Days must be a number 1..3650.", ownerMenuKB())
+		m.reply("⚠️ Days must be a number 1..3650.", ownerMenuKB())
 		return
 	}
 	u, err := userByUUID(db, fields[0])
@@ -699,7 +721,7 @@ func cmdExtend(m *msgCtx) {
 		var uuid string
 		err2 := db.QueryRow(`SELECT uuid FROM User WHERE name = ?`, fields[0]).Scan(&uuid)
 		if err2 != nil {
-			tgSendKB(token, chatID, "⚠️ Unknown user: "+fields[0], ownerMenuKB())
+			m.reply("⚠️ Unknown user: "+fields[0], ownerMenuKB())
 			return
 		}
 		u, _ = userByUUID(db, uuid)
@@ -708,7 +730,7 @@ func cmdExtend(m *msgCtx) {
 	if len(fields) >= 3 {
 		gb, err = strconv.ParseFloat(fields[2], 64)
 		if err != nil || math.IsNaN(gb) || math.IsInf(gb, 0) || gb < 0 || gb > 10240 {
-			tgSendKB(token, chatID, "⚠️ GB must be a number 0..10240.", ownerMenuKB())
+			m.reply("⚠️ GB must be a number 0..10240.", ownerMenuKB())
 			return
 		}
 	}
@@ -726,7 +748,7 @@ func cmdExtend(m *msgCtx) {
 		_, _ = db.Exec(`UPDATE User SET expiry_date = ? WHERE uuid = ?`, expiryStr, u.UUID)
 	}
 	audit.Record(db, "telegram-bot", "User.Extend", "info", "Extended via Telegram.", map[string]any{"target": u.Name, "days": days, "gb": gb})
-	tgSendKB(token, chatID, "✅ Extended <b>"+html.EscapeString(u.Name)+"</b>\n\nExpires "+expiryStr+func() string {
+	m.reply("✅ Extended <b>"+html.EscapeString(u.Name)+"</b>\n\nExpires "+expiryStr+func() string {
 		if len(fields) >= 3 {
 			return "\n+ " + fields[2] + " GB"
 		}
@@ -735,7 +757,11 @@ func cmdExtend(m *msgCtx) {
 }
 
 // TgHandleTextWithType handles one message with explicit chat type.
-func TgHandleTextWithType(db *sql.DB, token string, ownerID int64, chatID int64, text, chatType string) {
+func TgHandleTextWithType(db *sql.DB, token string, ownerID int64, chatID int64, text, chatType string, messageID ...int) {
+	mid := 0
+	if len(messageID) > 0 {
+		mid = messageID[0]
+	}
 	txt := strings.TrimSpace(text)
 	parts := strings.Fields(txt)
 	if len(parts) == 0 {
@@ -748,7 +774,7 @@ func TgHandleTextWithType(db *sql.DB, token string, ownerID int64, chatID int64,
 	if len(parts) > 1 {
 		arg = strings.Join(parts[1:], " ")
 	}
-	m := &msgCtx{db: db, token: token, ownerID: ownerID, chatID: chatID, arg: arg, chatType: chatType}
+	m := &msgCtx{db: db, token: token, ownerID: ownerID, chatID: chatID, arg: arg, chatType: chatType, messageID: mid}
 	if cmd == "/start" || cmd == "/start@bot" {
 		cmdStart(m)
 		return
@@ -759,9 +785,9 @@ func TgHandleTextWithType(db *sql.DB, token string, ownerID int64, chatID int64,
 	}
 	if !tgIsAdmin(db, chatID) {
 		if u, err := userByChat(db, chatID); err == nil && u != nil {
-			tgSendKB(token, chatID, "ℹ️ Unknown command.\n\nUse the buttons below or send /help.", userMenuKB())
+			m.reply("ℹ️ Unknown command.\n\nUse the buttons below or send /help.", userMenuKB())
 		} else {
-			tgSendKB(token, chatID, "👋 Send /start &lt;token&gt; to link your account.\n\nNeed help? Ask your operator.", retryKB())
+			m.reply("👋 Send /start &lt;token&gt; to link your account.\n\nNeed help? Ask your operator.", retryKB())
 		}
 		return
 	}
@@ -769,7 +795,7 @@ func TgHandleTextWithType(db *sql.DB, token string, ownerID int64, chatID int64,
 		fn(m)
 		return
 	}
-	tgSendKB(token, chatID, "ℹ️ Unknown command.\n\nTap below or send /help.", ownerMenuKB())
+	m.reply("ℹ️ Unknown command.\n\nTap below or send /help.", ownerMenuKB())
 }
 
 // tgPollOnce fetches one batch of updates and handles them. Returns the
@@ -985,14 +1011,16 @@ func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64)
 			TgHandleInlineQuery(db, token, ownerID, up.InlineQuery)
 		} else if up.CallbackQuery != nil {
 			var chatID int64
+			var messageID int
 			if up.CallbackQuery.Message != nil && up.CallbackQuery.Message.Chat != nil {
 				chatID = up.CallbackQuery.Message.Chat.ID
+				messageID = up.CallbackQuery.Message.MessageID
 			}
 			var senderID int64
 			if up.CallbackQuery.From != nil {
 				senderID = up.CallbackQuery.From.ID
 			}
-			TgHandleCallbackQuery(db, token, ownerID, chatID, senderID, up.CallbackQuery.Data, up.CallbackQuery.ID)
+			TgHandleCallbackQuery(db, token, ownerID, chatID, senderID, up.CallbackQuery.Data, up.CallbackQuery.ID, messageID)
 		} else if up.EditedMessage != nil && up.EditedMessage.Chat != nil {
 			TgHandleTextWithType(db, token, ownerID, up.EditedMessage.Chat.ID, up.EditedMessage.Text, up.EditedMessage.Chat.Type)
 		} else if up.Message != nil && up.Message.Chat != nil {
@@ -1006,11 +1034,16 @@ func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64)
 	return handled
 }
 
-func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int64, data, callbackID string) {
-	if tgHandleAdminCallback(db, token, ownerID, chatID, fromID, callbackID, data) {
+func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int64, data, callbackID string, messageID ...int) {
+	mid := 0
+	if len(messageID) > 0 {
+		mid = messageID[0]
+	}
+	if tgHandleAdminCallback(db, token, ownerID, chatID, fromID, callbackID, data, mid) {
 		return
 	}
 	tgAnswerCallback(token, callbackID, "")
+	m := &msgCtx{db: db, token: token, ownerID: ownerID, chatID: chatID, messageID: mid}
 	if strings.HasPrefix(data, "ext:") && chatID != ownerID {
 		return
 	}
@@ -1019,14 +1052,14 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 		uuid := strings.TrimPrefix(data, "ext:")
 		u, err := userByUUID(db, uuid)
 		if err != nil {
-			tgSendKB(token, chatID, "⚠️ User not found.", ownerMenuKB())
+			m.reply("⚠️ User not found.", ownerMenuKB())
 			return
 		}
 		kbd := map[string]any{"inline_keyboard": [][]map[string]any{
 			{{"text": "+7 days", "callback_data": "ext:days:" + uuid + ":7"}, {"text": "+30 days", "callback_data": "ext:days:" + uuid + ":30"}},
 			{{"text": "+90 days", "callback_data": "ext:days:" + uuid + ":90"}, {"text": "Cancel", "callback_data": "list"}},
 		}}
-		tgSendKB(token, chatID, "✏️ <b>Extend "+html.EscapeString(u.Name)+"</b>\n\nChoose duration:", kbd)
+		m.reply("✏️ <b>Extend "+html.EscapeString(u.Name)+"</b>\n\nChoose duration:", kbd)
 		return
 	}
 	if strings.HasPrefix(data, "ext:days:") {
@@ -1036,7 +1069,7 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 		}
 		u, err := userByUUID(db, parts[2])
 		if err != nil {
-			tgSendKB(token, chatID, "⚠️ User not found.", ownerMenuKB())
+			m.reply("⚠️ User not found.", ownerMenuKB())
 			return
 		}
 		days, _ := strconv.Atoi(parts[3])
@@ -1049,7 +1082,7 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 		expiryStr := newExpiry.Format("2006-01-02")
 		_, _ = db.Exec(`UPDATE User SET expiry_date = ? WHERE uuid = ?`, expiryStr, u.UUID)
 		audit.Record(db, "telegram-bot", "User.Extend", "info", "Extended via Telegram.", map[string]any{"target": u.Name, "days": days})
-		tgSendKB(token, chatID, "✅ Extended <b>"+html.EscapeString(u.Name)+"</b>\n\nExpires "+expiryStr, ownerMenuKB())
+		m.reply("✅ Extended <b>"+html.EscapeString(u.Name)+"</b>\n\nExpires "+expiryStr, ownerMenuKB())
 		return
 	}
 	var cmdText string
@@ -1083,7 +1116,7 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 	default:
 		return
 	}
-	TgHandleText(db, token, ownerID, chatID, cmdText)
+	TgHandleTextWithType(db, token, ownerID, chatID, cmdText, "private", mid)
 }
 
 var lastCommandsToken string
