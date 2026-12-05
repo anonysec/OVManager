@@ -298,9 +298,9 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	res, err := h.Svc.DB().ExecContext(r.Context(),
-		`INSERT INTO User (uuid, name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active, tag)
-		 VALUES (?, ?, ?, ?, 0, '{}', ?, ?, 1, ?)`,
-		uuid.NewString(), name, req.Total, req.Used, maxLogins, expiry, tag,
+		`INSERT INTO User (uuid, sub_token, name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active, tag)
+		 VALUES (?, ?, ?, ?, ?, 0, '{}', ?, ?, 1, ?)`,
+		uuid.NewString(), uuid.NewString(), name, req.Total, req.Used, maxLogins, expiry, tag,
 	)
 	if err != nil {
 		auth.WriteDetail(w, http.StatusConflict, "User with this name already exists")

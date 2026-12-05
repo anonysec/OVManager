@@ -291,12 +291,12 @@ const UserManagement = () => {
   }, [searchParams, users, patchParams]);
 
   const getSubscriptionLink = useCallback((user: any) => {
-    if (!user?.uuid || !subSettings) return '';
+    if (!user?.sub_token || !subSettings) return '';
     return buildSubscriptionLink(
       window.location.origin,
       subSettings.subscription_url_prefix || '',
       subSettings.subscription_path || 'sub',
-      user.uuid,
+      user.sub_token,
     );
   }, [subSettings]);
 

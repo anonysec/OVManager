@@ -31,7 +31,7 @@ CREATE TABLE Admin (id INTEGER PRIMARY KEY, username VARCHAR UNIQUE, password VA
 CREATE TABLE Session (id INTEGER PRIMARY KEY, token_hash VARCHAR UNIQUE, username VARCHAR,
   role VARCHAR, created_at FLOAT, expires_at FLOAT, last_seen_at FLOAT,
   user_agent VARCHAR, ip VARCHAR);
-CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR UNIQUE, name VARCHAR UNIQUE,
+CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR UNIQUE, sub_token VARCHAR DEFAULT '', name VARCHAR UNIQUE,
   total BIGINT, used BIGINT, last_node_usage BIGINT DEFAULT 0, node_usage VARCHAR DEFAULT '{}',
   max_logins INTEGER DEFAULT 1 NOT NULL, expiry_date DATE, is_active BOOLEAN DEFAULT 1,
   last_online DATETIME, tag VARCHAR);

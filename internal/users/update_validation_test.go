@@ -19,7 +19,7 @@ func TestUpdateRejectsInvalidMaxLogins(t *testing.T) {
 	}
 	defer conn.Close()
 	if _, err := conn.Exec(`CREATE TABLE User (
-		id INTEGER PRIMARY KEY, uuid TEXT UNIQUE, name TEXT UNIQUE, total BIGINT, used BIGINT,
+		id INTEGER PRIMARY KEY, uuid TEXT UNIQUE, sub_token TEXT DEFAULT '', name TEXT UNIQUE, total BIGINT, used BIGINT,
 		last_node_usage BIGINT DEFAULT 0, node_usage TEXT DEFAULT '{}', max_logins INTEGER DEFAULT 1,
 		expiry_date TEXT, is_active INTEGER DEFAULT 1, last_online TEXT, tag TEXT);
 CREATE TABLE Session (username TEXT, ip TEXT, created_at REAL);
@@ -88,7 +88,7 @@ func TestUpdateAllowsNoExpiryAndZeroTraffic(t *testing.T) {
 	}
 	defer conn.Close()
 	if _, err := conn.Exec(`CREATE TABLE User (
-		id INTEGER PRIMARY KEY, uuid TEXT UNIQUE, name TEXT UNIQUE, total BIGINT, used BIGINT,
+		id INTEGER PRIMARY KEY, uuid TEXT UNIQUE, sub_token TEXT DEFAULT '', name TEXT UNIQUE, total BIGINT, used BIGINT,
 		last_node_usage BIGINT DEFAULT 0, node_usage TEXT DEFAULT '{}', max_logins INTEGER DEFAULT 1,
 		expiry_date TEXT, is_active INTEGER DEFAULT 1, last_online TEXT, tag TEXT);
 CREATE TABLE Session (username TEXT, ip TEXT, created_at REAL);

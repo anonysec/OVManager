@@ -193,8 +193,8 @@ func (h *Handler) subPage(w http.ResponseWriter, r *http.Request) {
 		writeSubError(w, 429, "Too Many Requests", "Please try again in a minute.")
 		return
 	}
-	uuid := r.PathValue("uuid")
-	user, ok := h.subUser(w, uuid, r)
+	token := r.PathValue("token")
+	user, ok := h.subUser(w, token, r)
 	if !ok {
 		return
 	}
@@ -209,7 +209,7 @@ func (h *Handler) subPage(w http.ResponseWriter, r *http.Request) {
 		if online[n.Name] {
 			links = append(links, subLink{
 				Node: n.Name,
-				Link: baseURL(r) + h.subscriptionPath() + "/download/" + uuid + "/" + n.Name,
+				Link: baseURL(r) + h.subscriptionPath() + "/download/" + token + "/" + n.Name,
 			})
 		}
 	}
@@ -240,7 +240,7 @@ func (h *Handler) subDownload(w http.ResponseWriter, r *http.Request) {
 		writeSubError(w, 429, "Too Many Requests", "Please try again in a minute.")
 		return
 	}
-	user, ok := h.subUser(w, r.PathValue("uuid"), r)
+	user, ok := h.subUser(w, r.PathValue("token"), r)
 	if !ok {
 		return
 	}
@@ -286,14 +286,14 @@ type subUserRow struct {
 	usedPct    *int
 }
 
-func (h *Handler) subUser(w http.ResponseWriter, uuid string, r *http.Request) (subUserRow, bool) {
+func (h *Handler) subUser(w http.ResponseWriter, token string, r *http.Request) (subUserRow, bool) {
 	var row subUserRow
 	var total sql.NullInt64
 	var used sql.NullInt64
 	var expiry sql.NullString
 	var active sql.NullInt64
 	err := h.Svc.DB().QueryRowContext(context.Background(),
-		`SELECT id, name, total, used, expiry_date, is_active FROM User WHERE uuid = ?`, uuid,
+		`SELECT id, name, total, used, expiry_date, is_active FROM User WHERE sub_token = ?`, token,
 	).Scan(&row.id, &row.name, &total, &used, &expiry, &active)
 	if err == sql.ErrNoRows {
 		writeSubError(w, 404, "Not Found", "This subscription link is invalid or the user no longer exists.")

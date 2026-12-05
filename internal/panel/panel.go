@@ -161,13 +161,13 @@ func (h *Handler) SubHandler() http.Handler {
 		}
 		parts := strings.Split(rest, "/")
 		if len(parts) >= 3 && parts[0] == "download" {
-			r.SetPathValue("uuid", parts[1])
+			r.SetPathValue("token", parts[1])
 			r.SetPathValue("node_name", parts[2])
 			h.subDownload(w, r)
 			return
 		}
 		if len(parts) >= 1 && parts[0] != "" {
-			r.SetPathValue("uuid", parts[0])
+			r.SetPathValue("token", parts[0])
 			h.subPage(w, r)
 			return
 		}

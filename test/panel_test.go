@@ -60,7 +60,7 @@ CREATE TABLE Node (id INTEGER PRIMARY KEY, name VARCHAR, address VARCHAR, tunnel
   key VARCHAR, status BOOLEAN DEFAULT 1, server_ca VARCHAR, country_code VARCHAR,
   latitude REAL, longitude REAL, extra_ports VARCHAR DEFAULT '', settings TEXT DEFAULT '{}');
 DROP TABLE IF EXISTS User;
-CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR UNIQUE, name VARCHAR UNIQUE, total BIGINT,
+CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR UNIQUE, sub_token VARCHAR DEFAULT '', name VARCHAR UNIQUE, total BIGINT,
   used BIGINT, last_node_usage BIGINT DEFAULT 0, node_usage VARCHAR DEFAULT '{}',
   max_logins INTEGER DEFAULT 1, expiry_date DATE, is_active BOOLEAN DEFAULT 1,
   last_online DATETIME, tag VARCHAR);

@@ -92,6 +92,7 @@ type tgPollResult struct {
 
 type tgUser struct {
 	UUID      string
+	SubToken  string
 	Name      string
 	Total     sql.NullInt64
 	Used      sql.NullInt64
@@ -288,8 +289,8 @@ func tgAnswerCallback(token, callbackID, text string) {
 
 func userByUUID(db *sql.DB, uuid string) (*tgUser, error) {
 	u := &tgUser{}
-	err := db.QueryRow(`SELECT uuid, name, total, used, expiry_date, is_active, max_logins, telegram_chat_id FROM User WHERE uuid = ?`, uuid).
-		Scan(&u.UUID, &u.Name, &u.Total, &u.Used, &u.Expiry, &u.IsActive, &u.MaxLogins, &u.ChatID)
+	err := db.QueryRow(`SELECT uuid, COALESCE(sub_token,''), name, total, used, expiry_date, is_active, max_logins, telegram_chat_id FROM User WHERE uuid = ?`, uuid).
+		Scan(&u.UUID, &u.SubToken, &u.Name, &u.Total, &u.Used, &u.Expiry, &u.IsActive, &u.MaxLogins, &u.ChatID)
 	if err != nil {
 		return nil, err
 	}
@@ -298,8 +299,8 @@ func userByUUID(db *sql.DB, uuid string) (*tgUser, error) {
 
 func userByChat(db *sql.DB, chatID int64) (*tgUser, error) {
 	u := &tgUser{}
-	err := db.QueryRow(`SELECT uuid, name, total, used, expiry_date, is_active, max_logins, telegram_chat_id FROM User WHERE telegram_chat_id = ?`, chatID).
-		Scan(&u.UUID, &u.Name, &u.Total, &u.Used, &u.Expiry, &u.IsActive, &u.MaxLogins, &u.ChatID)
+	err := db.QueryRow(`SELECT uuid, COALESCE(sub_token,''), name, total, used, expiry_date, is_active, max_logins, telegram_chat_id FROM User WHERE telegram_chat_id = ?`, chatID).
+		Scan(&u.UUID, &u.SubToken, &u.Name, &u.Total, &u.Used, &u.Expiry, &u.IsActive, &u.MaxLogins, &u.ChatID)
 	if err != nil {
 		return nil, err
 	}
@@ -324,8 +325,8 @@ func statusText(u *tgUser) string {
 }
 
 // subURL builds the subscription URL for a user from settings.
-func subURL(db *sql.DB, uuid string) string {
-	if db == nil || uuid == "" {
+func subURL(db *sql.DB, subToken string) string {
+	if db == nil || subToken == "" {
 		return ""
 	}
 	var prefix, subPath, domain string
@@ -350,7 +351,7 @@ func subURL(db *sql.DB, uuid string) string {
 	if subPath == "" {
 		subPath = "sub"
 	}
-	return prefix + subPath + "/" + uuid + ".txt"
+	return prefix + subPath + "/" + subToken + ".txt"
 }
 
 // ovpnConfigForUser returns the OVPN config bytes for the user's first node.
@@ -465,7 +466,7 @@ func cmdStart(m *msgCtx) {
 		return
 	}
 	if u, err := userByChat(db, chatID); err == nil {
-		link := subURL(db, u.UUID)
+		link := subURL(db, u.SubToken)
 		msg := "✅ <b>Welcome back, " + u.Name + "!</b>\n\n" + statusText(u)
 		if link != "" {
 			msg += "\n\n🔗 Subscription:\n<code>" + link + "</code>"
@@ -480,7 +481,7 @@ func cmdMe(m *msgCtx) {
 	db, token, chatID := m.db, m.token, m.chatID
 	if u, err := userByChat(db, chatID); err == nil && u != nil {
 		msg := "📊 <b>" + u.Name + "</b>\n\n" + statusText(u)
-		if link := subURL(db, u.UUID); link != "" {
+		if link := subURL(db, u.SubToken); link != "" {
 			msg += "\n\n🔗 <code>" + link + "</code>"
 		}
 		tgSendKB(token, chatID, msg, userMenuKB())
@@ -492,7 +493,7 @@ func cmdMe(m *msgCtx) {
 func cmdSubscription(m *msgCtx) {
 	db, token, chatID := m.db, m.token, m.chatID
 	if u, err := userByChat(db, chatID); err == nil && u != nil {
-		if link := subURL(db, u.UUID); link != "" {
+		if link := subURL(db, u.SubToken); link != "" {
 			tgSendKB(token, chatID, "🔗 <b>Your subscription:</b>\n\n<code>"+link+"</code>\n\nTap to copy (long-press on mobile).", userMenuKB())
 		} else {
 			tgSendKB(token, chatID, "⚠️ Subscription link unavailable. Open the panel instead.", userMenuKB())

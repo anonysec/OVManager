@@ -17,6 +17,7 @@ import (
 type userRow struct {
 	ID                     int64
 	UUID                   string
+	SubToken               string
 	Name                   string
 	Total                  *int64
 	Used                   *int64
@@ -32,11 +33,11 @@ type userRow struct {
 	ActivationTokenExpires sql.NullFloat64
 }
 
-const userCols = `id, uuid, name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active, last_online, tag, NULL AS last_login_ip`
+const userCols = `id, uuid, COALESCE(sub_token, '') AS sub_token, name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active, last_online, tag, NULL AS last_login_ip`
 
 func scanUser(row interface{ Scan(...any) error }) (userRow, error) {
 	var u userRow
-	err := row.Scan(&u.ID, &u.UUID, &u.Name, &u.Total, &u.Used, &u.LastNodeUsage, &u.NodeUsage,
+	err := row.Scan(&u.ID, &u.UUID, &u.SubToken, &u.Name, &u.Total, &u.Used, &u.LastNodeUsage, &u.NodeUsage,
 		&u.MaxLogins, &u.ExpiryDate, &u.IsActive, &u.LastOnline, &u.Tag, &u.LastLoginIP)
 	return u, err
 }
@@ -52,6 +53,7 @@ func (u userRow) base() map[string]any {
 		"max_logins":    u.MaxLogins,
 		"expiry_date":   u.date(),
 		"uuid":          u.UUID,
+		"sub_token":     u.SubToken,
 		"last_online":   u.lastOnline(),
 		"last_login_ip": u.lastLoginIP(),
 		"tag":           u.tag(),
@@ -228,7 +230,7 @@ func DeleteAccount(db *sql.DB, userID int64, keepOne bool) (DeleteResult, error)
 
 	// Read the full undo snapshot outside the transaction for the same
 	// lock-upgrade reason; the insert still happens inside it.
-	snap, _ := scanUser(db.QueryRow(`SELECT id, uuid, name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active, last_online, tag, NULL AS last_login_ip FROM User WHERE id = ?`, userID))
+	snap, _ := scanUser(db.QueryRow(`SELECT id, uuid, COALESCE(sub_token, ''), name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active, last_online, tag, NULL AS last_login_ip FROM User WHERE id = ?`, userID))
 	if snap.ID == 0 {
 		snap = userRow{ID: userID, UUID: uuid, Name: name}
 	}

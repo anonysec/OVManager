@@ -19,6 +19,7 @@ CREATE TABLE Admin (
 CREATE TABLE User (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   uuid VARCHAR,
+  sub_token VARCHAR DEFAULT '' NOT NULL,
   name VARCHAR DEFAULT '' NOT NULL,
   total BIGINT,
   used BIGINT,
@@ -166,3 +167,5 @@ CREATE INDEX idx_users_expiry ON User (expiry_date);
 CREATE UNIQUE INDEX uq_admins_owner ON Admin (is_owner) WHERE is_owner = 1;
 CREATE UNIQUE INDEX uq_users_activation_token_hash ON User (activation_token_hash)
   WHERE activation_token_hash IS NOT NULL AND activation_token_hash <> '';
+CREATE UNIQUE INDEX uq_users_sub_token ON User (sub_token)
+  WHERE sub_token IS NOT NULL AND sub_token <> '';
