@@ -287,6 +287,7 @@ func cmdNewUser(m *msgCtx) {
 }
 
 func tgIssueActivation(db *sql.DB, u *tgUser, days int) (string, error) {
+	tgInlineActivations.Delete(u.ID)
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
 		return "", err
@@ -333,6 +334,27 @@ func cmdInvite(m *msgCtx) {
 		return
 	}
 	m.reply("🔑 <b>Invite for "+tgEsc(u.Name)+"</b> (valid "+strconv.Itoa(days)+" days)\n\n"+tgActivationLink(m.token, raw)+"\n\nShow it once; it will not be displayed again.", ownerMenuKB())
+}
+
+func cmdRevoke(m *msgCtx) {
+	u, err := tgFindUser(m.db, m.arg)
+	if err != nil {
+		m.reply("⚠️ Usage: <code>/revoke &lt;user&gt;</code>", ownerMenuKB())
+		return
+	}
+	res, err := m.db.Exec(`UPDATE User SET activation_token_hash = NULL, activation_token_expires_at = NULL WHERE id = ?`, u.ID)
+	if err != nil {
+		m.reply("❌ Could not revoke the activation link.", ownerMenuKB())
+		return
+	}
+	tgInlineActivations.Delete(u.ID)
+	n, _ := res.RowsAffected()
+	audit.Record(m.db, "telegram-bot", "User.ActivationRevoke", "warning", "Activation token revoked via Telegram.", map[string]any{"target": u.Name})
+	if n == 0 {
+		m.reply("ℹ️ No activation link was active for <b>"+tgEsc(u.Name)+"</b>.", ownerMenuKB())
+		return
+	}
+	m.reply("🗑 Activation link revoked for <b>"+tgEsc(u.Name)+"</b>.", ownerMenuKB())
 }
 
 func cmdRotate(m *msgCtx) {

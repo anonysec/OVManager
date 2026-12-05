@@ -673,3 +673,22 @@ func TestAdminThresholdDoesNotSendExpiryAlerts(t *testing.T) {
 		t.Fatalf("admin received expiry threshold: %v", st.texts())
 	}
 }
+
+func TestBotActivationInviteAndRevoke(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/invite u-aaa 3")
+	var hash, expires sql.NullString
+	_ = conn.QueryRow(`SELECT activation_token_hash, activation_token_expires_at FROM User WHERE uuid='u-aaa'`).Scan(&hash, &expires)
+	if !hash.Valid || hash.String == "" || !expires.Valid {
+		t.Fatalf("invite did not persist token: %v %v", hash, expires)
+	}
+	TgHandleText(conn, "tok", 999, 999, "/revoke u-aaa")
+	_ = conn.QueryRow(`SELECT activation_token_hash, activation_token_expires_at FROM User WHERE uuid='u-aaa'`).Scan(&hash, &expires)
+	if hash.Valid || expires.Valid {
+		t.Fatalf("revoke left token: %v %v", hash, expires)
+	}
+	if !strings.Contains(st.texts()[len(st.texts())-1], "revoked") {
+		t.Fatalf("revoke reply = %q", st.texts()[len(st.texts())-1])
+	}
+}

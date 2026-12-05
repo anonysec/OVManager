@@ -469,6 +469,7 @@ var ownerCommands = map[string]tgCommand{
 	"/user": cmdUser,
 	"/new":  cmdNewUser, "/create": cmdNewUser,
 	"/invite": cmdInvite, "/activate": cmdInvite,
+	"/revoke": cmdRevoke,
 	"/rotate": cmdRotate,
 	"/nodes":  cmdNodes, "/node": cmdNode,
 	"/backup":   cmdBackup,
@@ -544,6 +545,9 @@ func cmdStart(m *msgCtx) {
 		}
 		if res.PriorChat != 0 && res.PriorChat != chatID {
 			tgSend(token, res.PriorChat, "ℹ️ Your account was re-linked to a new Telegram chat.\nIf this was not you, contact the panel owner.")
+		}
+		if u, err := userByUUID(db, res.UUID); err == nil {
+			tgInlineActivations.Delete(u.ID)
 		}
 		m.reply("✅ <b>Linked!</b> "+res.StatusText+"\n\nTap below or send /ovpn to download your config.", userMenuKB())
 		return
