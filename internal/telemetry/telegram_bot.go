@@ -512,6 +512,10 @@ func cmdStart(m *msgCtx) {
 		m.reply("🛠 <b>Manage "+tgEsc(u.Name)+"</b>\n\n"+tgUserDetail(u), tgUserKeyboard(u))
 		return
 	}
+	if m.arg != "" && tgIsAdmin(db, chatID) {
+		m.reply("⛔ Admins cannot redeem customer activation links. Send the link to the customer from a non-admin Telegram account.", ownerMenuBackKB())
+		return
+	}
 	if m.arg != "" {
 		now := time.Now()
 		cutoff := now.Add(-10 * time.Minute)

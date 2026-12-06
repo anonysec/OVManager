@@ -743,3 +743,21 @@ func TestBotUserLookupIsCaseInsensitive(t *testing.T) {
 		t.Fatalf("case-insensitive inline failed: %v", st.inline[0]["results"])
 	}
 }
+
+func TestBotAdminCannotRedeemCustomerActivation(t *testing.T) {
+	conn := newBotDB(t)
+	activateAttempts.Delete(int64(999))
+	_, _ = conn.Exec(`UPDATE User SET activation_token_hash=?, activation_token_expires_at=? WHERE uuid='u-aaa'`,
+		"e0e77a507412b120f6ede61f62295b1a7b2ff19d3dcc8f7253e51663470c888e", float64(time.Now().UnixNano())/1e9+3600)
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/start aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+	if !strings.Contains(st.texts()[0], "cannot redeem") {
+		t.Fatalf("admin redemption reply = %q", st.texts()[0])
+	}
+	var chat sql.NullInt64
+	var hash sql.NullString
+	_ = conn.QueryRow(`SELECT telegram_chat_id, activation_token_hash FROM User WHERE uuid='u-aaa'`).Scan(&chat, &hash)
+	if chat.Valid || !hash.Valid || hash.String == "" {
+		t.Fatalf("admin consumed token: chat=%v hash=%v", chat, hash)
+	}
+}
