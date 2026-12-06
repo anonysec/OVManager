@@ -96,8 +96,9 @@ func recentFrom(lines []map[string]any, limit int, actor, action *string) []map[
 	return out
 }
 
-// INBOXTypes: threshold types that surface in the inbox (usage is Telegram-only).
-var inboxTypes = map[string]bool{"threshold_expiry": true, "threshold_cpu": true}
+// inboxTypes: threshold types that surface in the inbox. Expiry and usage are
+// delivered to the linked user / Telegram only, never as admin dashboard noise.
+var inboxTypes = map[string]bool{"threshold_cpu": true}
 
 func (h *Handler) notifications(w http.ResponseWriter, r *http.Request) {
 	items := []map[string]any{}
@@ -133,36 +134,12 @@ const (
 )
 
 // activeKinds are every kind threshold_items can emit.
-var activeKinds = []string{"threshold_expiry", "threshold_usage", "threshold_cpu"}
+var activeKinds = []string{"threshold_usage", "threshold_cpu"}
 
 // thresholdItems mirrors thresholds.threshold_items.
 func thresholdItems(db *sql.DB) []map[string]any {
 	s := readSettings(db)
 	items := []map[string]any{}
-
-	if s.notifyExpiry {
-		days := clamp(s.alertDaysLeft, 0, 365)
-		today := time.Now().UTC().Truncate(24 * time.Hour)
-		deadline := today.AddDate(0, 0, days)
-		for _, u := range scanUserAlerts(db) {
-			if u.isActive == 0 {
-				continue
-			}
-			if u.expiry == "" {
-				continue
-			}
-			exp, err := time.Parse("2006-01-02", u.expiry[:min(10, len(u.expiry))])
-			if err != nil || exp.Before(today) || exp.After(deadline) {
-				continue
-			}
-			left := int(exp.Sub(today).Hours() / 24)
-			items = append(items, map[string]any{
-				"id": "expiry:" + firstNonEmpty(u.uuid, u.name), "type": "threshold_expiry",
-				"level": "warning", "target": u.name,
-				"title": fmt.Sprintf("%s expires in %d day(s)", u.name, left),
-			})
-		}
-	}
 
 	if s.alertUsageEnabled {
 		limit := clamp(s.alertUsagePct, 1, 100)

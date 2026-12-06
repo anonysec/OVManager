@@ -84,9 +84,6 @@ func promoteEvents(db *sql.DB, send func(string) bool) int {
 			continue
 		}
 		action, _ := obj["action"].(string)
-		if action == "threshold_expiry" {
-			continue // expiry goes to the linked user, never the admin
-		}
 		// check delivered
 		var exists int
 		_ = db.QueryRow(`SELECT COUNT(*) FROM Delivered WHERE subscription = ? AND event_key = ?`, action, key).Scan(&exists)
@@ -133,9 +130,6 @@ func checkThresholdAlerts(db *sql.DB) int {
 		}
 	}
 	for _, kind := range kinds {
-		if kind == "threshold_expiry" {
-			continue // expiry is delivered to the linked user, not the admin
-		}
 		group := groups[kind]
 		signature := signatureOf(group)
 		last := lastEventMeta(db, kind)

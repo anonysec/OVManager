@@ -4,6 +4,7 @@ package audit
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
 	"log"
 	"os"
@@ -50,9 +51,17 @@ func Path() string {
 	if p := strings.TrimSpace(os.Getenv(PathEnv)); p != "" {
 		return p
 	}
+	// A go test binary must never append to the host trail: the test data dir
+	// comes and goes, while the fallback file is sticky and shared with the
+	// running panel. Tests that need a specific file set OVMANAGER_AUDIT_PATH.
+	if isTestBinary() {
+		return filepath.Join(os.TempDir(), fmt.Sprintf("ovmanager-test-audit-%d.jsonl", os.Getpid()))
+	}
 	pathOnce.Do(resolveDefaultPath)
 	return defaultPath
 }
+
+func isTestBinary() bool { return flag.Lookup("test.v") != nil }
 
 var (
 	pathOnce    sync.Once

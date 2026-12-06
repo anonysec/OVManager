@@ -6,6 +6,7 @@ package audit
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -54,13 +55,27 @@ func TestPathFallsBackToDataDir(t *testing.T) {
 	t.Setenv(PathEnv, "")
 	t.Setenv("DataDir", filepath.Join(root, "data"))
 
-	got := Path()
+	resolveDefaultPath()
 	want := filepath.Join(root, "data", "audit.jsonl")
-	if got != want {
-		t.Fatalf("Path = %q, want the data-dir fallback %q", got, want)
+	if defaultPath != want {
+		t.Fatalf("Path = %q, want the data-dir fallback %q", defaultPath, want)
 	}
+	t.Setenv(PathEnv, want)
 	Record(nil, "admin", "Auth.Login", "info", "login", nil)
 	if lines := ReadLines(); len(lines) == 0 {
 		t.Fatal("fallback audit file was not written")
+	}
+}
+
+// TestPathStaysOutOfHostTrail: test binaries must never resolve the live audit
+// file, even when DataDir is unset and the fallback exists on the host.
+func TestPathStaysOutOfHostTrail(t *testing.T) {
+	t.Setenv(PathEnv, "")
+	p := Path()
+	if !strings.HasPrefix(p, os.TempDir()) {
+		t.Fatalf("test audit path = %q, want a temp file", p)
+	}
+	if strings.HasPrefix(p, "/var/lib/ovmanager") || strings.HasPrefix(p, "/var/log/ovmanager") {
+		t.Fatalf("test audit path points at the host trail: %q", p)
 	}
 }

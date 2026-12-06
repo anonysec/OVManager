@@ -346,8 +346,6 @@ const ServerStats = () => {
     for (const u of users || []) {
       if (!u?.name) continue;
       const reasons = [];
-      const d = daysUntil(u.expiry_date);
-      if (d >= 0 && d <= 7) reasons.push('expiring');
       if (Number(u.total) > 0 && (Number(u.used || 0) / Number(u.total)) >= 0.85) reasons.push('quota');
       if (!u.is_active) reasons.push('disabled');
       if (reasons.length) rows.push({ user: u, reasons });
@@ -717,7 +715,7 @@ const ServerStats = () => {
                     <div role="status">
                       <EmptyState
                         title={t('allSystemsClear', 'All systems clear')}
-                        description={t('noAttentionDesc', 'No expiring, over-quota or disabled users right now.')}
+                        description={t('noAttentionDesc', 'No over-quota or disabled users right now.')}
                       />
                     </div>
                   )

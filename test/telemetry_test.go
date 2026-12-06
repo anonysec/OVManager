@@ -132,8 +132,8 @@ func TestNotificationsShape(t *testing.T) {
 	}
 	_, body := doJSON(t, http.MethodGet, srv.URL+"/api/notifications/", token, nil)
 	items, _ := body["data"].([]any)
-	if len(items) != 2 {
-		t.Fatalf("len(data) = %d, want 2 (%v)", len(items), items)
+	if len(items) != 1 {
+		t.Fatalf("len(data) = %d, want only the offline node (%v)", len(items), items)
 	}
 	got := map[string]string{}
 	for _, it := range items {
@@ -148,8 +148,8 @@ func TestNotificationsShape(t *testing.T) {
 	if _, ok := got["threshold_usage:bob"]; ok {
 		t.Fatalf("usage rows must stay out of the inbox: %v", got)
 	}
-	if title := got["threshold_expiry:ann"]; title != "ann expires in 2 day(s)" {
-		t.Fatalf("expiry title = %q", title)
+	if _, ok := got["threshold_expiry:ann"]; ok {
+		t.Fatalf("expiry warnings must stay out of the admin inbox: %v", got)
 	}
 }
 

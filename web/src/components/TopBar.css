@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT */
 
 .ops-userbar { display: flex; align-items: center; gap: 14px; justify-content: flex-end; }
-.ops-userbar button:not(.lang-option):not(.profile-trigger):not(.topbar-search-trigger) { width: 36px; height: 36px; display: grid; place-items: center; background: transparent; color: var(--muted); border: 0; cursor: pointer; font-size: 20px; border-radius: 9px; transition: color .15s ease, background .15s ease; }
+.ops-userbar .icon-btn:not(.lang-option):not(.profile-trigger):not(.topbar-search-trigger) { width: 36px; height: 36px; display: grid; place-items: center; background: transparent; color: var(--muted); border: 0; cursor: pointer; font-size: 20px; border-radius: 9px; transition: color .15s ease, background .15s ease; }
 .ops-userbar button:not(.lang-option):hover { color: var(--text-primary); background: var(--surface-hover); }
 
 /* ===== USER CORNER (right side of topbar) ===== */

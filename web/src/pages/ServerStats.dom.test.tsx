@@ -195,7 +195,7 @@ describe('ServerStats resilience', () => {
     await waitFor(() => expect(screen.getByText('Node edge-1 unreachable')).toBeTruthy());
   });
 
-  it('lists users needing attention with reasons', async () => {
+  it('lists quota/disabled users needing attention without expiry noise', async () => {
     baseMock((url) => {
       if (url.includes('users')) {
         const soon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
@@ -213,9 +213,9 @@ describe('ServerStats resilience', () => {
     renderStats();
     await waitFor(() => expect(screen.getByText('Needs attention')).toBeTruthy());
     fireEvent.click(screen.getByText('Needs attention'));
-    await waitFor(() => expect(screen.getByText('soon')).toBeTruthy());
-    expect(screen.getByText('full')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('full')).toBeTruthy());
     expect(screen.getByText('off')).toBeTruthy();
+    expect(screen.queryByText('soon')).toBeNull();
     expect(screen.queryByText('fine')).toBeNull();
   });
 

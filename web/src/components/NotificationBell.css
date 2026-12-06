@@ -22,9 +22,13 @@
 }
 .notification-popover.is-open { display: block; }
 .notif-head { display:flex; align-items:center; justify-content:space-between; gap: var(--space-2); margin-bottom: 10px; }
-.notif-head strong { font-family: var(--font-display); font-size: var(--font-size-md); }
-.notif-head-actions { display:flex; align-items:center; gap: var(--space-2); }
+.notif-head strong { font-family: var(--font-display); font-size: var(--font-size-md); white-space: nowrap; }
+.notif-head-actions { display:flex; align-items:center; gap: var(--space-2); flex: 0 0 auto; }
 .notif-dismiss-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
   min-height: 32px;
   padding: 0 var(--space-3);
   border: 1px solid var(--line);
