@@ -194,20 +194,8 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) issueActivationToken(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		ExpiresDays *int `json:"expires_days"`
-	}
-	if !decodeBody(w, r, &req) {
+	if !decodeBody(w, r, &struct{}{}) {
 		return
-	}
-	days := 7
-	if req.ExpiresDays != nil {
-		d := *req.ExpiresDays
-		if d < 1 || d > 30 {
-			auth.WriteValidation(w, "expires_days", "Input should be between 1 and 30")
-			return
-		}
-		days = d
 	}
 	uuidStr := r.PathValue("uuid")
 	var userID int64
@@ -223,14 +211,13 @@ func (h *Handler) issueActivationToken(w http.ResponseWriter, r *http.Request) {
 	tokenHex := hex.EncodeToString(raw)
 	hash := sha256.Sum256(raw)
 	hashHex := hex.EncodeToString(hash[:])
-	expiresAt := float64(time.Now().UnixNano())/1e9 + float64(days*24*60*60)
-	if _, err := h.Svc.DB().ExecContext(r.Context(), `UPDATE User SET activation_token_hash = ?, activation_token_expires_at = ? WHERE id = ?`,
-		hashHex, expiresAt, userID); err != nil {
+	if _, err := h.Svc.DB().ExecContext(r.Context(), `UPDATE User SET activation_token_hash = ?, activation_token_expires_at = NULL WHERE id = ?`,
+		hashHex, userID); err != nil {
 		auth.WriteDetail(w, http.StatusInternalServerError, "could not persist token")
 		return
 	}
 	audit.Record(h.Svc.DB(), h.actor(r), "User.ActivationIssue", "info",
-		"Activation token issued.", map[string]any{"target": uuidStr, "days": days})
+		"Activation token issued.", map[string]any{"target": uuidStr})
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Pragma", "no-cache")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -238,8 +225,7 @@ func (h *Handler) issueActivationToken(w http.ResponseWriter, r *http.Request) {
 		Success: true,
 		Msg:     "Activation token issued. Show it once; it will not be displayed again.",
 		Data: map[string]any{
-			"token":      tokenHex,
-			"expires_at": time.Unix(int64(expiresAt), 0).UTC().Format(time.RFC3339),
+			"token": tokenHex,
 		},
 	})
 }

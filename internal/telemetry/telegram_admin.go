@@ -298,14 +298,14 @@ func cmdNewUser(m *msgCtx) {
 	}
 	if u != nil {
 		msg += "\n\n" + tgUserDetail(u)
-		if raw, err := tgIssueActivation(db, u, 7); err == nil {
+		if raw, err := tgIssueActivation(db, u); err == nil {
 			msg += "\n\n🔑 Invite: " + tgActivationLink(m.token, raw)
 		}
 	}
 	m.reply(msg, ownerMenuBackKB())
 }
 
-func tgIssueActivation(db *sql.DB, u *tgUser, days int) (string, error) {
+func tgIssueActivation(db *sql.DB, u *tgUser) (string, error) {
 	tgInlineActivations.Delete(u.ID)
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
@@ -313,13 +313,12 @@ func tgIssueActivation(db *sql.DB, u *tgUser, days int) (string, error) {
 	}
 	tokenHex := hex.EncodeToString(raw)
 	hash := sha256.Sum256(raw)
-	expires := float64(time.Now().UnixNano())/1e9 + float64(days*24*60*60)
-	if _, err := db.Exec(`UPDATE User SET activation_token_hash = ?, activation_token_expires_at = ? WHERE id = ?`,
-		hex.EncodeToString(hash[:]), expires, u.ID); err != nil {
+	if _, err := db.Exec(`UPDATE User SET activation_token_hash = ?, activation_token_expires_at = NULL WHERE id = ?`,
+		hex.EncodeToString(hash[:]), u.ID); err != nil {
 		return "", err
 	}
 	audit.Record(db, "telegram-bot", "User.ActivationIssue", "info", "Activation token issued via Telegram.",
-		map[string]any{"target": u.Name, "days": days})
+		map[string]any{"target": u.Name})
 	return tokenHex, nil
 }
 
@@ -333,26 +332,20 @@ func tgActivationLink(botToken, tokenHex string) string {
 func cmdInvite(m *msgCtx) {
 	fields := strings.Fields(m.arg)
 	if len(fields) == 0 {
-		m.reply("⚠️ Usage: <code>/invite &lt;user&gt; [days]</code>", ownerMenuBackKB())
+		m.reply("⚠️ Usage: <code>/invite &lt;user&gt;</code>", ownerMenuBackKB())
 		return
 	}
 	u, err := tgFindUser(m.db, fields[0])
 	if err != nil {
-		m.reply("⚠️ Usage: <code>/invite &lt;user&gt; [days]</code>", ownerMenuBackKB())
+		m.reply("⚠️ Usage: <code>/invite &lt;user&gt;</code>", ownerMenuBackKB())
 		return
 	}
-	days := 7
-	if len(fields) > 1 {
-		if n, err := strconv.Atoi(fields[1]); err == nil && n >= 1 && n <= 30 {
-			days = n
-		}
-	}
-	raw, err := tgIssueActivation(m.db, u, days)
+	raw, err := tgIssueActivation(m.db, u)
 	if err != nil {
 		m.reply("❌ Could not issue an invite.", ownerMenuBackKB())
 		return
 	}
-	m.reply("🔑 <b>Invite for "+tgEsc(u.Name)+"</b> (valid "+strconv.Itoa(days)+" days)\n\n"+tgActivationLink(m.token, raw)+"\n\nShow it once; it will not be displayed again.", ownerMenuBackKB())
+	m.reply("🔑 <b>Invite for "+tgEsc(u.Name)+"</b>\n\n"+tgActivationLink(m.token, raw)+"\n\nOne-time link. It stays valid until used, revoked, or replaced. Show it once.", ownerMenuBackKB())
 }
 
 func cmdRevoke(m *msgCtx) {
@@ -518,7 +511,7 @@ func tgKickUser(db *sql.DB, u *tgUser) (int, []string) {
 func cmdHelp(m *msgCtx) {
 	db, chatID := m.db, m.chatID
 	if tgIsAdmin(db, chatID) {
-		m.reply("ℹ️ <b>Owner commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt; [days]\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node — read-only status\n💾 /backup, /backups (restore in panel)\n⚙️ /settings, /set\n📈 /top\n📜 /audit\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user for management buttons.", ownerMenuBackKB())
+		m.reply("ℹ️ <b>Owner commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt;\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node — read-only status\n💾 /backup, /backups (restore in panel)\n⚙️ /settings, /set\n📈 /top\n📜 /audit\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user for management buttons.", ownerMenuBackKB())
 		return
 	}
 	if u, err := userByChat(db, chatID); err == nil && u != nil {
@@ -601,7 +594,7 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 			audit.Record(db, "telegram-bot", "User.Kick", "info", "Sessions kicked via Telegram.", map[string]any{"target": u.Name, "killed": killed})
 			m.reply(msg, tgUserKeyboard(u))
 		case "invite":
-			raw, err := tgIssueActivation(db, u, 7)
+			raw, err := tgIssueActivation(db, u)
 			if err != nil {
 				m.reply("❌ Could not issue an invite.", ownerMenuBackKB())
 			} else {
@@ -664,25 +657,20 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 }
 
 type inlineActivation struct {
-	token   string
-	expires time.Time
+	token string
 }
 
 var tgInlineActivations sync.Map // userID -> inlineActivation
 
 func tgInlineActivationLink(db *sql.DB, botToken string, u *tgUser) string {
 	if v, ok := tgInlineActivations.Load(u.ID); ok {
-		ia := v.(inlineActivation)
-		if time.Now().Before(ia.expires) {
-			return tgActivationLink(botToken, ia.token)
-		}
-		tgInlineActivations.Delete(u.ID)
+		return tgActivationLink(botToken, v.(inlineActivation).token)
 	}
-	token, err := tgIssueActivation(db, u, 7)
+	token, err := tgIssueActivation(db, u)
 	if err != nil {
 		return ""
 	}
-	tgInlineActivations.Store(u.ID, inlineActivation{token: token, expires: time.Now().Add(time.Hour)})
+	tgInlineActivations.Store(u.ID, inlineActivation{token: token})
 	return tgActivationLink(botToken, token)
 }
 

@@ -893,10 +893,8 @@ func redeemActivation(ctx context.Context, db *sql.DB, token string, chatID int6
 		err := conn.QueryRowContext(ctx,
 			`SELECT uuid, name, telegram_chat_id, is_active, total, used, expiry_date
 			 FROM User
-			 WHERE activation_token_hash = ?
-			   AND activation_token_expires_at IS NOT NULL
-			   AND activation_token_expires_at > ?`,
-			hashHex, nowSecs()).Scan(&uuid, &name, &priorChat, &isActive, &total, &used, &expiry)
+			 WHERE activation_token_hash = ?`,
+			hashHex).Scan(&uuid, &name, &priorChat, &isActive, &total, &used, &expiry)
 		if err == sql.ErrNoRows {
 			_, _ = conn.ExecContext(ctx, `ROLLBACK`)
 			txOpen = false
@@ -920,10 +918,8 @@ func redeemActivation(ctx context.Context, db *sql.DB, token string, chatID int6
 			     activation_token_hash = NULL,
 			     activation_token_expires_at = NULL
 			 WHERE activation_token_hash = ?
-			   AND is_active = 1
-			   AND activation_token_expires_at IS NOT NULL
-			   AND activation_token_expires_at > ?`,
-			chatID, hashHex, nowSecs())
+			   AND is_active = 1`,
+			chatID, hashHex)
 		if err != nil {
 			_, _ = conn.ExecContext(ctx, `ROLLBACK`)
 			txOpen = false

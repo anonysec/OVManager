@@ -116,8 +116,8 @@ func (s *stubTelegram) texts() []string {
 
 func TestBotActivationBinds(t *testing.T) {
 	conn := newBotDB(t)
-	_, _ = conn.Exec(`UPDATE User SET activation_token_hash = ?, activation_token_expires_at = ? WHERE uuid = 'u-aaa'`,
-		"e0e77a507412b120f6ede61f62295b1a7b2ff19d3dcc8f7253e51663470c888e", float64(time.Now().UnixNano())/1e9+3600)
+	_, _ = conn.Exec(`UPDATE User SET activation_token_hash = ?, activation_token_expires_at = NULL WHERE uuid = 'u-aaa'`,
+		"e0e77a507412b120f6ede61f62295b1a7b2ff19d3dcc8f7253e51663470c888e")
 	st := startStub(t, nil)
 	TgHandleText(conn, "tok", 999, 42, "/start aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
 	if len(st.sent) != 1 {
@@ -366,7 +366,7 @@ func TestBotUserActions(t *testing.T) {
 func TestBotInviteAndOwnerGuard(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/invite u-aaa 3")
+	TgHandleText(conn, "tok", 999, 999, "/invite u-aaa")
 	if !strings.Contains(st.texts()[0], "t.me/testbot?start=") {
 		t.Fatalf("invite = %q", st.texts()[0])
 	}
@@ -677,11 +677,11 @@ func TestAdminThresholdDoesNotSendExpiryAlerts(t *testing.T) {
 func TestBotActivationInviteAndRevoke(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/invite u-aaa 3")
+	TgHandleText(conn, "tok", 999, 999, "/invite u-aaa")
 	var hash, expires sql.NullString
 	_ = conn.QueryRow(`SELECT activation_token_hash, activation_token_expires_at FROM User WHERE uuid='u-aaa'`).Scan(&hash, &expires)
-	if !hash.Valid || hash.String == "" || !expires.Valid {
-		t.Fatalf("invite did not persist token: %v %v", hash, expires)
+	if !hash.Valid || hash.String == "" || expires.Valid {
+		t.Fatalf("invite should persist only a hash with no expiry: %v %v", hash, expires)
 	}
 	TgHandleText(conn, "tok", 999, 999, "/revoke u-aaa")
 	_ = conn.QueryRow(`SELECT activation_token_hash, activation_token_expires_at FROM User WHERE uuid='u-aaa'`).Scan(&hash, &expires)
