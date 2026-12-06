@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   FiDownload, FiSearch, FiPlus, FiCheck, FiWifi, FiUsers,
   FiEdit2, FiActivity, FiTrash2, FiClock, FiUserCheck, FiUserX, FiRefreshCw, FiMoreHorizontal, FiWifiOff,
+  FiSend, FiCopy,
 } from 'react-icons/fi';
 import apiClient from '../services/api';
 import { asList } from '../utils/apiData';
@@ -17,6 +18,7 @@ import { setDisplayTimezone } from '../utils/displayTimezone';
 import { formatBytes } from '../utils/format';
 import { buildSubscriptionLink } from '../utils/subscriptionLink';
 import { errorMessageOf } from '../utils/errorMessage';
+import { copyText } from '../utils/clipboard';
 import { createQueuedRefresh } from '../utils/queuedRefresh';
 import { userApiPath } from '../utils/userIdentifier';
 import UserFormModal from '../components/UserFormModal';
@@ -213,7 +215,7 @@ const UserManagement = () => {
     const term = searchTerm.trim().toLowerCase();
     return users.filter((user) => {
       if (term) {
-        const hay = `${user.name || ''} #${user.id || ''}`.toLowerCase();
+        const hay = `${user.name || ''} ${user.uuid || ''} #${user.id || ''}`.toLowerCase();
         if (!hay.includes(term)) return false;
       }
       const remaining = daysUntil(user.expiry_date);
@@ -590,7 +592,17 @@ const UserManagement = () => {
           <span className="dt-cell-main">
             <span className="dt-avatar" aria-hidden="true">{String(u.name || '?').slice(0, 1).toUpperCase()}</span>
             <span className="um-cell-main-text">
-              <span className="dt-cell-title">{u.name}</span>
+              <span className="dt-cell-title">
+                {u.name}
+                {u.telegram_linked && (
+                  <FiSend
+                    className="um-tg-badge"
+                    size={12}
+                    aria-label={t('telegramLinked', 'Linked to Telegram')}
+                    title={t('telegramLinked', 'Linked to Telegram')}
+                  />
+                )}
+              </span>
               <span className="dt-cell-sub um-cell-id">#{u.id}</span>
             </span>
           </span>
@@ -857,6 +869,13 @@ const UserManagement = () => {
           <button type="button" role="menuitem" className="um-rowmenu-item" onClick={() => { setRowMenu(null); handleToggleStatus(rowMenu.user); }}>
             {rowMenu.user.is_active ? <FiUserX size={14} aria-hidden="true" /> : <FiUserCheck size={14} aria-hidden="true" />} {rowMenu.user.is_active ? t('disableUser', 'Disable') : t('enableUser', 'Enable')}
           </button>
+          {getSubscriptionLink(rowMenu.user) && (
+            <button type="button" role="menuitem" className="um-rowmenu-item" onClick={async () => {
+              const ok = await copyText(getSubscriptionLink(rowMenu.user));
+              setRowMenu(null);
+              addToast(ok ? t('copied', 'Copied!') : t('copyFailed', 'Copy failed'), ok ? 'success' : 'error');
+            }}><FiCopy size={14} aria-hidden="true" /> {t('copySubscriptionLink', 'Copy subscription link')}</button>
+          )}
           <button type="button" role="menuitem" className="um-rowmenu-item" onClick={() => { setRowMenu(null); handleKick(rowMenu.user); }}><FiWifiOff size={14} aria-hidden="true" /> {t('kick', 'Kick')}</button>
           <button type="button" role="menuitem" className="um-rowmenu-item" onClick={() => { setRowMenu(null); handleResetUsage(rowMenu.user); }}><FiRefreshCw size={14} aria-hidden="true" /> {t('resetUsageButton', 'Reset usage')}</button>
         </div>,

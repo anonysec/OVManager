@@ -69,6 +69,9 @@ func tgBotUsername(token string) string {
 	return out.Result.Username
 }
 
+// BotUsername is the bot's @username, used to build activation links in the panel.
+func BotUsername(token string) string { return tgBotUsername(token) }
+
 func tgEsc(s string) string { return html.EscapeString(s) }
 
 func tgFindUser(db *sql.DB, q string) (*tgUser, error) {

@@ -23,6 +23,15 @@ const renderStrip = () => render(
 beforeEach(() => sessionStorage.clear());
 
 describe('AlertStrip dismissal', () => {
+  it('renders nothing when there are no alerts', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <AlertStrip items={[]} />
+      </MemoryRouter>,
+    );
+    expect(container.firstChild).toBeNull();
+  });
+
   it('always offers Dismiss all, even without an onClear callback', async () => {
     renderStrip();
     await screen.findByText('User u0 at 90% of quota');

@@ -659,7 +659,7 @@ const ServerStats = () => {
                 <div role="status">
                   <EmptyState
                     title={t('noNodes', 'No nodes')}
-                    description={t('noNodesDesc', 'Add a node to see its live status on the map and table.')}
+                    description={t('noNodesDesc', 'Add a node to see its live status.')}
                     actionLabel={t('addNode', 'Add node')}
                     onAction={() => navigate('/nodes')}
                   />

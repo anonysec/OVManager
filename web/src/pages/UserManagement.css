@@ -599,6 +599,25 @@
   height: 180px;
 }
 
+.ud-tg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ud-alert {
+  margin: var(--space-2) 0 0;
+  color: var(--danger-text);
+  font-size: var(--font-size-sm);
+}
+
+.ud-ok {
+  margin: var(--space-2) 0 0;
+  color: var(--success-text);
+  font-size: var(--font-size-sm);
+}
+
 .ud-note {
   margin: 0;
   padding: var(--space-2) var(--space-3);
@@ -954,6 +973,7 @@ input[type="checkbox"]:indeterminate::after {
 .um-cell-main-text { min-width: 0; text-align: start; display: flex; flex-direction: column; gap: 2px; }
 .um-cell-main-text .dt-cell-title { display: block; min-width: 0; }
 .um-cell-id { font-size: 11px; display: block; }
+.um-tg-badge { margin-inline-start: 6px; color: var(--info); vertical-align: -1px; }
 .um-status-online { color: var(--success-text); font-weight: 600; }
 
 /* Live status dot in the Last online cell: green while an event stream

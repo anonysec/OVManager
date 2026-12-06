@@ -291,11 +291,13 @@ export default function StreamChart({ period: initialPeriod = '24h' }: { period?
             )}
           </div>
 
-          <div className="ds-chart-ylabels" aria-hidden="true">
-            <span>{fmtAxis(plotPeak)}</span>
-            <span>{fmtAxis(plotPeak / 2)}</span>
-            <span>{fmtAxis(0)}</span>
-          </div>
+          {!isEmpty && (
+            <div className="ds-chart-ylabels" aria-hidden="true">
+              <span>{fmtAxis(plotPeak)}</span>
+              <span>{fmtAxis(plotPeak / 2)}</span>
+              <span>{fmtAxis(0)}</span>
+            </div>
+          )}
           <div className="ds-chart-xlabels" aria-hidden="true">
             {tickIdx.map((i) => (
               <span key={i}>{tickFmt(buckets[i].ts)}</span>

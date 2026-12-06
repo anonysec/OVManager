@@ -123,6 +123,8 @@ const GeneralSection = ({ shared, onEditingChange }: { shared?: SharedState; onE
 
 
   const panelUrl = urlPath ? `${window.location.origin}/${urlPath}/` : `${window.location.origin}/`;
+  const subRoot = String(shared?.data?.subscription_url_prefix || `${window.location.origin}/`).replace(/\/+$/, '');
+  const subBase = `${subRoot}/${subPrefix || 'sub'}/`;
 
   const editValueClean = editValue.trim().replace(/^\/+|\/+$/g, '');
   const pathChanged = editValueClean !== urlPath;
@@ -179,15 +181,23 @@ const GeneralSection = ({ shared, onEditingChange }: { shared?: SharedState; onE
           </div>
         )}
         <div className="sp-url-preview">
-          <span className="sp-label-xs">{t('panelUrl', 'Full URL')}</span>
+          <span className="sp-label-xs">{t('fullUrl', 'Full URL')}</span>
           <a href={panelUrl} target="_blank" rel="noopener noreferrer" className="sp-link">
             {panelUrl} <FiExternalLink size={12} />
           </a>
+          <button
+            type="button"
+            className="sp-icon-btn"
+            aria-label={t('copy', 'Copy')}
+            onClick={async () => { if (await copyText(panelUrl)) addToast(t('copied', 'Copied!'), 'success'); }}
+          >
+            <FiCopy size={12} aria-hidden="true" />
+          </button>
         </div>
         <p className="sp-hint">{urlPath ? t('urlpathActive', 'Panel served at /{path}/. Clear to serve at root.', { path: urlPath }) : t('urlpathRoot', 'Panel served at root (/).')}</p>
       </Card>
 
-      <Card title={t('subscriptionLinkCard', 'Subscription Path')} icon={FiLink}>
+      <Card title={t('subscriptionPathCard', 'Subscription path')} icon={FiLink}>
         <div className="sp-url-row">
           <code className="sp-code sp-code--muted">{subPrefix || t('notSet', '(uses panel origin)')}</code>
           {!subPrefixEditing && (
@@ -198,7 +208,7 @@ const GeneralSection = ({ shared, onEditingChange }: { shared?: SharedState; onE
         </div>
         {subPrefixEditing && (
           <div className="sp-inline-edit">
-            <label className="sr-only" htmlFor="general-subprefix">{t('subscriptionLinkCard', 'Subscription Path')}</label>
+            <label className="sr-only" htmlFor="general-subprefix">{t('subscriptionPathCard', 'Subscription path')}</label>
             <input id="general-subprefix" ref={subInputRef} type="text" value={subPrefixValue} placeholder="sub" onChange={e => setSubPrefixValue(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveSubPrefix(); if (e.key === 'Escape') setSubPrefixEditing(false); }} className="sp-input" />
             <div className="sp-row-btns">
               <LoadingButton className="btn btn-sm" isLoading={subPrefixSaving} onClick={saveSubPrefix}><FiCheck size={12} /> {t('save', 'Save')}</LoadingButton>
@@ -206,6 +216,20 @@ const GeneralSection = ({ shared, onEditingChange }: { shared?: SharedState; onE
             </div>
           </div>
         )}
+        <div className="sp-url-preview">
+          <span className="sp-label-xs">{t('fullUrl', 'Full URL')}</span>
+          <a href={subBase} target="_blank" rel="noopener noreferrer" className="sp-link">
+            {subBase} <FiExternalLink size={12} />
+          </a>
+          <button
+            type="button"
+            className="sp-icon-btn"
+            aria-label={t('copy', 'Copy')}
+            onClick={async () => { if (await copyText(subBase)) addToast(t('copied', 'Copied!'), 'success'); }}
+          >
+            <FiCopy size={12} aria-hidden="true" />
+          </button>
+        </div>
         <p className="sp-hint">{t('subscriptionLinkDesc', 'Path segment used in user subscription links. Cannot be empty — root serves the panel.')}</p>
       </Card>
 

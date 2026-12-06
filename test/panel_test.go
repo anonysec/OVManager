@@ -63,7 +63,8 @@ DROP TABLE IF EXISTS User;
 CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR UNIQUE, sub_token VARCHAR DEFAULT '', name VARCHAR UNIQUE, total BIGINT,
   used BIGINT, last_node_usage BIGINT DEFAULT 0, node_usage VARCHAR DEFAULT '{}',
   max_logins INTEGER DEFAULT 1, expiry_date DATE, is_active BOOLEAN DEFAULT 1,
-  last_online DATETIME, tag VARCHAR);
+  last_online DATETIME, tag VARCHAR, telegram_chat_id INTEGER, activation_token_hash VARCHAR(64),
+  activation_token_expires_at REAL);
 CREATE TABLE IF NOT EXISTS Delivered (id INTEGER PRIMARY KEY AUTOINCREMENT, subscription TEXT NOT NULL,
   event_key TEXT NOT NULL, ts REAL NOT NULL, UNIQUE (subscription, event_key));
 DROP TABLE IF EXISTS UserNodeUsage;

@@ -8,7 +8,7 @@
  * what the nodes have counted since they were first seen.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '../i18n';
 
 vi.mock('../services/api', () => ({
@@ -75,5 +75,39 @@ describe('UserDetailModal null fields', () => {
     await waitFor(() => expect(document.querySelector('.ud-avatar')).toBeTruthy());
     expect(document.querySelector('.ud-avatar')?.textContent).toBe('?');
     expect(document.querySelector('.ud-uuid')?.textContent).toBe('—');
+  });
+});
+
+describe('UserDetailModal Telegram invite', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+
+  it('creates a one-time invite link and shows it once', async () => {
+    (apiClient.get as any).mockResolvedValue(ok({ days: [] }));
+    (apiClient.post as any).mockResolvedValue(ok({ token: 'abc123', link: 'https://t.me/SManagerBot?start=abc123' }));
+    render(
+      <UserDetailModal
+        user={{ id: 7, uuid: 'u-7', name: 'tguser', used: 0, total: GIB, is_active: true, max_logins: 1, telegram_linked: false, invite_pending: false }}
+        isOpen
+        onClose={() => {}}
+      />
+    );
+    await screen.findByText(/Not linked to Telegram/);
+    fireEvent.click(screen.getByRole('button', { name: 'Create invite link' }));
+    expect(await screen.findByText('https://t.me/SManagerBot?start=abc123')).toBeTruthy();
+    expect(apiClient.post).toHaveBeenCalledWith('/users/u-7/activation', {});
+    expect(screen.getByText(/shown only once/)).toBeTruthy();
+  });
+
+  it('does not offer an invite when the chat is already linked', async () => {
+    (apiClient.get as any).mockResolvedValue(ok({ days: [] }));
+    render(
+      <UserDetailModal
+        user={{ id: 8, uuid: 'u-8', name: 'linked', used: 0, total: GIB, is_active: true, max_logins: 1, telegram_linked: true, telegram_chat_id: 4242 }}
+        isOpen
+        onClose={() => {}}
+      />
+    );
+    expect(await screen.findByText('Linked to Telegram')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Create invite link' })).toBeNull();
   });
 });

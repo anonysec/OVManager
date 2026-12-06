@@ -31,33 +31,44 @@ type userRow struct {
 	Tag                    sql.NullString
 	ActivationTokenHash    sql.NullString
 	ActivationTokenExpires sql.NullFloat64
+	TelegramChatID         sql.NullInt64
 }
 
-const userCols = `id, uuid, COALESCE(sub_token, '') AS sub_token, name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active, last_online, tag, NULL AS last_login_ip`
+const userCols = `id, uuid, COALESCE(sub_token, '') AS sub_token, name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active, last_online, tag, NULL AS last_login_ip, telegram_chat_id, activation_token_hash`
 
 func scanUser(row interface{ Scan(...any) error }) (userRow, error) {
 	var u userRow
 	err := row.Scan(&u.ID, &u.UUID, &u.SubToken, &u.Name, &u.Total, &u.Used, &u.LastNodeUsage, &u.NodeUsage,
-		&u.MaxLogins, &u.ExpiryDate, &u.IsActive, &u.LastOnline, &u.Tag, &u.LastLoginIP)
+		&u.MaxLogins, &u.ExpiryDate, &u.IsActive, &u.LastOnline, &u.Tag, &u.LastLoginIP, &u.TelegramChatID, &u.ActivationTokenHash)
 	return u, err
 }
 
 // base renders the Users response model (backend).
 func (u userRow) base() map[string]any {
 	return map[string]any{
-		"id":            u.ID,
-		"name":          u.Name,
-		"is_active":     u.IsActive != 0,
-		"total":         u.Total,
-		"used":          u.Used,
-		"max_logins":    u.MaxLogins,
-		"expiry_date":   u.date(),
-		"uuid":          u.UUID,
-		"sub_token":     u.SubToken,
-		"last_online":   u.lastOnline(),
-		"last_login_ip": u.lastLoginIP(),
-		"tag":           u.tag(),
+		"id":               u.ID,
+		"name":             u.Name,
+		"is_active":        u.IsActive != 0,
+		"total":            u.Total,
+		"used":             u.Used,
+		"max_logins":       u.MaxLogins,
+		"expiry_date":      u.date(),
+		"uuid":             u.UUID,
+		"sub_token":        u.SubToken,
+		"last_online":      u.lastOnline(),
+		"last_login_ip":    u.lastLoginIP(),
+		"tag":              u.tag(),
+		"telegram_chat_id": u.telegramChatID(),
+		"telegram_linked":  u.TelegramChatID.Valid && u.TelegramChatID.Int64 > 0,
+		"invite_pending":   u.ActivationTokenHash.Valid && u.ActivationTokenHash.String != "",
 	}
+}
+
+func (u userRow) telegramChatID() any {
+	if u.TelegramChatID.Valid && u.TelegramChatID.Int64 > 0 {
+		return u.TelegramChatID.Int64
+	}
+	return nil
 }
 
 // read from the live snapshot the telemetry collector keeps.
@@ -230,7 +241,7 @@ func DeleteAccount(db *sql.DB, userID int64, keepOne bool) (DeleteResult, error)
 
 	// Read the full undo snapshot outside the transaction for the same
 	// lock-upgrade reason; the insert still happens inside it.
-	snap, _ := scanUser(db.QueryRow(`SELECT id, uuid, COALESCE(sub_token, ''), name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active, last_online, tag, NULL AS last_login_ip FROM User WHERE id = ?`, userID))
+	snap, _ := scanUser(db.QueryRow(`SELECT id, uuid, COALESCE(sub_token, ''), name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active, last_online, tag, NULL AS last_login_ip, telegram_chat_id, activation_token_hash FROM User WHERE id = ?`, userID))
 	if snap.ID == 0 {
 		snap = userRow{ID: userID, UUID: uuid, Name: name}
 	}

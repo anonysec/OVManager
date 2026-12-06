@@ -34,9 +34,11 @@ CREATE TABLE Session (id INTEGER PRIMARY KEY, token_hash VARCHAR UNIQUE, usernam
 CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR UNIQUE, sub_token VARCHAR DEFAULT '', name VARCHAR UNIQUE,
   total BIGINT, used BIGINT, last_node_usage BIGINT DEFAULT 0, node_usage VARCHAR DEFAULT '{}',
   max_logins INTEGER DEFAULT 1 NOT NULL, expiry_date DATE, is_active BOOLEAN DEFAULT 1,
-  last_online DATETIME, tag VARCHAR);
+  last_online DATETIME, tag VARCHAR, telegram_chat_id INTEGER, activation_token_hash VARCHAR(64),
+  activation_token_expires_at REAL);
 CREATE TABLE Setting (id INTEGER PRIMARY KEY, default_days INTEGER DEFAULT 30,
-  default_traffic_gb INTEGER DEFAULT 100, default_max_users INTEGER DEFAULT 1);
+  default_traffic_gb INTEGER DEFAULT 100, default_max_users INTEGER DEFAULT 1,
+  bot_token VARCHAR, bot_enabled BOOLEAN DEFAULT 0, owner_telegram_id INTEGER);
 CREATE TABLE Node (id INTEGER PRIMARY KEY, name VARCHAR, address VARCHAR,
   status BOOLEAN DEFAULT 1, key VARCHAR, extra_ports VARCHAR DEFAULT '', settings TEXT DEFAULT '{}');
 CREATE TABLE UserTrafficDaily (id INTEGER PRIMARY KEY, user_id INTEGER, day TEXT, bytes BIGINT);

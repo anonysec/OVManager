@@ -469,3 +469,69 @@ func TestCreateUsesTheUnlimitedDefault(t *testing.T) {
 		t.Errorf("max_logins = %d, want 0 (unlimited)", maxLogins)
 	}
 }
+
+// TestUsersActivationInviteAndRevoke covers the panel-side Telegram invite:
+// a one-time hash with no expiry, the linked/pending flags in the list view,
+// case-insensitive UUID search, and revoke clearing the invite.
+func TestUsersActivationInviteAndRevoke(t *testing.T) {
+	conn, base, token := authedServer(t)
+	res, body := doJSON(t, http.MethodPost, base+"/api/users/", token, map[string]any{"name": "invitee"})
+	res.Body.Close()
+	if res.StatusCode != 200 {
+		t.Fatalf("create = %d %v", res.StatusCode, body)
+	}
+	uuidStr := body["data"].(map[string]any)["uuid"].(string)
+
+	res, body = doJSON(t, http.MethodPost, base+"/api/users/"+uuidStr+"/activation", token, map[string]any{})
+	res.Body.Close()
+	if res.StatusCode != 200 || body["success"] != true {
+		t.Fatalf("activation = %d %v", res.StatusCode, body)
+	}
+	data := body["data"].(map[string]any)
+	if tok, _ := data["token"].(string); len(tok) != 64 {
+		t.Fatalf("token = %v", data["token"])
+	}
+	if data["link"] != "" {
+		t.Fatalf("link without bot token = %v", data["link"])
+	}
+	var hash sql.NullString
+	var expires sql.NullFloat64
+	if err := conn.QueryRow(`SELECT activation_token_hash, activation_token_expires_at FROM User WHERE uuid = ?`, uuidStr).Scan(&hash, &expires); err != nil {
+		t.Fatal(err)
+	}
+	if !hash.Valid || hash.String == "" || expires.Valid {
+		t.Fatalf("invite should be hash-only with no expiry: hash=%v expires=%v", hash, expires)
+	}
+
+	res, body = doJSON(t, http.MethodGet, base+"/api/users/?search="+strings.ToUpper(uuidStr), token, nil)
+	res.Body.Close()
+	users, _ := body["data"].(map[string]any)["users"].([]any)
+	if res.StatusCode != 200 || len(users) != 1 {
+		t.Fatalf("uuid search = %d %v", res.StatusCode, body)
+	}
+	got := users[0].(map[string]any)
+	if got["invite_pending"] != true || got["telegram_linked"] != false {
+		t.Fatalf("invite flags = %v", got)
+	}
+	if _, err := conn.Exec(`UPDATE User SET telegram_chat_id = 4242 WHERE uuid = ?`, uuidStr); err != nil {
+		t.Fatal(err)
+	}
+	res, body = doJSON(t, http.MethodGet, base+"/api/users/?search=invitee", token, nil)
+	res.Body.Close()
+	got = body["data"].(map[string]any)["users"].([]any)[0].(map[string]any)
+	if got["telegram_linked"] != true || got["telegram_chat_id"] != float64(4242) {
+		t.Fatalf("linked flags = %v", got)
+	}
+
+	res, body = doJSON(t, http.MethodPost, base+"/api/users/"+uuidStr+"/activation/revoke", token, nil)
+	res.Body.Close()
+	if res.StatusCode != 200 || body["success"] != true {
+		t.Fatalf("revoke = %d %v", res.StatusCode, body)
+	}
+	if err := conn.QueryRow(`SELECT activation_token_hash FROM User WHERE uuid = ?`, uuidStr).Scan(&hash); err != nil {
+		t.Fatal(err)
+	}
+	if hash.Valid && hash.String != "" {
+		t.Fatalf("invite not revoked: %v", hash)
+	}
+}

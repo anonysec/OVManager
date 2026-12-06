@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FiAlertOctagon, FiAlertTriangle, FiCheckCircle, FiChevronDown, FiInfo, FiX } from 'react-icons/fi';
+import { FiAlertOctagon, FiAlertTriangle, FiChevronDown, FiInfo, FiX } from 'react-icons/fi';
 import { fmtDateTime } from '../../utils/time';
 import { ALERTS_DISMISSED_EVENT, clearDismissedAlerts, dismissAlerts, readDismissedAlerts } from '../../utils/notifPrefs';
 
@@ -94,14 +94,7 @@ export default function AlertStrip({ items, onClear }: { items?: AlertItem[] | n
         </div>
       );
     }
-    return (
-      <div className="ds-alerts ds-alerts--clear" role="status" aria-live="polite">
-        <span className="ds-alerts-icon" aria-hidden="true"><FiCheckCircle /></span>
-        <span className="ds-alerts-text">
-          {t('allSystemsClear', 'All systems clear')}
-        </span>
-      </div>
-    );
+    return null;
   }
 
   const grouped: Record<GroupKey, AlertItem[]> = { error: [], warning: [], info: [] };

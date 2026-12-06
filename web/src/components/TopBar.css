@@ -262,3 +262,19 @@ html[data-theme="light"] .topbar-search-trigger kbd {
 .ops-breadcrumb ol {
   justify-content: flex-start;
 }
+
+/* Phone: the search control collapses to its icon so the brand, search and
+   theme/notifications fit on one row instead of overflowing the viewport. */
+@media (max-width: 767.98px) {
+  .topbar-search-trigger {
+    min-width: 38px;
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .topbar-search-trigger span,
+  .topbar-search-trigger kbd {
+    display: none;
+  }
+}

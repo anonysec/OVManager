@@ -44,6 +44,7 @@ func (h *Handler) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET /users/{$}", guard(h.list))
 	mux.HandleFunc("POST /users/{$}", guard(h.create))
 	mux.HandleFunc("POST /users/{uuid}/activation", guard(h.issueActivationToken))
+	mux.HandleFunc("POST /users/{uuid}/activation/revoke", guard(h.revokeActivationToken))
 	mux.HandleFunc("POST /users/purge", guard(h.purge))
 	mux.HandleFunc("POST /users/{uuid}/reset-usage", guard(h.resetUsage))
 	mux.HandleFunc("PUT /users/{uuid}", guard(h.update))
@@ -151,12 +152,12 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	var total int64
 	if serverFilter {
 		like := "%" + escapeLike(search) + "%"
-		if err := h.Svc.DB().QueryRowContext(r.Context(), `SELECT COUNT(*) FROM User WHERE name LIKE ? ESCAPE '\'`, like).Scan(&total); err != nil {
+		if err := h.Svc.DB().QueryRowContext(r.Context(), `SELECT COUNT(*) FROM User WHERE LOWER(name) LIKE LOWER(?) ESCAPE '\' OR LOWER(uuid) LIKE LOWER(?) ESCAPE '\'`, like, like).Scan(&total); err != nil {
 			auth.WriteDetail(w, http.StatusInternalServerError, "Could not list users")
 			return
 		}
-		res, err := h.Svc.DB().QueryContext(r.Context(), `SELECT `+userCols+` FROM User WHERE name LIKE ? ESCAPE '\' ORDER BY id LIMIT ? OFFSET ?`,
-			like, pageSize, (page-1)*pageSize)
+		res, err := h.Svc.DB().QueryContext(r.Context(), `SELECT `+userCols+` FROM User WHERE LOWER(name) LIKE LOWER(?) ESCAPE '\' OR LOWER(uuid) LIKE LOWER(?) ESCAPE '\' ORDER BY id LIMIT ? OFFSET ?`,
+			like, like, pageSize, (page-1)*pageSize)
 		if err != nil {
 			auth.WriteDetail(w, http.StatusInternalServerError, "Could not list users")
 			return
@@ -218,6 +219,13 @@ func (h *Handler) issueActivationToken(w http.ResponseWriter, r *http.Request) {
 	}
 	audit.Record(h.Svc.DB(), h.actor(r), "User.ActivationIssue", "info",
 		"Activation token issued.", map[string]any{"target": uuidStr})
+	link := ""
+	var botToken string
+	if err := h.Svc.DB().QueryRowContext(r.Context(), `SELECT COALESCE(bot_token, '') FROM Setting LIMIT 1`).Scan(&botToken); err == nil {
+		if username := telemetry.BotUsername(strings.TrimSpace(botToken)); username != "" {
+			link = "https://t.me/" + username + "?start=" + tokenHex
+		}
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Pragma", "no-cache")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -226,8 +234,25 @@ func (h *Handler) issueActivationToken(w http.ResponseWriter, r *http.Request) {
 		Msg:     "Activation token issued. Show it once; it will not be displayed again.",
 		Data: map[string]any{
 			"token": tokenHex,
+			"link":  link,
 		},
 	})
+}
+
+func (h *Handler) revokeActivationToken(w http.ResponseWriter, r *http.Request) {
+	uuidStr := r.PathValue("uuid")
+	res, err := h.Svc.DB().ExecContext(r.Context(), `UPDATE User SET activation_token_hash = NULL, activation_token_expires_at = NULL WHERE uuid = ?`, uuidStr)
+	if err != nil {
+		auth.WriteDetail(w, http.StatusInternalServerError, "could not revoke token")
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		userNotFound(w)
+		return
+	}
+	audit.Record(h.Svc.DB(), h.actor(r), "User.ActivationRevoke", "info",
+		"Activation token revoked.", map[string]any{"target": uuidStr})
+	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "Activation token revoked."})
 }
 
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {

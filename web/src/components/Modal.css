@@ -90,3 +90,10 @@
   gap: 10px;
   margin-top: 4px;
 }
+
+/* Phone: leave the dialog almost the full screen and stack paired fields. */
+@media (max-width: 560px) {
+  .modal-backdrop { padding: 10px; }
+  .modal-window { max-height: 94vh; }
+  .modal-grid { grid-template-columns: 1fr; }
+}
