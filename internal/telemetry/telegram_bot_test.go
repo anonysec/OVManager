@@ -692,3 +692,30 @@ func TestBotActivationInviteAndRevoke(t *testing.T) {
 		t.Fatalf("revoke reply = %q", st.texts()[len(st.texts())-1])
 	}
 }
+
+func TestBotUsersPaginationAndBack(t *testing.T) {
+	conn := newBotDB(t)
+	for i := 0; i < 24; i++ {
+		if _, err := conn.Exec(`INSERT INTO User (uuid, sub_token, name, total, used, expiry_date, is_active, max_logins) VALUES (?, '', ?, NULL, 0, '2030-01-01', 1, 1)`, fmt.Sprintf("u-%02d", i), fmt.Sprintf("user%02d", i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st := startStub(t, nil)
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "users:0", "u1", 100)
+	if len(st.edited) == 0 {
+		t.Fatalf("users page did not edit: %v", st.sent)
+	}
+	page1 := fmt.Sprint(st.edited[0]["text"])
+	if !strings.Contains(page1, "page 1/2") || !strings.Contains(fmt.Sprint(st.edited[0]["reply_markup"]), "users:20") || !strings.Contains(fmt.Sprint(st.edited[0]["reply_markup"]), "⬅️ Back") {
+		t.Fatalf("page1 = %q / %v", page1, st.edited[0]["reply_markup"])
+	}
+	st.edited = nil
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "users:20", "u2", 101)
+	if len(st.edited) == 0 {
+		t.Fatal("page2 not edited")
+	}
+	page2 := fmt.Sprint(st.edited[0]["text"])
+	if !strings.Contains(page2, "page 2/2") || !strings.Contains(fmt.Sprint(st.edited[0]["reply_markup"]), "users:0") {
+		t.Fatalf("page2 = %q / %v", page2, st.edited[0]["reply_markup"])
+	}
+}

@@ -144,6 +144,7 @@ func dashboardText(db *sql.DB) string {
 
 func cmdUsers(m *msgCtx) {
 	db := m.db
+	const pageSize = 20
 	offset := 0
 	query := strings.TrimSpace(m.arg)
 	if query != "" && !strings.ContainsAny(query, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@_-.") {
@@ -152,11 +153,18 @@ func cmdUsers(m *msgCtx) {
 			query = ""
 		}
 	}
-	rows, err := db.Query(`SELECT uuid, name, is_active, expiry_date, used, total FROM User
-		WHERE (? = '' OR name LIKE ? OR uuid LIKE ?) ORDER BY id LIMIT 10 OFFSET ?`,
-		query, "%"+query+"%", "%"+query+"%", offset)
+	where := ``
+	args := []any{}
+	if query != "" {
+		where = `WHERE name LIKE ? OR uuid LIKE ?`
+		args = append(args, "%"+query+"%", "%"+query+"%")
+	}
+	var total int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM User `+where, args...).Scan(&total)
+	args = append(args, pageSize, offset)
+	rows, err := db.Query(`SELECT uuid, name, is_active, expiry_date, used, total FROM User `+where+` ORDER BY id LIMIT ? OFFSET ?`, args...)
 	if err != nil {
-		m.reply("❌ Could not list users.", ownerMenuKB())
+		m.reply("❌ Could not list users.", ownerMenuBackKB())
 		return
 	}
 	defer rows.Close()
@@ -167,8 +175,8 @@ func cmdUsers(m *msgCtx) {
 		var uuid, name, expiry sql.NullString
 		var active int64
 		var used int64
-		var total sql.NullInt64
-		if rows.Scan(&uuid, &name, &active, &expiry, &used, &total) != nil {
+		var quotaTotal sql.NullInt64
+		if rows.Scan(&uuid, &name, &active, &expiry, &used, &quotaTotal) != nil {
 			continue
 		}
 		count++
@@ -181,8 +189,8 @@ func cmdUsers(m *msgCtx) {
 			exp = formatDate(expiry.String)
 		}
 		quota := "∞"
-		if total.Valid && total.Int64 > 0 {
-			quota = formatBytes(total.Int64)
+		if quotaTotal.Valid && quotaTotal.Int64 > 0 {
+			quota = formatBytes(quotaTotal.Int64)
 		}
 		lines = append(lines, fmt.Sprintf("%s %s · %s · %s/%s", state, tgEsc(name.String), exp, formatBytes(used), quota))
 		if uuid.Valid {
@@ -190,22 +198,33 @@ func cmdUsers(m *msgCtx) {
 		}
 	}
 	if len(lines) == 0 {
-		m.reply("ℹ️ No users found.", ownerMenuKB())
+		kbd = append(kbd, []map[string]any{{"text": "⬅️ Back", "callback_data": "dash"}})
+		m.reply("ℹ️ No users found.", map[string]any{"inline_keyboard": kbd})
 		return
 	}
-	if len(lines) == 10 {
-		kbd = append(kbd, []map[string]any{{"text": "➡️ Next page", "callback_data": "users:" + strconv.Itoa(offset+10)}})
+	page := offset/pageSize + 1
+	pages := (total + pageSize - 1) / pageSize
+	if pages < 1 {
+		pages = 1
 	}
-	if offset > 0 {
-		kbd = append(kbd, []map[string]any{{"text": "⬅️ Previous", "callback_data": "users:" + strconv.Itoa(max(0, offset-10))}})
+	if query == "" && offset+count < total {
+		kbd = append(kbd, []map[string]any{{"text": "➡️ Next page", "callback_data": "users:" + strconv.Itoa(offset+pageSize)}})
 	}
-	m.reply("📋 <b>Users</b>\n\n"+strings.Join(lines, "\n"), map[string]any{"inline_keyboard": kbd})
+	if query == "" && offset > 0 {
+		kbd = append(kbd, []map[string]any{{"text": "⬅️ Previous", "callback_data": "users:" + strconv.Itoa(max(0, offset-pageSize))}})
+	}
+	kbd = append(kbd, []map[string]any{{"text": "⬅️ Back", "callback_data": "dash"}})
+	header := fmt.Sprintf("📋 <b>Users</b> · page %d/%d · %d total", page, pages, total)
+	if query != "" {
+		header = fmt.Sprintf("📋 <b>Users</b> · search %q · %d found", query, total)
+	}
+	m.reply(header+"\n\n"+strings.Join(lines, "\n"), map[string]any{"inline_keyboard": kbd})
 }
 
 func cmdUser(m *msgCtx) {
 	u, err := tgFindUser(m.db, m.arg)
 	if err != nil {
-		m.reply("⚠️ User not found. Use /users.", ownerMenuKB())
+		m.reply("⚠️ User not found. Use /users.", singleBackKB("users:0"))
 		return
 	}
 	m.reply(tgUserDetail(u), tgUserKeyboard(u))
@@ -223,12 +242,12 @@ func cmdNewUser(m *msgCtx) {
 	db := m.db
 	fields := strings.Fields(m.arg)
 	if len(fields) == 0 {
-		m.reply("➕ <b>New user</b>\n\nUsage: <code>/new &lt;name&gt; [days] [gb]</code>\nExample: <code>/new alice 30 100</code>", ownerMenuKB())
+		m.reply("➕ <b>New user</b>\n\nUsage: <code>/new &lt;name&gt; [days] [gb]</code>\nExample: <code>/new alice 30 100</code>", ownerMenuBackKB())
 		return
 	}
 	name := strings.ReplaceAll(fields[0], " ", "_")
 	if len([]rune(name)) < 3 || len([]rune(name)) > 64 {
-		m.reply("⚠️ Name must be 3..64 characters.", ownerMenuKB())
+		m.reply("⚠️ Name must be 3..64 characters.", ownerMenuBackKB())
 		return
 	}
 	days := 30
@@ -236,7 +255,7 @@ func cmdNewUser(m *msgCtx) {
 		if n, err := strconv.Atoi(fields[1]); err == nil && n > 0 && n <= 3650 {
 			days = n
 		} else {
-			m.reply("⚠️ Days must be 1..3650.", ownerMenuKB())
+			m.reply("⚠️ Days must be 1..3650.", ownerMenuBackKB())
 			return
 		}
 	}
@@ -245,14 +264,14 @@ func cmdNewUser(m *msgCtx) {
 		if n, err := strconv.ParseFloat(fields[2], 64); err == nil && n >= 0 && n <= 10240 {
 			gb = n
 		} else {
-			m.reply("⚠️ GB must be 0..10240.", ownerMenuKB())
+			m.reply("⚠️ GB must be 0..10240.", ownerMenuBackKB())
 			return
 		}
 	}
 	var exists int
 	_ = db.QueryRow(`SELECT COUNT(*) FROM User WHERE name = ?`, name).Scan(&exists)
 	if exists > 0 {
-		m.reply("⚠️ User name already exists.", ownerMenuKB())
+		m.reply("⚠️ User name already exists.", ownerMenuBackKB())
 		return
 	}
 	sub := tgNewSubToken()
@@ -264,7 +283,7 @@ func cmdNewUser(m *msgCtx) {
 	res, err := db.Exec(`INSERT INTO User (uuid, sub_token, name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active)
 		VALUES (?, ?, ?, ?, 0, 0, '{}', 1, ?, 1)`, uuid.NewString(), sub, name, total, expiry)
 	if err != nil {
-		m.reply("❌ Could not create user.", ownerMenuKB())
+		m.reply("❌ Could not create user.", ownerMenuBackKB())
 		return
 	}
 	id, _ := res.LastInsertId()
@@ -283,7 +302,7 @@ func cmdNewUser(m *msgCtx) {
 			msg += "\n\n🔑 Invite: " + tgActivationLink(m.token, raw)
 		}
 	}
-	m.reply(msg, ownerMenuKB())
+	m.reply(msg, ownerMenuBackKB())
 }
 
 func tgIssueActivation(db *sql.DB, u *tgUser, days int) (string, error) {
@@ -314,12 +333,12 @@ func tgActivationLink(botToken, tokenHex string) string {
 func cmdInvite(m *msgCtx) {
 	fields := strings.Fields(m.arg)
 	if len(fields) == 0 {
-		m.reply("⚠️ Usage: <code>/invite &lt;user&gt; [days]</code>", ownerMenuKB())
+		m.reply("⚠️ Usage: <code>/invite &lt;user&gt; [days]</code>", ownerMenuBackKB())
 		return
 	}
 	u, err := tgFindUser(m.db, fields[0])
 	if err != nil {
-		m.reply("⚠️ Usage: <code>/invite &lt;user&gt; [days]</code>", ownerMenuKB())
+		m.reply("⚠️ Usage: <code>/invite &lt;user&gt; [days]</code>", ownerMenuBackKB())
 		return
 	}
 	days := 7
@@ -330,51 +349,51 @@ func cmdInvite(m *msgCtx) {
 	}
 	raw, err := tgIssueActivation(m.db, u, days)
 	if err != nil {
-		m.reply("❌ Could not issue an invite.", ownerMenuKB())
+		m.reply("❌ Could not issue an invite.", ownerMenuBackKB())
 		return
 	}
-	m.reply("🔑 <b>Invite for "+tgEsc(u.Name)+"</b> (valid "+strconv.Itoa(days)+" days)\n\n"+tgActivationLink(m.token, raw)+"\n\nShow it once; it will not be displayed again.", ownerMenuKB())
+	m.reply("🔑 <b>Invite for "+tgEsc(u.Name)+"</b> (valid "+strconv.Itoa(days)+" days)\n\n"+tgActivationLink(m.token, raw)+"\n\nShow it once; it will not be displayed again.", ownerMenuBackKB())
 }
 
 func cmdRevoke(m *msgCtx) {
 	u, err := tgFindUser(m.db, m.arg)
 	if err != nil {
-		m.reply("⚠️ Usage: <code>/revoke &lt;user&gt;</code>", ownerMenuKB())
+		m.reply("⚠️ Usage: <code>/revoke &lt;user&gt;</code>", ownerMenuBackKB())
 		return
 	}
 	res, err := m.db.Exec(`UPDATE User SET activation_token_hash = NULL, activation_token_expires_at = NULL WHERE id = ?`, u.ID)
 	if err != nil {
-		m.reply("❌ Could not revoke the activation link.", ownerMenuKB())
+		m.reply("❌ Could not revoke the activation link.", ownerMenuBackKB())
 		return
 	}
 	tgInlineActivations.Delete(u.ID)
 	n, _ := res.RowsAffected()
 	audit.Record(m.db, "telegram-bot", "User.ActivationRevoke", "warning", "Activation token revoked via Telegram.", map[string]any{"target": u.Name})
 	if n == 0 {
-		m.reply("ℹ️ No activation link was active for <b>"+tgEsc(u.Name)+"</b>.", ownerMenuKB())
+		m.reply("ℹ️ No activation link was active for <b>"+tgEsc(u.Name)+"</b>.", ownerMenuBackKB())
 		return
 	}
-	m.reply("🗑 Activation link revoked for <b>"+tgEsc(u.Name)+"</b>.", ownerMenuKB())
+	m.reply("🗑 Activation link revoked for <b>"+tgEsc(u.Name)+"</b>.", ownerMenuBackKB())
 }
 
 func cmdRotate(m *msgCtx) {
 	u, err := tgFindUser(m.db, m.arg)
 	if err != nil {
-		m.reply("⚠️ Usage: <code>/rotate &lt;user&gt;</code>", ownerMenuKB())
+		m.reply("⚠️ Usage: <code>/rotate &lt;user&gt;</code>", ownerMenuBackKB())
 		return
 	}
 	tokenHex := tgNewSubToken()
 	if tokenHex == "" {
-		m.reply("❌ Could not rotate the token.", ownerMenuKB())
+		m.reply("❌ Could not rotate the token.", ownerMenuBackKB())
 		return
 	}
 	if _, err := m.db.Exec(`UPDATE User SET sub_token = ? WHERE id = ?`, tokenHex, u.ID); err != nil {
-		m.reply("❌ Could not rotate the token.", ownerMenuKB())
+		m.reply("❌ Could not rotate the token.", ownerMenuBackKB())
 		return
 	}
 	audit.Record(m.db, "telegram-bot", "User.RotateSubscription", "info", "Subscription token rotated via Telegram.", map[string]any{"target": u.Name})
 	link := subURL(m.db, tokenHex)
-	m.reply("🔄 Rotated subscription token for <b>"+tgEsc(u.Name)+"</b>.\n\n"+link, ownerMenuKB())
+	m.reply("🔄 Rotated subscription token for <b>"+tgEsc(u.Name)+"</b>.\n\n"+link, ownerMenuBackKB())
 }
 
 func cmdNode(m *msgCtx) {
@@ -390,7 +409,7 @@ func cmdNode(m *msgCtx) {
 		}
 	}
 	if n == nil {
-		m.reply("⚠️ Node not found. Use /nodes.", ownerMenuKB())
+		m.reply("⚠️ Node not found. Use /nodes.", singleBackKB("nodes"))
 		return
 	}
 	m.reply(tgNodeDetail(n), tgNodeKeyboard(n))
@@ -418,16 +437,16 @@ func cmdBackup(m *msgCtx) {
 
 func tgRunBackup(m *msgCtx) {
 	if TgAdminBackup == nil {
-		m.reply("❌ Backup hook is unavailable.", ownerMenuKB())
+		m.reply("❌ Backup hook is unavailable.", ownerMenuBackKB())
 		return
 	}
 	path, err := TgAdminBackup()
 	if err != nil || path == "" {
-		m.reply("❌ Backup failed.", ownerMenuKB())
+		m.reply("❌ Backup failed.", ownerMenuBackKB())
 		return
 	}
 	audit.Record(m.db, "telegram-bot", "Backup.Create", "info", "Backup created via Telegram.", map[string]any{"path": path})
-	m.reply("✅ Backup created:\n<code>"+tgEsc(path)+"</code>", ownerMenuKB())
+	m.reply("✅ Backup created:\n<code>"+tgEsc(path)+"</code>", ownerMenuBackKB())
 }
 
 func tgSetUserActive(db *sql.DB, u *tgUser, active bool) error {
@@ -499,11 +518,11 @@ func tgKickUser(db *sql.DB, u *tgUser) (int, []string) {
 func cmdHelp(m *msgCtx) {
 	db, chatID := m.db, m.chatID
 	if tgIsAdmin(db, chatID) {
-		m.reply("ℹ️ <b>Owner commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt; [days]\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node — read-only status\n💾 /backup, /backups (restore in panel)\n⚙️ /settings, /set\n📈 /top\n📜 /audit\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user for management buttons.", ownerMenuKB())
+		m.reply("ℹ️ <b>Owner commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt; [days]\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node — read-only status\n💾 /backup, /backups (restore in panel)\n⚙️ /settings, /set\n📈 /top\n📜 /audit\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user for management buttons.", ownerMenuBackKB())
 		return
 	}
 	if u, err := userByChat(db, chatID); err == nil && u != nil {
-		m.reply("ℹ️ <b>Available commands:</b>\n\n📊 <b>/me</b> — traffic & expiry\n📥 <b>/ovpn</b> — download config\n🔗 <b>/subscription</b> — copy link\n🖥 <b>/nodes</b> — node status\n💾 <b>/balance</b> — quota details", userMenuKB())
+		m.reply("ℹ️ <b>Available commands:</b>\n\n📊 <b>/me</b> — traffic & expiry\n📥 <b>/ovpn</b> — download config\n🔗 <b>/subscription</b> — copy link\n🖥 <b>/nodes</b> — node status\n💾 <b>/balance</b> — quota details", userMenuBackKB())
 		return
 	}
 	m.reply("👋 You need an activation link first.\n\nAsk your operator — then send <code>/start &lt;token&gt;</code>.", retryKB())
@@ -556,20 +575,20 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 		action, uuid := parts[1], parts[2]
 		u, err := tgFindUser(db, uuid)
 		if err != nil {
-			m.reply("⚠️ User not found.", ownerMenuKB())
+			m.reply("⚠️ User not found.", ownerMenuBackKB())
 			return true
 		}
 		switch action {
 		case "toggle":
 			if err := tgSetUserActive(db, u, u.IsActive == 0); err != nil {
-				m.reply("❌ Could not change status.", ownerMenuKB())
+				m.reply("❌ Could not change status.", ownerMenuBackKB())
 			} else {
 				u, _ = tgFindUser(db, uuid)
 				m.reply(tgUserDetail(u), tgUserKeyboard(u))
 			}
 		case "reset":
 			if err := tgResetUsage(db, u); err != nil {
-				m.reply("❌ Could not reset usage.", ownerMenuKB())
+				m.reply("❌ Could not reset usage.", ownerMenuBackKB())
 			} else {
 				m.reply("♻️ Usage reset for <b>"+tgEsc(u.Name)+"</b>.", tgUserKeyboard(u))
 			}
@@ -584,18 +603,18 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 		case "invite":
 			raw, err := tgIssueActivation(db, u, 7)
 			if err != nil {
-				m.reply("❌ Could not issue an invite.", ownerMenuKB())
+				m.reply("❌ Could not issue an invite.", ownerMenuBackKB())
 			} else {
-				m.reply("🔑 Invite for <b>"+tgEsc(u.Name)+"</b>:\n\n"+tgActivationLink(m.token, raw), ownerMenuKB())
+				m.reply("🔑 Invite for <b>"+tgEsc(u.Name)+"</b>:\n\n"+tgActivationLink(m.token, raw), ownerMenuBackKB())
 			}
 		case "rot":
 			tok := tgNewSubToken()
 			if tok == "" {
-				m.reply("❌ Could not rotate.", ownerMenuKB())
+				m.reply("❌ Could not rotate.", ownerMenuBackKB())
 			} else {
 				_, _ = db.Exec(`UPDATE User SET sub_token = ? WHERE id = ?`, tok, u.ID)
 				audit.Record(db, "telegram-bot", "User.RotateSubscription", "info", "Subscription token rotated via Telegram.", map[string]any{"target": u.Name})
-				m.reply("🔄 New subscription link:\n"+subURL(db, tok), ownerMenuKB())
+				m.reply("🔄 New subscription link:\n"+subURL(db, tok), ownerMenuBackKB())
 			}
 		case "del":
 			m.reply("🗑 Delete <b>"+tgEsc(u.Name)+"</b>? Undo is available for 10 seconds.", map[string]any{"inline_keyboard": [][]map[string]any{
@@ -603,7 +622,7 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 			}})
 		case "delok":
 			if TgAdminDeleteUser == nil {
-				m.reply("❌ Delete hook is unavailable.", ownerMenuKB())
+				m.reply("❌ Delete hook is unavailable.", ownerMenuBackKB())
 				return true
 			}
 			tgQueueDelete(chatID, token, "user", u.ID, u.UUID, u.Name, func() error {
@@ -616,9 +635,9 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 			m.reply("🗑 Delete queued for <b>"+tgEsc(u.Name)+"</b>. Undo within 10 seconds.", map[string]any{"inline_keyboard": [][]map[string]any{{{"text": "Undo", "callback_data": "u:undel:" + u.UUID}}}})
 		case "undel":
 			if tgCancelDelete(chatID) {
-				m.reply("↩️ Delete cancelled.", ownerMenuKB())
+				m.reply("↩️ Delete cancelled.", ownerMenuBackKB())
 			} else {
-				m.reply("ℹ️ Nothing to undo.", ownerMenuKB())
+				m.reply("ℹ️ Nothing to undo.", ownerMenuBackKB())
 			}
 		default:
 			m.reply(tgUserDetail(u), tgUserKeyboard(u))
@@ -634,7 +653,7 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 		}
 		n := node.GetNodeByID(db, id)
 		if n == nil {
-			m.reply("⚠️ Node not found.", ownerMenuKB())
+			m.reply("⚠️ Node not found.", ownerMenuBackKB())
 			return true
 		}
 		m.reply(tgNodeDetail(n), tgNodeKeyboard(n))
@@ -792,7 +811,7 @@ func inlineRows(rows [][]map[string]any) map[string]any {
 }
 
 func cmdSettings(m *msgCtx) {
-	m.reply(settingsText(m.db), ownerMenuKB())
+	m.reply(settingsText(m.db), ownerMenuBackKB())
 }
 
 func settingsText(db *sql.DB) string {
@@ -818,7 +837,7 @@ func cmdTop(m *msgCtx) {
 	db := m.db
 	rows, err := db.Query(`SELECT name, COALESCE(used,0) FROM User ORDER BY COALESCE(used,0) DESC LIMIT 5`)
 	if err != nil {
-		m.reply("❌ Could not read usage.", ownerMenuKB())
+		m.reply("❌ Could not read usage.", ownerMenuBackKB())
 		return
 	}
 	defer rows.Close()
@@ -831,10 +850,10 @@ func cmdTop(m *msgCtx) {
 		}
 	}
 	if len(lines) == 0 {
-		m.reply("ℹ️ No usage yet.", ownerMenuKB())
+		m.reply("ℹ️ No usage yet.", ownerMenuBackKB())
 		return
 	}
-	m.reply("📈 <b>Top users by traffic</b>\n\n"+strings.Join(lines, "\n"), ownerMenuKB())
+	m.reply("📈 <b>Top users by traffic</b>\n\n"+strings.Join(lines, "\n"), ownerMenuBackKB())
 }
 
 func tgAdminIDs(db *sql.DB) map[int64]bool {

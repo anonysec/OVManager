@@ -57,24 +57,24 @@ func tgCancelDelete(chatID int64) bool {
 func cmdSet(m *msgCtx) {
 	fields := strings.Fields(m.arg)
 	if len(fields) < 2 {
-		m.reply("⚙️ <b>Set</b>\n\n<code>/set subpath &lt;path&gt;</code>\n<code>/set subprefix &lt;url|none&gt;</code>\n<code>/set backup on|off</code>\n<code>/set backuptime HH:MM</code>\n<code>/set telegrambackup on|off</code>", ownerMenuKB())
+		m.reply("⚙️ <b>Set</b>\n\n<code>/set subpath &lt;path&gt;</code>\n<code>/set subprefix &lt;url|none&gt;</code>\n<code>/set backup on|off</code>\n<code>/set backuptime HH:MM</code>\n<code>/set telegrambackup on|off</code>", ownerMenuBackKB())
 		return
 	}
 	key, value := fields[0], strings.Join(fields[1:], " ")
 	col, ok := settingColumn[key]
 	if !ok {
-		m.reply("⚠️ Unknown setting: "+tgEsc(key), ownerMenuKB())
+		m.reply("⚠️ Unknown setting: "+tgEsc(key), ownerMenuBackKB())
 		return
 	}
 	switch key {
 	case "subpath":
 		if !regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`).MatchString(value) {
-			m.reply("⚠️ Subscription path must be 1..40 letters, digits, _ or -.", ownerMenuKB())
+			m.reply("⚠️ Subscription path must be 1..40 letters, digits, _ or -.", ownerMenuBackKB())
 			return
 		}
 		switch strings.ToLower(value) {
 		case "api", "dashboard", "login", "logout", "health", "assets", "static", "fonts", "icons", "doc", "openapi.json":
-			m.reply("⚠️ That path is reserved.", ownerMenuKB())
+			m.reply("⚠️ That path is reserved.", ownerMenuBackKB())
 			return
 		}
 	case "subprefix":
@@ -83,7 +83,7 @@ func cmdSet(m *msgCtx) {
 		} else {
 			u, err := url.Parse(value)
 			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-				m.reply("⚠️ Prefix must be an http(s) URL or none.", ownerMenuKB())
+				m.reply("⚠️ Prefix must be an http(s) URL or none.", ownerMenuBackKB())
 				return
 			}
 			value = strings.TrimRight(value, "/")
@@ -91,7 +91,7 @@ func cmdSet(m *msgCtx) {
 	case "backup", "telegrambackup":
 		b := value == "on" || value == "true" || value == "1"
 		if value != "on" && value != "off" && value != "true" && value != "false" && value != "1" && value != "0" {
-			m.reply("⚠️ Use on or off.", ownerMenuKB())
+			m.reply("⚠️ Use on or off.", ownerMenuBackKB())
 			return
 		}
 		value = "0"
@@ -100,16 +100,16 @@ func cmdSet(m *msgCtx) {
 		}
 	case "backuptime":
 		if !regexp.MustCompile(`^([01]?[0-9]|2[0-3]):[0-5][0-9]$`).MatchString(value) {
-			m.reply("⚠️ Time must be HH:MM.", ownerMenuKB())
+			m.reply("⚠️ Time must be HH:MM.", ownerMenuBackKB())
 			return
 		}
 	}
 	if _, err := m.db.Exec(`UPDATE Setting SET `+col+` = ? WHERE id = (SELECT MIN(id) FROM Setting)`, value); err != nil {
-		m.reply("❌ Could not save the setting.", ownerMenuKB())
+		m.reply("❌ Could not save the setting.", ownerMenuBackKB())
 		return
 	}
 	audit.Record(m.db, "telegram-bot", "Setting.Update", "info", "Setting changed via Telegram.", map[string]any{"key": key, "value": value})
-	m.reply("✅ <b>"+tgEsc(key)+"</b> set to <code>"+tgEsc(value)+"</code>.", ownerMenuKB())
+	m.reply("✅ <b>"+tgEsc(key)+"</b> set to <code>"+tgEsc(value)+"</code>.", ownerMenuBackKB())
 }
 
 func cmdAudit(m *msgCtx) {
@@ -119,7 +119,7 @@ func cmdAudit(m *msgCtx) {
 	}
 	rows, err := m.db.Query(`SELECT ts, actor, action, target, COALESCE(detail,'') FROM audit_logs ORDER BY id DESC LIMIT ?`, limit)
 	if err != nil {
-		m.reply("❌ Could not read the audit log.", ownerMenuKB())
+		m.reply("❌ Could not read the audit log.", ownerMenuBackKB())
 		return
 	}
 	defer rows.Close()
@@ -133,24 +133,24 @@ func cmdAudit(m *msgCtx) {
 		lines = append(lines, "• "+time.Unix(int64(ts), 0).UTC().Format("01-02 15:04")+" <b>"+tgEsc(action)+"</b> "+tgEsc(target))
 	}
 	if len(lines) == 0 {
-		m.reply("ℹ️ No audit entries.", ownerMenuKB())
+		m.reply("ℹ️ No audit entries.", ownerMenuBackKB())
 		return
 	}
-	m.reply("📜 <b>Recent audit</b>\n\n"+strings.Join(lines, "\n"), ownerMenuKB())
+	m.reply("📜 <b>Recent audit</b>\n\n"+strings.Join(lines, "\n"), ownerMenuBackKB())
 }
 
 func cmdBackups(m *msgCtx) {
 	if TgAdminListBackups == nil {
-		m.reply("❌ Backup listing is unavailable.", ownerMenuKB())
+		m.reply("❌ Backup listing is unavailable.", ownerMenuBackKB())
 		return
 	}
 	list, err := TgAdminListBackups()
 	if err != nil {
-		m.reply("❌ Could not list backups.", ownerMenuKB())
+		m.reply("❌ Could not list backups.", ownerMenuBackKB())
 		return
 	}
 	if len(list) == 0 {
-		m.reply("ℹ️ No backups found.", ownerMenuKB())
+		m.reply("ℹ️ No backups found.", ownerMenuBackKB())
 		return
 	}
 	if len(list) > 10 {
@@ -160,5 +160,5 @@ func cmdBackups(m *msgCtx) {
 	for _, b := range list {
 		lines = append(lines, "• "+tgEsc(b.Name)+" · "+formatBytes(b.Size))
 	}
-	m.reply("💾 <b>Backups</b> (restore in the web panel)\n\n"+strings.Join(lines, "\n"), ownerMenuKB())
+	m.reply("💾 <b>Backups</b> (restore in the web panel)\n\n"+strings.Join(lines, "\n"), ownerMenuBackKB())
 }

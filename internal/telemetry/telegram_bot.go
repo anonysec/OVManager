@@ -252,6 +252,22 @@ func ownerMenuKB() any {
 	}}
 }
 
+func menuWithBack(base any, callback string) any {
+	m, ok := base.(map[string]any)
+	if !ok {
+		return base
+	}
+	rows, _ := m["inline_keyboard"].([][]map[string]any)
+	rows = append(rows, []map[string]any{{"text": "⬅️ Back", "callback_data": callback}})
+	return map[string]any{"inline_keyboard": rows}
+}
+
+func ownerMenuBackKB() any { return menuWithBack(ownerMenuKB(), "dash") }
+func userMenuBackKB() any  { return menuWithBack(userMenuKB(), "me") }
+func singleBackKB(callback string) any {
+	return map[string]any{"inline_keyboard": [][]map[string]any{{{"text": "⬅️ Back", "callback_data": callback}}}}
+}
+
 // retryKB returns a retry keyboard (back to activation).
 func retryKB() any {
 	return map[string]any{"inline_keyboard": [][]map[string]any{
@@ -465,7 +481,7 @@ var tgCommands = map[string]tgCommand{
 
 var ownerCommands = map[string]tgCommand{
 	"/dashboard": cmdDashboard, "/dash": cmdDashboard, "/stats": cmdDashboard,
-	"/list": cmdList, "/users": cmdUsers,
+	"/list": cmdUsers, "/users": cmdUsers,
 	"/user": cmdUser,
 	"/new":  cmdNewUser, "/create": cmdNewUser,
 	"/invite": cmdInvite, "/activate": cmdInvite,
@@ -615,11 +631,15 @@ func cmdOVPN(m *msgCtx) {
 
 func cmdNodes(m *msgCtx) {
 	db, chatID, ownerID := m.db, m.chatID, m.ownerID
+	backKB := singleBackKB("dash")
+	if chatID != ownerID {
+		backKB = singleBackKB("me")
+	}
 	var lines []string
 	var kbd [][]map[string]any
 	rows, err := db.Query(`SELECT id, name, status FROM Node ORDER BY id`)
 	if err != nil {
-		m.reply("❌ Could not fetch nodes.", userMenuKB())
+		m.reply("❌ Could not fetch nodes.", backKB)
 		return
 	}
 	defer rows.Close()
@@ -640,18 +660,19 @@ func cmdNodes(m *msgCtx) {
 		}
 	}
 	if err := rows.Err(); err != nil {
-		m.reply("❌ Could not fetch nodes.", userMenuKB())
+		m.reply("❌ Could not fetch nodes.", backKB)
 		return
 	}
 	if len(lines) == 0 {
-		m.reply("ℹ️ No nodes configured.", userMenuKB())
+		m.reply("ℹ️ No nodes configured.", backKB)
 		return
 	}
-	markup := any(map[string]any{"inline_keyboard": kbd})
+	back := "dash"
 	if chatID != ownerID {
-		markup = userMenuKB()
+		back = "me"
 	}
-	m.reply("🖥 <b>Nodes</b>\n\n"+strings.Join(lines, "\n"), markup)
+	kbd = append(kbd, []map[string]any{{"text": "⬅️ Back", "callback_data": back}})
+	m.reply("🖥 <b>Nodes</b>\n\n"+strings.Join(lines, "\n"), map[string]any{"inline_keyboard": kbd})
 }
 
 func cmdBalance(m *msgCtx) {
@@ -680,51 +701,6 @@ func cmdBalance(m *msgCtx) {
 	}
 	pct := float64(used) / float64(total) * 100
 	m.reply("💾 <b>Balance</b>\n\nUsed "+formatBytes(used)+" / "+formatBytes(total)+" ("+fmt.Sprintf("%.0f", pct)+"%%)\nRemaining "+formatBytes(remaining)+"\nExpires "+exp, userMenuKB())
-}
-
-func cmdList(m *msgCtx) {
-	db := m.db
-	rows, err := db.Query(`SELECT uuid, name, is_active, expiry_date FROM User ORDER BY id`)
-	if err != nil {
-		m.reply("❌ Could not list users.", ownerMenuKB())
-		return
-	}
-	defer rows.Close()
-	var kbdRows [][]map[string]any
-	var lines []string
-	for rows.Next() {
-		var uuid, name, expiry sql.NullString
-		var active int64
-		if err := rows.Scan(&uuid, &name, &active, &expiry); err != nil {
-			continue
-		}
-		state := "🟢"
-		if active == 0 {
-			state = "🔴"
-		}
-		exp := "—"
-		if expiry.Valid && expiry.String != "" {
-			exp = formatDate(expiry.String)
-		}
-		line := state + " " + html.EscapeString(name.String) + " · " + exp
-		lines = append(lines, line)
-		if uuid.Valid {
-			kbdRows = append(kbdRows, []map[string]any{{"text": line, "callback_data": "u:" + uuid.String}})
-		}
-		if len(lines) >= 20 {
-			break
-		}
-	}
-	if err := rows.Err(); err != nil {
-		m.reply("❌ Could not list users.", ownerMenuKB())
-		return
-	}
-	if len(lines) == 0 {
-		m.reply("ℹ️ No users yet.", ownerMenuKB())
-		return
-	}
-	kbd := map[string]any{"inline_keyboard": kbdRows}
-	m.reply("📋 <b>Users</b> (tap to extend):\n\n"+strings.Join(lines, "\n"), kbd)
 }
 
 func cmdExtend(m *msgCtx) {
