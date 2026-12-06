@@ -719,7 +719,7 @@ func cmdExtend(m *msgCtx) {
 	u, err := userByUUID(db, fields[0])
 	if err != nil {
 		var uuid string
-		err2 := db.QueryRow(`SELECT uuid FROM User WHERE name = ?`, fields[0]).Scan(&uuid)
+		err2 := db.QueryRow(`SELECT uuid FROM User WHERE LOWER(name) = LOWER(?)`, fields[0]).Scan(&uuid)
 		if err2 != nil {
 			m.reply("⚠️ Unknown user: "+fields[0], ownerMenuKB())
 			return

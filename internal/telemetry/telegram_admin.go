@@ -78,7 +78,7 @@ func tgFindUser(db *sql.DB, q string) (*tgUser, error) {
 	}
 	u := &tgUser{}
 	err := db.QueryRow(`SELECT id, uuid, COALESCE(sub_token,''), name, total, used, expiry_date, is_active, max_logins, telegram_chat_id
-		FROM User WHERE uuid = ? OR name = ? ORDER BY id LIMIT 1`, q, q).
+		FROM User WHERE LOWER(uuid) = LOWER(?) OR LOWER(name) = LOWER(?) ORDER BY id LIMIT 1`, q, q).
 		Scan(&u.ID, &u.UUID, &u.SubToken, &u.Name, &u.Total, &u.Used, &u.Expiry, &u.IsActive, &u.MaxLogins, &u.ChatID)
 	if err != nil {
 		return nil, err
@@ -156,7 +156,7 @@ func cmdUsers(m *msgCtx) {
 	where := ``
 	args := []any{}
 	if query != "" {
-		where = `WHERE name LIKE ? OR uuid LIKE ?`
+		where = `WHERE LOWER(name) LIKE LOWER(?) OR LOWER(uuid) LIKE LOWER(?)`
 		args = append(args, "%"+query+"%", "%"+query+"%")
 	}
 	var total int
@@ -695,7 +695,7 @@ func TgHandleInlineQuery(db *sql.DB, token string, ownerID int64, q *tgInlineQue
 		query := strings.TrimSpace(q.Query)
 		if query != "" {
 			rows, err := db.Query(`SELECT id, uuid, COALESCE(sub_token,''), name, total, used, expiry_date, is_active, max_logins, telegram_chat_id
-				FROM User WHERE name LIKE ? OR uuid LIKE ? ORDER BY name LIMIT 10`, "%"+query+"%", "%"+query+"%")
+				FROM User WHERE LOWER(name) LIKE LOWER(?) OR LOWER(uuid) LIKE LOWER(?) ORDER BY name LIMIT 10`, "%"+query+"%", "%"+query+"%")
 			if err == nil {
 				defer rows.Close()
 				for rows.Next() {

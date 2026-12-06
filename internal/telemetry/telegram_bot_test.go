@@ -719,3 +719,27 @@ func TestBotUsersPaginationAndBack(t *testing.T) {
 		t.Fatalf("page2 = %q / %v", page2, st.edited[0]["reply_markup"])
 	}
 }
+
+func TestBotUserLookupIsCaseInsensitive(t *testing.T) {
+	conn := newBotDB(t)
+	if _, err := conn.Exec(`INSERT INTO User (id, uuid, sub_token, name, total, used, expiry_date, is_active, max_logins) VALUES (2, 'u-mod', 'tok-mod', 'Mod', NULL, 0, '2030-01-01', 1, 1)`); err != nil {
+		t.Fatal(err)
+	}
+	st := startStub(t, nil)
+	TgHandleText(conn, "tok", 999, 999, "/user mod")
+	if !strings.Contains(st.texts()[0], "Mod") {
+		t.Fatalf("case-insensitive /user failed: %q", st.texts()[0])
+	}
+	st.sent = nil
+	q := &tgInlineQuery{ID: "inline-case", Query: "mod"}
+	q.From = &struct {
+		ID int64 `json:"id"`
+	}{ID: 999}
+	TgHandleInlineQuery(conn, "tok", 999, q)
+	if len(st.inline) == 0 {
+		t.Fatal("no inline answer")
+	}
+	if !strings.Contains(fmt.Sprint(st.inline[0]["results"]), "Mod") {
+		t.Fatalf("case-insensitive inline failed: %v", st.inline[0]["results"])
+	}
+}
