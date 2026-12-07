@@ -21,7 +21,6 @@ import SecuritySection from './settings/SecuritySection';
 import BackupSection from './settings/BackupSection';
 import TelegramSection from './settings/TelegramSection';
 import MyActivitySection from './settings/MyActivitySection';
-import AdminsSection from './settings/AdminsSection';
 import './Settings.css';
 import './SettingsPage.css';
 
@@ -34,7 +33,6 @@ import './SettingsPage.css';
 const SECTIONS = [
   { id: 'general',    tab: 'panel',         labelKey: 'settingsGeneral',    label: 'General',    descKey: 'settingsGeneralDesc',    desc: 'Panel URL path and subscription link prefix', Component: GeneralSection, shared: true },
   { id: 'display',    tab: 'panel',         labelKey: 'settingsDisplay',    label: 'Display',    descKey: 'settingsDisplayDesc',    desc: 'Timezone used for all date and time displays', Component: DisplaySection, shared: true },
-  { id: 'admins',     tab: 'panel',         labelKey: 'administrators',     label: 'Administrators', descKey: 'administratorsDesc', desc: 'Panel login accounts; all have the same access', Component: AdminsSection },
   { id: 'telegram',   tab: 'notifications', labelKey: 'settingsTelegram',   label: 'Telegram',   descKey: 'settingsTelegramDesc',   desc: 'Bot token, primary chat and admin IDs', Component: TelegramSection, shared: true },
   { id: 'alerts',     tab: 'notifications', labelKey: 'settingsAlerts',     label: 'Alerts',     descKey: 'settingsAlertsDesc',     desc: 'Which alerts to show and how often to refresh', Component: AlertsSection },
   { id: 'backup',     tab: 'maintenance',   labelKey: 'settingsBackup',     label: 'Backup',     descKey: 'settingsBackupDesc',     desc: 'Create, download and restore the database', Component: BackupSection },

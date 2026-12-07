@@ -38,7 +38,6 @@ func (s *Service) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("POST /login", s.handleLogin)
 	mux.HandleFunc("POST /logout", s.handleLogout)
 	s.mountClaim(mux)
-	s.mountAdmins(mux)
 }
 
 func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {

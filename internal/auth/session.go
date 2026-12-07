@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"os"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 )
@@ -308,13 +307,13 @@ func (s *Service) PurgeExpired() int {
 	return total
 }
 
-// Authenticate accepts every Admin row. The role is stored per account and
-// defaults to "admin"; is_owner only marks the first/primary account for claim
-// and CLI recovery, never for authorization.
+// Authenticate checks the single primary administrator row. Only the
+// is_owner row signs in; any leftover Admin row is not a login account.
 func (s *Service) Authenticate(username, password string) (Identity, bool) {
-	var hash, role string
-	err := s.DB().QueryRow(`SELECT password, role FROM Admin WHERE username = ?`, username).Scan(&hash, &role)
-	if err != nil || hash == "" {
+	var hash string
+	var primary int64
+	err := s.DB().QueryRow(`SELECT password, is_owner FROM Admin WHERE username = ?`, username).Scan(&hash, &primary)
+	if err != nil || hash == "" || primary == 0 {
 		_, _ = dummyVerify(password)
 		return Identity{}, false
 	}
@@ -326,11 +325,7 @@ func (s *Service) Authenticate(username, password string) (Identity, bool) {
 			_, _ = s.DB().Exec(`UPDATE Admin SET password = ? WHERE username = ?`, fresh, username)
 		}
 	}
-	role = strings.TrimSpace(role)
-	if role == "" {
-		role = "admin"
-	}
-	return Identity{Username: username, Type: role}, true
+	return Identity{Username: username, Type: "admin"}, true
 }
 
 // bcryptWaste spends the same bcrypt time a real credential would so a

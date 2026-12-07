@@ -114,8 +114,9 @@ func TestAuthLoginWrongPassword(t *testing.T) {
 	}
 }
 
-// TestAuthLoginUnknownNonOwnerNeverAuthenticates: only the is_owner row is a
-func TestAuthLoginSecondAdmin(t *testing.T) {
+// TestAuthLoginSecondRowRejected: the panel has one login account, the
+// is_owner row. A leftover Admin row cannot sign in.
+func TestAuthLoginSecondRowRejected(t *testing.T) {
 	conn, dir := newTestDB(t)
 	seedOwner(t, conn, "admin", bcryptHash)
 	if _, err := conn.Exec(`INSERT INTO Admin (username, password, is_owner) VALUES ('second', ?, 0)`, bcryptHash); err != nil {
@@ -124,13 +125,8 @@ func TestAuthLoginSecondAdmin(t *testing.T) {
 	srv := newServer(t, conn, dir)
 	res := postForm(t, srv.URL, "/api/login", url.Values{"username": {"second"}, "password": {knownPassword}})
 	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("second admin login status = %d, want 200", res.StatusCode)
-	}
-	var got map[string]any
-	_ = json.NewDecoder(res.Body).Decode(&got)
-	if got["role"] != "admin" {
-		t.Fatalf("second admin role = %v", got["role"])
+	if res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("second row login status = %d, want 401", res.StatusCode)
 	}
 }
 
@@ -245,9 +241,6 @@ func TestAuthAdminSessionsRemainValid(t *testing.T) {
 		t.Fatalf("401 shape = %d %v", res.StatusCode, body)
 	}
 	token, _ := svc.CreateSession("admin", "admin", "", "", 604800)
-	if _, err := conn.Exec(`UPDATE Admin SET is_owner=0 WHERE username='admin'`); err != nil {
-		t.Fatal(err)
-	}
 	res, _ = doJSON(t, http.MethodGet, srv+"/api/_owner", token, nil)
 	res.Body.Close()
 	if res.StatusCode != http.StatusOK {

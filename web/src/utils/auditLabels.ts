@@ -14,8 +14,6 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'Node.Create': 'Add Node',
   'Node.Update': 'Update Node',
   'Node.Delete': 'Delete Node',
-  'Admin.Create': 'Add Administrator',
-  'Admin.Delete': 'Delete Administrator',
   'Admin.Settings': 'Change Settings',
   'Admin.UrlPath': 'Change URL Path',
   'db_restore': 'DB Restore',
