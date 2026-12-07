@@ -566,7 +566,6 @@
   "shortcutSearch": "Фокус на поиск",
   "shortcutPalette": "Открыть палитру команд",
   "shortcutHelp": "Показать эту шпаргалку",
-  "ownerTelegramIdHint": "Ваш числовой Telegram ID. После сохранения откройте бота и нажмите Start.",
   "shortcutLogout": "Выйти",
   "adminShort": "Админ",
   "table": "Таблица",
@@ -739,7 +738,6 @@
   "settingsTelegram": "Уведомления Telegram",
   "settingsTelegramDesc": "Токен бота, чат владельца и ID админов",
   "telegramEnabledHint": "Напоминания об окончании срока получают привязанные пользователи. В чат владельца приходят оповещения о квоте, узлах и CPU.",
-  "telegramChatId": "ID чата",
   "telegramTokenMasked": "Получите у @BotFather, сохранение без чтения — сохранённый токен показывается как ••…последние4.",
   "telegramSendTest": "Отправить тестовое сообщение",
   "telegramTestOk": "Тестовое сообщение отправлено.",
@@ -888,8 +886,6 @@
   "notifHiddenSession": "Все уведомления скрыты до конца сеанса.",
   "saveThresholds": "Сохранить пороги",
   "keepOneUserHint": "Удаление недоступно, пока не появится другой пользователь — панель должна сохранить хотя бы одного.",
-  "telegramAdmins": "Дополнительные администраторы Telegram",
-  "telegramAdminsHint": "Числовые ID пользователей Telegram через запятую. Владелец всегда администратор.",
   "fullUrl": "Полный URL",
   "subscriptionPathCard": "Путь подписки",
   "telegramTitle": "Telegram",
@@ -921,5 +917,8 @@
   "checking": "Проверка…",
   "logsPause": "Пауза",
   "auditEventDetail": "Детали события",
-  "back": "Назад"
+  "back": "Назад",
+  "telegramChatIds": "ID чатов",
+  "telegramChatIdsHint": "Числовые Telegram user ID через запятую. Первый ID получает оповещения владельца; все ID могут управлять ботом.",
+  "invalidChatIds": "ID чатов должны быть числами через запятую."
 }

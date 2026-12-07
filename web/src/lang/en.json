@@ -568,7 +568,6 @@
   "shortcutSearch": "Focus search",
   "shortcutPalette": "Open command palette",
   "shortcutHelp": "Show this cheatsheet",
-  "ownerTelegramIdHint": "Your numeric Telegram user ID. After saving, open the bot and tap Start.",
   "shortcutLogout": "Sign out",
   "adminShort": "Admin",
   "table": "Table",
@@ -739,7 +738,6 @@
   "settingsTelegram": "Telegram notifications",
   "settingsTelegramDesc": "Bot token, owner chat and admin IDs",
   "telegramEnabledHint": "Expiry reminders go to linked users. The owner chat gets quota, node and CPU alerts.",
-  "telegramChatId": "Chat ID",
   "telegramTokenMasked": "From @BotFather, write-only — the saved token shows as ••…last4.",
   "telegramSendTest": "Send test message",
   "telegramTestOk": "Test message sent.",
@@ -888,8 +886,6 @@
   "notifHiddenSession": "All notifications are hidden for this session.",
   "saveThresholds": "Save thresholds",
   "keepOneUserHint": "Delete is disabled until another user exists — the panel must keep at least one.",
-  "telegramAdmins": "Additional Telegram admins",
-  "telegramAdminsHint": "Comma-separated numeric Telegram user IDs. The owner is always an admin.",
   "fullUrl": "Full URL",
   "subscriptionPathCard": "Subscription path",
   "telegramTitle": "Telegram",
@@ -921,5 +917,8 @@
   "checking": "Checking…",
   "logsPause": "Pause",
   "auditEventDetail": "Event detail",
-  "back": "Back"
+  "back": "Back",
+  "telegramChatIds": "Chat IDs",
+  "telegramChatIdsHint": "Comma-separated numeric Telegram user IDs. The first ID receives owner alerts; all IDs can manage the bot.",
+  "invalidChatIds": "Chat IDs must be numbers separated by commas."
 }

@@ -566,7 +566,6 @@
   "shortcutSearch": "聚焦搜索",
   "shortcutPalette": "打开命令面板",
   "shortcutHelp": "显示此快捷键表",
-  "ownerTelegramIdHint": "你的数字 Telegram 用户 ID。保存后打开机器人并点 Start。",
   "shortcutLogout": "退出登录",
   "adminShort": "管理员",
   "table": "表格",
@@ -739,7 +738,6 @@
   "settingsTelegram": "Telegram 通知",
   "settingsTelegramDesc": "机器人令牌、所有者聊天和管理员 ID",
   "telegramEnabledHint": "到期提醒发送给已关联用户。所有者聊天接收配额、节点和 CPU 警报。",
-  "telegramChatId": "会话 ID",
   "telegramTokenMasked": "来自 @BotFather，只写保存——已保存的令牌显示为 ••…末4位。",
   "telegramSendTest": "发送测试消息",
   "telegramTestOk": "测试消息已发送。",
@@ -888,8 +886,6 @@
   "notifHiddenSession": "本次会话已隐藏所有通知。",
   "saveThresholds": "保存阈值",
   "keepOneUserHint": "在存在另一位用户之前无法删除——面板必须至少保留一位用户。",
-  "telegramAdmins": "额外的 Telegram 管理员",
-  "telegramAdminsHint": "以逗号分隔的 Telegram 数字用户 ID。所有者始终是管理员。",
   "fullUrl": "完整 URL",
   "subscriptionPathCard": "订阅路径",
   "telegramTitle": "Telegram",
@@ -921,5 +917,8 @@
   "checking": "检查中…",
   "logsPause": "暂停",
   "auditEventDetail": "事件详情",
-  "back": "返回"
+  "back": "返回",
+  "telegramChatIds": "Chat ID 列表",
+  "telegramChatIdsHint": "用逗号分隔的数字 Telegram 用户 ID。第一个 ID 接收所有者警报；所有 ID 都可以管理机器人。",
+  "invalidChatIds": "Chat ID 必须是逗号分隔的数字。"
 }
