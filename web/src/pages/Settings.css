@@ -1007,3 +1007,22 @@ html[dir="rtl"] .sp-toggle input:checked ~ .sp-toggle-track .sp-toggle-thumb { t
   }
 
 }
+
+/* Phones: security event rows stack their name, context and badges instead
+   of squeezing the reason chip off the card. */
+@media (max-width: 599.98px) {
+  .sp-ev {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .sp-ev .sp-node-name,
+  .sp-ev .sp-cell-sub {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+
+  .sp-ev-tags {
+    justify-content: flex-start;
+  }
+}

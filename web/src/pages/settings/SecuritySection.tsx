@@ -117,7 +117,7 @@ const SecuritySection = () => {
             <Stat label={t('staleMarkers', 'Stale Markers')} value={sec.stale_markers || 0} tone={(sec.stale_markers || 0) > 5 ? 'warn' : null} />
           </div>
         )}
-        {!loading && !error && sec && authFailures === 0 && (
+        {!loading && !error && sec && authFailures === 0 && events.length > 0 && (
           <p className="sp-hint sp-mt-12">
             {t('secNoFailures', 'No authentication or TLS failures in this window. Blocked connections below are expected policy decisions (disabled user, device limit, panel rules).')}
           </p>

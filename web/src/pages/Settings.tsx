@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLive } from '../context/LiveContext';
 import { useAuth } from '../context/AuthContext';
@@ -85,8 +86,27 @@ const Settings = () => {
     () => TABS.filter((tab) => activeSections.some((s) => s.tab === tab.id)),
     [activeSections],
   );
-  const [tabId, setTabId] = useState<string>(TABS[0].id);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [tabId, setTabId] = useState<string>(() => searchParams.get('tab') || TABS[0].id);
   const currentTab = visibleTabs.find((tab) => tab.id === tabId) ?? visibleTabs[0];
+
+  useEffect(() => {
+    const requested = searchParams.get('tab');
+    if (requested && visibleTabs.some((tab) => tab.id === requested)) {
+      if (requested !== tabId) setTabId(requested);
+      return;
+    }
+    if (!visibleTabs.some((tab) => tab.id === tabId)) {
+      setTabId(visibleTabs[0]?.id ?? TABS[0].id);
+    }
+  }, [searchParams, visibleTabs, tabId]);
+
+  const changeTab = useCallback((next: string) => {
+    setTabId(next);
+    const params = new URLSearchParams(searchParams);
+    params.set('tab', next);
+    setSearchParams(params, { replace: true });
+  }, [searchParams, setSearchParams]);
   const sections = activeSections.filter((s) => s.tab === currentTab?.id);
 
   return (
@@ -101,7 +121,7 @@ const Settings = () => {
         className="sp-tabs"
         ariaLabel={t('settingsNavigation', 'Settings sections')}
         value={currentTab?.id}
-        onChange={setTabId}
+        onChange={changeTab}
         tabs={visibleTabs.map((tab) => ({ id: tab.id, label: t(tab.labelKey, tab.label) }))}
       />
 

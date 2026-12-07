@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import '../i18n';
 
 vi.mock('../services/api', () => ({
@@ -84,5 +84,28 @@ describe('Settings live refresh', () => {
     await waitFor(() => expect(container.querySelector('#general-urlpath')).toBeTruthy());
     expect((container.querySelector('#general-urlpath') as HTMLInputElement).value).toBe('/ovmanager');
     expect(screen.queryByText('Loading…')).toBeNull();
+  });
+});
+
+describe('Settings tab URL state', () => {
+  it('opens the requested tab and writes tab changes to the URL', async () => {
+    let search = '';
+    const Probe = () => {
+      search = useLocation().search;
+      return null;
+    };
+    (apiClient.get as any).mockImplementation((url: string) => {
+      if (url.includes('/settings')) return ok(settings);
+      if (url.includes('/activity')) return ok([]);
+      return ok({});
+    });
+    render(
+      <MemoryRouter initialEntries={['/settings?tab=maintenance']}>
+        <ThemeProvider><ToastProvider><Probe /><Settings /></ToastProvider></ThemeProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Database Backup')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Interface' }));
+    await waitFor(() => expect(search).toContain('tab=interface'));
   });
 });
