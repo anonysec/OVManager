@@ -9,6 +9,7 @@ import { PanelSkeleton } from '../../components/ui';
 import ErrorState from '../../components/ui/ErrorState';
 import { FiShield } from 'react-icons/fi';
 import { Card, Stat } from './shared';
+import '../Settings.css';
 import { groupSecurityEvents } from './groupSecurityEvents';
 import type { GroupedSecurityEvent as GroupedEvent, SecurityEvent as SecEvent } from './groupSecurityEvents';
 

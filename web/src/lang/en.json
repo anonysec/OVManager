@@ -373,8 +373,6 @@
   "updateRefused": "The panel cannot start the update automatically.",
   "updateRunFailed": "Could not start the update.",
   "settingsSystemDesc": "Runtime health and maintenance",
-  "settingsSecurity": "Security",
-  "settingsSecurityDesc": "Authentication and session signals",
   "settingsBackup": "Backup",
   "settingsBackupDesc": "Protect and restore panel data",
   "settingsNavigation": "Navigation",
@@ -468,8 +466,6 @@
   "languageDesc": "Interface language. Persian switches the panel to RTL.",
   "alertsCard": "Alert Types",
   "alertsDesc": "Choose which alerts appear in the topbar bell and the dashboard strip.",
-  "activityCard": "My activity",
-  "activityDesc": "Your latest actions on this panel.",
   "activityLoading": "Loading…",
   "activityEmpty": "No activity yet.",
   "activityError": "Could not load activity.",
@@ -919,5 +915,6 @@
   "back": "Back",
   "telegramChatIds": "Chat IDs",
   "telegramChatIdsHint": "Comma-separated numeric Telegram user IDs for the same administrator. The first ID receives alerts; every ID has the same access.",
-  "invalidChatIds": "Chat IDs must be numbers separated by commas."
+  "invalidChatIds": "Chat IDs must be numbers separated by commas.",
+  "logsSecuritySubtitle": "Authentication, TLS and policy events by node."
 }

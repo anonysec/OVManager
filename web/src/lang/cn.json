@@ -371,8 +371,6 @@
   "updateRefused": "面板无法自动开始更新。",
   "updateRunFailed": "无法开始更新。",
   "settingsSystemDesc": "运行时健康与维护",
-  "settingsSecurity": "安全",
-  "settingsSecurityDesc": "认证和会话信号",
   "settingsBackup": "备份",
   "settingsBackupDesc": "保护和恢复面板数据",
   "settingsNavigation": "导航",
@@ -466,8 +464,6 @@
   "languageDesc": "界面语言。波斯语会将面板切换为从右到左。",
   "alertsCard": "警报类型",
   "alertsDesc": "选择在顶栏铃铛和仪表盘横幅中显示哪些警报。",
-  "activityCard": "我的活动",
-  "activityDesc": "您在此面板上的最近操作。",
   "activityLoading": "加载中……",
   "activityEmpty": "暂无活动。",
   "activityError": "无法加载活动。",
@@ -919,5 +915,6 @@
   "back": "返回",
   "telegramChatIds": "Chat ID 列表",
   "telegramChatIdsHint": "同一管理员的多个数字 Telegram 用户 ID，用逗号分隔。第一个 ID 接收警报；所有 ID 权限相同。",
-  "invalidChatIds": "Chat ID 必须是逗号分隔的数字。"
+  "invalidChatIds": "Chat ID 必须是逗号分隔的数字。",
+  "logsSecuritySubtitle": "按节点显示认证、TLS 和策略事件。"
 }

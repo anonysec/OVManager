@@ -371,8 +371,6 @@
   "updateRefused": "Панель не может обновить себя автоматически.",
   "updateRunFailed": "Не удалось запустить обновление.",
   "settingsSystemDesc": "Здоровье и обслуживание",
-  "settingsSecurity": "Безопасность",
-  "settingsSecurityDesc": "Сигналы аутентификации и сессий",
   "settingsBackup": "Резервное копирование",
   "settingsBackupDesc": "Защита и восстановление данных панели",
   "settingsNavigation": "Навигация",
@@ -466,8 +464,6 @@
   "languageDesc": "Язык интерфейса. Персидский переключает панель в RTL.",
   "alertsCard": "Типы оповещений",
   "alertsDesc": "Выберите, какие оповещения показывать в колокольчике и на панели.",
-  "activityCard": "Моя активность",
-  "activityDesc": "Ваши последние действия в этой панели.",
   "activityLoading": "Загрузка…",
   "activityEmpty": "Активности пока нет.",
   "activityError": "Не удалось загрузить активность.",
@@ -919,5 +915,6 @@
   "back": "Назад",
   "telegramChatIds": "ID чатов",
   "telegramChatIdsHint": "Числовые Telegram user ID одного администратора через запятую. Первый ID получает оповещения; у всех ID одинаковый доступ.",
-  "invalidChatIds": "ID чатов должны быть числами через запятую."
+  "invalidChatIds": "ID чатов должны быть числами через запятую.",
+  "logsSecuritySubtitle": "События аутентификации, TLS и политики по нодам."
 }

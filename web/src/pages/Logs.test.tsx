@@ -16,6 +16,10 @@ vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ userRole: 'owner' }),
 }));
 
+vi.mock('../context/LiveContext', () => ({
+  useLive: () => ({ refreshTick: 0 }),
+}));
+
 import apiClient from '../services/api';
 import { ToastProvider } from '../context/ToastContext';
 import Logs from './Logs';
@@ -95,6 +99,12 @@ describe('Logs probe handling', () => {
     renderLogs('/?preset=errors&q=91.133');
     await waitFor(() => expect(document.querySelector('.log-group-ip')?.textContent).toBe('91.133.136.85'));
     expect(screen.queryByText(/traffic: polled 1 node\(s\), failed 0/)).toBeNull();
+  });
+
+  it('shows connection events in the Security tab', async () => {
+    renderLogs('/?tab=security');
+    expect(await screen.findByText('Connection Events')).toBeTruthy();
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/security/summary?hours=8'));
   });
 
   it('saves a muted source on the server instead of this browser', async () => {

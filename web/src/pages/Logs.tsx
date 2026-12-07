@@ -15,6 +15,7 @@ import { Button, PageHeader, Tabs } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import AuditLog from './AuditLog';
+import SecuritySection from './settings/SecuritySection';
 import './Logs.css';
 
 const LINES_KEY = 'ovmanager-logs-lines';
@@ -46,7 +47,7 @@ const Logs = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tabParam = searchParams.get('tab');
-  const activeTab = tabParam === 'audit' && isAdmin ? 'audit' : 'system';
+  const activeTab = (tabParam === 'audit' || tabParam === 'security') && isAdmin ? tabParam : 'system';
   const presetParam = searchParams.get('preset');
   const preset: LogPreset = presetParam === 'errors' || presetParam === 'warnings' ? presetParam : 'all';
   const query = searchParams.get('q') || '';
@@ -170,6 +171,7 @@ const Logs = () => {
   const tabs = [
     { id: 'system', label: t('logsTitle', 'System logs'), icon: <FiFileText /> },
     { id: 'audit', label: t('audit', 'Audit'), icon: <FiActivity /> },
+    { id: 'security', label: t('security', 'Security'), icon: <FiShield /> },
   ];
 
   return (
@@ -179,9 +181,11 @@ const Logs = () => {
         subtitle={
           activeTab === 'system'
             ? t('logsSubtitle', 'Last journal lines for the panel and its nodes')
-            : t('auditSubtitle', 'Who changed what, and when. Entries are scoped to the admins you can see.')
+            : activeTab === 'audit'
+              ? t('auditSubtitle', 'Who changed what, and when. Entries are scoped to the admins you can see.')
+              : t('logsSecuritySubtitle', 'Authentication, TLS and policy events by node.')
         }
-        icon={activeTab === 'system' ? <FiFileText /> : <FiActivity />}
+        icon={activeTab === 'system' ? <FiFileText /> : activeTab === 'audit' ? <FiActivity /> : <FiShield />}
         actions={
           activeTab === 'system' ? (
             <>
@@ -361,7 +365,7 @@ const Logs = () => {
           </div>
         </>
       ) : (
-        <AuditLog hideHeader />
+        activeTab === 'audit' ? <AuditLog hideHeader /> : <SecuritySection />
       )}
     </div>
   );
