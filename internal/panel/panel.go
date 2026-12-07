@@ -101,6 +101,7 @@ func (h *Handler) Mount(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /maintenance/backup/list", owner(h.backupList))
 	mux.HandleFunc("GET /maintenance/backup/download", owner(h.backupDownload))
+	mux.HandleFunc("DELETE /maintenance/backup", owner(h.backupDelete))
 	mux.HandleFunc("POST /maintenance/backup", owner(h.backupCreate))
 	mux.HandleFunc("POST /maintenance/backup/restore", owner(h.backupRestore))
 	mux.HandleFunc("POST /maintenance/sync-limits", owner(h.syncLimits))

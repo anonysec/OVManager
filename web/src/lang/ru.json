@@ -930,9 +930,13 @@
   "backupNever": "Никогда",
   "backupRefresh": "Обновить список копий",
   "backupShowAll": "Показать все ({{count}})",
-  "backupShowLess": "Свернуть",
   "backupChooseFile": "Выбрать файл копии",
   "backupNoFile": "Файл не выбран",
   "backupRemoveFile": "Убрать выбранный файл",
-  "backupCreated": "Резервная копия создана."
+  "backupCreated": "Резервная копия создана.",
+  "backupDelete": "Удалить копию",
+  "backupDeleteConfirm": "Удалить «{{name}}»? Это действие нельзя отменить.",
+  "backupDeleted": "Резервная копия удалена.",
+  "backupDeleteFailed": "Не удалось удалить копию.",
+  "backupAllTitle": "Все копии ({{count}})"
 }

@@ -42,6 +42,7 @@ beforeEach(() => {
   });
   (apiClient.post as any).mockResolvedValue({ data: { success: true } });
   (apiClient.put as any).mockResolvedValue({ data: { success: true, data: {} } });
+  (apiClient.delete as any).mockResolvedValue({ data: { success: true, msg: 'Backup deleted' } });
 });
 
 describe('BackupSection list', () => {
@@ -53,8 +54,19 @@ describe('BackupSection list', () => {
     expect(screen.getByText('Automatic backup')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Show all (7)' }));
-    expect(container.querySelectorAll('.sp-backup-row')).toHaveLength(7);
-    expect(screen.getByRole('button', { name: 'Show less' })).toBeTruthy();
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(document.querySelectorAll('#modal-root .sp-backup-row')).toHaveLength(7);
+    expect(screen.getByText('All backups (7)')).toBeTruthy();
+  });
+
+  it('deletes a backup after confirmation', async () => {
+    render(<ToastProvider><BackupSection /></ToastProvider>);
+    fireEvent.click(await screen.findByRole('button', { name: `Delete backup ${backupFiles[0].name}` }));
+    await screen.findByText(/This cannot be undone/);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith('/maintenance/backup', {
+      params: { name: backupFiles[0].name },
+    }));
   });
 
   it('shows the selected restore file and clears it', async () => {

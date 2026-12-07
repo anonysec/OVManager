@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/anonysec/OVManager/internal/accounting"
+	"github.com/anonysec/OVManager/internal/audit"
 	"github.com/anonysec/OVManager/internal/db"
 	"github.com/anonysec/OVManager/internal/node"
 	"github.com/anonysec/OVManager/internal/telemetry"
@@ -177,6 +178,30 @@ func (h *Handler) backupList(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	envelope(w, true, "Backups listed", out)
+}
+
+func (h *Handler) backupDelete(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimSpace(r.URL.Query().Get("name"))
+	if name == "" || filepath.Base(name) != name || !strings.HasSuffix(name, ".db") {
+		envelope(w, false, "Invalid backup name", nil)
+		return
+	}
+	maintenanceLock.Lock()
+	defer maintenanceLock.Unlock()
+	for _, path := range backupFiles() {
+		if filepath.Base(path) != name {
+			continue
+		}
+		if err := os.Remove(path); err != nil {
+			envelope(w, false, "Could not delete the backup", nil)
+			return
+		}
+		audit.Record(h.Svc.DB(), panelActor(h, r), "Backup.Delete", "warning",
+			"Backup deleted.", map[string]any{"target": name})
+		envelope(w, true, "Backup deleted", nil)
+		return
+	}
+	envelope(w, false, "Backup not found", nil)
 }
 
 func (h *Handler) backupDownload(w http.ResponseWriter, r *http.Request) {

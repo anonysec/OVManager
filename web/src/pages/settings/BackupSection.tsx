@@ -7,9 +7,10 @@ import { useToast } from '../../context/ToastContext';
 import { useLive } from '../../context/LiveContext';
 import apiClient from '../../services/api';
 import ConfirmModal from '../../components/ConfirmModal';
+import Modal from '../../components/Modal';
 import ErrorState from '../../components/ui/ErrorState';
 import EmptyState from '../../components/ui/EmptyState';
-import { FiArchive, FiDatabase, FiUpload, FiDownload, FiRefreshCw, FiClock, FiShield, FiX } from 'react-icons/fi';
+import { FiArchive, FiDatabase, FiUpload, FiDownload, FiRefreshCw, FiClock, FiShield, FiX, FiTrash2 } from 'react-icons/fi';
 import { Card, Field, Stat } from './shared';
 import { formatBytes } from '../../utils/format';
 import { errorMessageOf } from '../../utils/errorMessage';
@@ -77,8 +78,8 @@ const BackupSection = () => {
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [showAll, setShowAll] = useState(false);
-  const [confirm, setConfirm] = useState<{ open: boolean; title: string; message: string; onConfirm: (() => void) | null }>({ open: false, title: '', message: '', onConfirm: null });
+  const [allOpen, setAllOpen] = useState(false);
+  const [confirm, setConfirm] = useState<{ open: boolean; title: string; message: string; confirmLabel?: string; onConfirm: (() => void) | null }>({ open: false, title: '', message: '', onConfirm: null });
   const closeConfirm = () => setConfirm((c) => ({ ...c, open: false }));
 
   const [autoEnabled, setAutoEnabled] = useState(false);
@@ -195,6 +196,20 @@ const BackupSection = () => {
     finally { setBusy(''); }
   };
 
+  const removeBackup = async (name: string) => {
+    setBusy('delete');
+    try {
+      const r = await apiClient.delete('/maintenance/backup', { params: { name } });
+      if (r.data?.success) {
+        addToast(r.data.msg || t('backupDeleted', 'Backup deleted.'), 'success');
+        load();
+      } else {
+        addToast(r.data?.msg || t('backupDeleteFailed', 'Could not delete the backup.'), 'error');
+      }
+    } catch (e) { addToast(errorMessageOf(e, t('backupDeleteFailed', 'Could not delete the backup.')), 'error'); }
+    finally { setBusy(''); }
+  };
+
   const doRestoreStored = async (name: string) => {
     setBusy('restore');
     try {
@@ -217,6 +232,7 @@ const BackupSection = () => {
       open: true,
       title: t('restoreButton', 'Restore'),
       message: t('confirmRestoreFile', 'Restore from "{{name}}"? OVManager will verify it and create a safety backup before replacing current data.', { name: restoreFile.name }),
+      confirmLabel: t('restoreButton', 'Restore'),
       onConfirm: doRestore,
     });
   };
@@ -226,14 +242,25 @@ const BackupSection = () => {
       open: true,
       title: t('restoreButton', 'Restore'),
       message: t('confirmRestoreStored', 'Restore "{{name}}"? OVManager will verify it and create a safety backup before replacing current data.', { name: backup.name }),
+      confirmLabel: t('restoreButton', 'Restore'),
       onConfirm: () => doRestoreStored(backup.name),
+    });
+  };
+
+  const askDelete = (backup: BackupItem) => {
+    setConfirm({
+      open: true,
+      title: t('backupDelete', 'Delete backup'),
+      message: t('backupDeleteConfirm', 'Delete "{{name}}"? This cannot be undone.', { name: backup.name }),
+      confirmLabel: t('delete', 'Delete'),
+      onConfirm: () => removeBackup(backup.name),
     });
   };
 
   const newestBackup = backups[0];
   const newestAge = newestBackup?.modified ? formatAge(newestBackup.modified, i18n.language) : null;
   const totalSize = backups.reduce((sum, b) => sum + (b.size || 0), 0);
-  const visibleBackups = showAll ? backups : backups.slice(0, LIST_PREVIEW);
+  const visibleBackups = backups.slice(0, LIST_PREVIEW);
 
   const kindLabel = (name: string) => {
     const kind = backupKind(name);
@@ -241,6 +268,50 @@ const BackupSection = () => {
     if (kind === 'auto') return t('backupKindAuto', 'Automatic backup');
     return t('backupKindManual', 'Manual backup');
   };
+
+  const renderBackup = (b: BackupItem) => (
+    <div key={b.name} className="sp-backup-row bs-backup-row" title={b.name}>
+      <FiDatabase size={14} aria-hidden="true" />
+      <div className="bs-backup-main">
+        <span className="bs-backup-title">{kindLabel(b.name)}</span>
+        <span className="bs-backup-meta">
+          <span>{formatWhen(b.modified, i18n.language)}</span>
+          {!!b.size && <span>{formatBytes(b.size)}</span>}
+        </span>
+      </div>
+      <div className="bs-backup-actions">
+        <button
+          type="button"
+          className="sp-icon-btn"
+          title={t('downloadBackup', 'Download')}
+          aria-label={`${t('downloadBackup', 'Download')} ${b.name}`}
+          onClick={() => download(b.name)}
+        >
+          <FiDownload size={14} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="sp-icon-btn"
+          title={t('restoreFromStored', 'Restore')}
+          aria-label={`${t('restoreFromStored', 'Restore')} ${b.name}`}
+          disabled={!!busy}
+          onClick={() => askRestoreStored(b)}
+        >
+          <FiRefreshCw size={14} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="sp-icon-btn bs-delete"
+          title={t('backupDelete', 'Delete backup')}
+          aria-label={`${t('backupDelete', 'Delete backup')} ${b.name}`}
+          disabled={!!busy}
+          onClick={() => askDelete(b)}
+        >
+          <FiTrash2 size={14} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="sp-cards">
@@ -279,44 +350,12 @@ const BackupSection = () => {
           <EmptyState title={t('noBackups', 'No backups yet')} description={t('noBackupsBody', 'Create your first backup to protect panel data.')} />
         ) : (
           <>
-            <div className={`sp-backup-list${showAll ? ' bs-backup-list--scroll' : ''}`}>
-              {visibleBackups.map((b) => (
-                <div key={b.name} className="sp-backup-row bs-backup-row" title={b.name}>
-                  <FiDatabase size={14} aria-hidden="true" />
-                  <div className="bs-backup-main">
-                    <span className="bs-backup-title">{kindLabel(b.name)}</span>
-                    <span className="bs-backup-meta">
-                      <span>{formatWhen(b.modified, i18n.language)}</span>
-                      {!!b.size && <span>{formatBytes(b.size)}</span>}
-                    </span>
-                  </div>
-                  <div className="bs-backup-actions">
-                    <button
-                      type="button"
-                      className="sp-icon-btn"
-                      title={t('downloadBackup', 'Download')}
-                      aria-label={`${t('downloadBackup', 'Download')} ${b.name}`}
-                      onClick={() => download(b.name)}
-                    >
-                      <FiDownload size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="sp-icon-btn"
-                      title={t('restoreFromStored', 'Restore')}
-                      aria-label={`${t('restoreFromStored', 'Restore')} ${b.name}`}
-                      disabled={!!busy}
-                      onClick={() => askRestoreStored(b)}
-                    >
-                      <FiRefreshCw size={14} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+            <div className="sp-backup-list">
+              {visibleBackups.map(renderBackup)}
             </div>
             {backups.length > LIST_PREVIEW && (
-              <button type="button" className="btn btn-sm btn-secondary bs-show-all" onClick={() => setShowAll((v) => !v)}>
-                {showAll ? t('backupShowLess', 'Show less') : t('backupShowAll', 'Show all ({{count}})', { count: backups.length })}
+              <button type="button" className="btn btn-sm btn-secondary bs-show-all" onClick={() => setAllOpen(true)}>
+                {t('backupShowAll', 'Show all ({{count}})', { count: backups.length })}
               </button>
             )}
           </>
@@ -468,7 +507,14 @@ const BackupSection = () => {
           {busy === 'restore' ? <span className="button-spinner" aria-hidden="true" /> : <><FiRefreshCw size={14} aria-hidden="true" /> {t('restoreButton', 'Restore')}</>}
         </button>
       </Card>
-      <ConfirmModal open={confirm.open} onClose={closeConfirm} onConfirm={confirm.onConfirm || (() => {})} title={confirm.title} message={confirm.message} danger confirmLabel={t('restoreButton', 'Restore')} cancelLabel={t('cancelButton', 'Cancel')} />
+      <Modal isOpen={allOpen} onClose={() => setAllOpen(false)} title={t('backupAllTitle', 'All backups ({{count}})', { count: backups.length })} size="large">
+        {backups.length === 0 ? (
+          <p className="sp-hint">{t('noBackups', 'No backups yet')}</p>
+        ) : (
+          <div className="sp-backup-list">{backups.map(renderBackup)}</div>
+        )}
+      </Modal>
+      <ConfirmModal open={confirm.open} onClose={closeConfirm} onConfirm={confirm.onConfirm || (() => {})} title={confirm.title} message={confirm.message} danger confirmLabel={confirm.confirmLabel || t('restoreButton', 'Restore')} cancelLabel={t('cancelButton', 'Cancel')} />
     </div>
   );
 };

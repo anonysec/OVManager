@@ -18,6 +18,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'Admin.UrlPath': 'Change URL Path',
   'db_restore': 'DB Restore',
   'Backup.Create': 'Create Backup',
+  'Backup.Delete': 'Delete Backup',
   'Backup.Restore': 'Restore Backup',
   'Setting.Update': 'Change Settings',
   'threshold_usage': 'Usage Alert',

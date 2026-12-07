@@ -930,9 +930,13 @@
   "backupNever": "هرگز",
   "backupRefresh": "بازخوانی فهرست پشتیبان",
   "backupShowAll": "نمایش همه ({{count}})",
-  "backupShowLess": "نمایش کمتر",
   "backupChooseFile": "انتخاب فایل پشتیبان",
   "backupNoFile": "فایلی انتخاب نشده",
   "backupRemoveFile": "حذف فایل انتخاب‌شده",
-  "backupCreated": "پشتیبان ایجاد شد."
+  "backupCreated": "پشتیبان ایجاد شد.",
+  "backupDelete": "حذف پشتیبان",
+  "backupDeleteConfirm": "«{{name}}» حذف شود؟ این کار برگشت‌پذیر نیست.",
+  "backupDeleted": "پشتیبان حذف شد.",
+  "backupDeleteFailed": "حذف پشتیبان ناموفق بود.",
+  "backupAllTitle": "همه پشتیبان‌ها ({{count}})"
 }

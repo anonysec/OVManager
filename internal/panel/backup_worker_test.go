@@ -2,9 +2,11 @@ package panel
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -242,5 +244,48 @@ func TestBackupDownloadByName(t *testing.T) {
 	h.backupDownload(rec, req)
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("traversal download = %d, want 404", rec.Code)
+	}
+}
+
+func TestBackupDeleteRemovesOnlyListedFiles(t *testing.T) {
+	h, _ := newBackupTestHandler(t)
+	dir := backupDir()
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	name := "ovmanager-backup-20261207_120000.db"
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte("backup"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	rec := httptest.NewRecorder()
+	h.backupDelete(rec, httptest.NewRequest(http.MethodDelete, "/maintenance/backup?name="+name, nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("delete status = %d, want 200", rec.Code)
+	}
+	var body map[string]any
+	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	if body["success"] != true {
+		t.Fatalf("delete response = %v", body)
+	}
+	if fileExists(path) {
+		t.Fatal("backup file survived delete")
+	}
+
+	keep := filepath.Join(dir, "keep.db")
+	if err := os.WriteFile(keep, []byte("keep"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rec = httptest.NewRecorder()
+	h.backupDelete(rec, httptest.NewRequest(http.MethodDelete, "/maintenance/backup?name="+url.QueryEscape("../keep.db"), nil))
+	_ = json.NewDecoder(rec.Body).Decode(&body)
+	if body["success"] != false {
+		t.Fatalf("traversal response = %v", body)
+	}
+	if !fileExists(keep) {
+		t.Fatal("path traversal removed a file outside the listed backups")
 	}
 }

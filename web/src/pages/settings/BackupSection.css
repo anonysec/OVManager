@@ -77,12 +77,6 @@
   flex: none;
 }
 
-.bs-backup-list--scroll {
-  max-height: 360px;
-  overflow-y: auto;
-  padding-inline-end: 2px;
-}
-
 .bs-show-all {
   margin-top: var(--space-2);
 }
@@ -143,6 +137,19 @@
     flex: 1 1 auto;
   }
 
+  .bs-file-name {
+    flex: 1 1 100%;
+    order: 3;
+  }
+}
+
+.sp-icon-btn.bs-delete:hover {
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  color: var(--danger-text);
+}
+
+@media (max-width: 359.98px) {
   .bs-backup-list .bs-backup-row {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -150,10 +157,5 @@
   .bs-backup-actions {
     grid-column: 2;
     justify-content: flex-end;
-  }
-
-  .bs-file-name {
-    flex: 1 1 100%;
-    order: 3;
   }
 }

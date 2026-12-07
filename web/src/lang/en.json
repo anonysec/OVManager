@@ -930,9 +930,13 @@
   "backupNever": "Never",
   "backupRefresh": "Refresh backup list",
   "backupShowAll": "Show all ({{count}})",
-  "backupShowLess": "Show less",
   "backupChooseFile": "Choose backup file",
   "backupNoFile": "No file chosen",
   "backupRemoveFile": "Remove selected file",
-  "backupCreated": "Backup created."
+  "backupCreated": "Backup created.",
+  "backupDelete": "Delete backup",
+  "backupDeleteConfirm": "Delete \"{{name}}\"? This cannot be undone.",
+  "backupDeleted": "Backup deleted.",
+  "backupDeleteFailed": "Could not delete the backup.",
+  "backupAllTitle": "All backups ({{count}})"
 }

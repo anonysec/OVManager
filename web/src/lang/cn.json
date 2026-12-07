@@ -930,9 +930,13 @@
   "backupNever": "从未",
   "backupRefresh": "刷新备份列表",
   "backupShowAll": "显示全部（{{count}}）",
-  "backupShowLess": "收起",
   "backupChooseFile": "选择备份文件",
   "backupNoFile": "未选择文件",
   "backupRemoveFile": "移除所选文件",
-  "backupCreated": "备份已创建。"
+  "backupCreated": "备份已创建。",
+  "backupDelete": "删除备份",
+  "backupDeleteConfirm": "删除“{{name}}”？此操作无法撤销。",
+  "backupDeleted": "备份已删除。",
+  "backupDeleteFailed": "无法删除备份。",
+  "backupAllTitle": "全部备份（{{count}}）"
 }
