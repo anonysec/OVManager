@@ -761,3 +761,41 @@ func TestBotAdminCannotRedeemCustomerActivation(t *testing.T) {
 		t.Fatalf("admin consumed token: chat=%v hash=%v", chat, hash)
 	}
 }
+
+func TestBotDelegatedAdminManagementMatchesOwner(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	if _, err := conn.Exec(`INSERT INTO TelegramAdmin (chat_id,label,added_at) VALUES (777,'reviewer',0)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`INSERT INTO Node (id,name,address,status) VALUES (1,'edge','127.0.0.1',1)`); err != nil {
+		t.Fatal(err)
+	}
+
+	TgHandleText(conn, "tok", 999, 777, "/nodes")
+	if len(st.sent) == 0 {
+		t.Fatal("delegated admin /nodes returned nothing")
+	}
+	markup := fmt.Sprint(st.sent[len(st.sent)-1]["reply_markup"])
+	if !strings.Contains(markup, "n:show:1") || !strings.Contains(markup, "dash") {
+		t.Fatalf("delegated admin node keyboard = %s", markup)
+	}
+
+	st.sent = nil
+	TgHandleCallbackQuery(conn, "tok", 999, 777, 777, "ext:u-aaa", "d-ext")
+	if len(st.sent) == 0 {
+		t.Fatal("delegated admin guided extend returned nothing")
+	}
+	if txt := st.texts()[0]; !strings.Contains(txt, "Extend") {
+		t.Fatalf("delegated admin extend = %q", txt)
+	}
+	if !strings.Contains(fmt.Sprint(st.sent[len(st.sent)-1]["reply_markup"]), "ext:days:u-aaa:7") {
+		t.Fatalf("delegated admin extend keyboard = %v", st.sent[len(st.sent)-1]["reply_markup"])
+	}
+
+	st.sent = nil
+	TgHandleCallbackQuery(conn, "tok", 999, 42, 42, "ext:u-aaa", "non-admin-ext")
+	if len(st.sent) != 0 {
+		t.Fatalf("non-admin guided extend replied: %v", st.texts())
+	}
+}

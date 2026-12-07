@@ -634,9 +634,10 @@ func cmdOVPN(m *msgCtx) {
 }
 
 func cmdNodes(m *msgCtx) {
-	db, chatID, ownerID := m.db, m.chatID, m.ownerID
+	db, chatID := m.db, m.chatID
+	isAdmin := tgIsAdmin(db, chatID)
 	backKB := singleBackKB("dash")
-	if chatID != ownerID {
+	if !isAdmin {
 		backKB = singleBackKB("me")
 	}
 	var lines []string
@@ -659,7 +660,7 @@ func cmdNodes(m *msgCtx) {
 			st = "🔴 offline"
 		}
 		lines = append(lines, "• "+html.EscapeString(name)+" — "+st)
-		if chatID == ownerID {
+		if isAdmin {
 			kbd = append(kbd, []map[string]any{{"text": "🖥 " + name, "callback_data": "n:show:" + strconv.FormatInt(id, 10)}})
 		}
 	}
@@ -672,7 +673,7 @@ func cmdNodes(m *msgCtx) {
 		return
 	}
 	back := "dash"
-	if chatID != ownerID {
+	if !isAdmin {
 		back = "me"
 	}
 	kbd = append(kbd, []map[string]any{{"text": "⬅️ Back", "callback_data": back}})
@@ -1051,7 +1052,7 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 	}
 	tgAnswerCallback(token, callbackID, "")
 	m := &msgCtx{db: db, token: token, ownerID: ownerID, chatID: chatID, messageID: mid}
-	if strings.HasPrefix(data, "ext:") && chatID != ownerID {
+	if strings.HasPrefix(data, "ext:") && !tgIsAdmin(db, chatID) {
 		return
 	}
 	// Guided extend: tapping a user row shows day shortcuts.
