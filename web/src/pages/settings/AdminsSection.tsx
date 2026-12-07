@@ -78,8 +78,7 @@ const AdminsSection = () => {
 
   return (
     <div className="sp-cards">
-      <Card title={t('administrators', 'Administrators')} icon={FiUsers}>
-        <p className="sp-hint sp-mb-12">{t('administratorsDesc', 'All administrator accounts have the same access to the panel.')}</p>
+      <Card title={t('adminAccounts', 'Login accounts')} icon={FiUsers}>
         <div className="admins-list">
           {loading && <p className="sp-hint">{t('loading', 'Loading…')}</p>}
           {!loading && admins.map((a) => (

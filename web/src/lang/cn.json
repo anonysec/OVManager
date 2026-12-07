@@ -936,5 +936,6 @@
   "adminDeleteConfirm": "删除 {{name}}？该账户将被登出且无法再次登录。",
   "adminSelfDelete": "不能删除自己的账户。",
   "primaryAdmin": "主账户",
-  "saving": "保存中…"
+  "saving": "保存中…",
+  "adminAccounts": "登录账户"
 }

@@ -936,5 +936,6 @@
   "adminDeleteConfirm": "Delete {{name}}? They will be signed out and cannot log in again.",
   "adminSelfDelete": "You cannot delete your own account.",
   "primaryAdmin": "Primary",
-  "saving": "Saving…"
+  "saving": "Saving…",
+  "adminAccounts": "Login accounts"
 }

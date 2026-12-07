@@ -936,5 +936,6 @@
   "adminDeleteConfirm": "{{name}} حذف شود؟ از حساب خارج و دیگر نمی‌تواند وارد شود.",
   "adminSelfDelete": "نمی‌توانید حساب خودتان را حذف کنید.",
   "primaryAdmin": "اصلی",
-  "saving": "در حال ذخیره…"
+  "saving": "در حال ذخیره…",
+  "adminAccounts": "حساب‌های ورود"
 }
