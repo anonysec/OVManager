@@ -311,7 +311,6 @@
   "kv_memory": "حافظه",
   "kv_uptime": "آپتایم",
   "lastSeen": "آخرین بازدید",
-  "maintenanceCard": "نگهداری",
   "cleanupDesc": "حذف گروهی کاربران منقضی یا غیرفعال. ابتدا پیش‌نمایش — تا تأیید شما چیزی حذف نمی‌شود.",
   "cleanupAll": "منقضی یا غیرفعال",
   "cleanupOlderThan": "قدیمی‌تر از (روز)",
@@ -938,5 +937,18 @@
   "backupDeleteConfirm": "«{{name}}» حذف شود؟ این کار برگشت‌پذیر نیست.",
   "backupDeleted": "پشتیبان حذف شد.",
   "backupDeleteFailed": "حذف پشتیبان ناموفق بود.",
-  "backupAllTitle": "همه پشتیبان‌ها ({{count}})"
+  "backupAllTitle": "همه پشتیبان‌ها ({{count}})",
+  "sysJobsTitle": "کارهای پس‌زمینه",
+  "sysCollectTitle": "جمع‌آوری متریک‌ها",
+  "sysCollectDesc": "نودها را بررسی و مجموع ترافیک را به‌روزرسانی کن.",
+  "sysSyncTitle": "همگام‌سازی محدودیت‌ها",
+  "sysSyncDesc": "سهمیه و محدودیت دستگاه‌ها را به همه نودها اعمال کن.",
+  "sysMetricsDone": "متریک‌ها به‌روزرسانی شد.",
+  "sysLimitsDone": "محدودیت‌ها همگام شد.",
+  "sysPanelTitle": "کنترل پنل",
+  "sysRestartDesc": "پنل را کوتاه راه‌اندازی مجدد می‌کند. نشست‌های پنل پایان می‌یابند؛ اتصال‌های VPN باقی می‌مانند.",
+  "sysDataTitle": "پاک‌سازی داده",
+  "cleanupOlderThanHint": "۰ = بدون محدودیت سن.",
+  "cleanupNoMatches": "کاربری با این فیلتر مطابقت ندارد.",
+  "cleanupDeleteBtn": "حذف کاربران مطابق"
 }

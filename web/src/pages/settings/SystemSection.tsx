@@ -10,11 +10,12 @@ import apiClient from '../../services/api';
 import { PanelSkeleton } from '../../components/ui';
 import ErrorState from '../../components/ui/ErrorState';
 import ConfirmModal from '../../components/ConfirmModal';
-import { FiServer, FiZap, FiRefreshCw, FiDownload, FiPower, FiTrash2 } from 'react-icons/fi';
+import { FiServer, FiZap, FiRefreshCw, FiDownload, FiPower, FiTrash2, FiRotateCcw } from 'react-icons/fi';
 import { Card, Field, Stat } from './shared';
 import { formatBytes } from '../../utils/format';
 import { formatUptime } from '../../utils/time';
 import './UpdateNotice.css';
+import './SystemSection.css';
 
 const sleep = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -115,12 +116,12 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
     return () => { cancelled = true; };
   }, [isAdmin]);
 
-  const run = async (url: string, label: string) => {
+  const run = async (url: string, successText: string) => {
     setBusy(url);
     try {
       const res = await apiClient.post(url);
       if (res?.data?.success === false) throw new Error(res.data.msg || 'failed');
-      addToast(label + ' ' + t('saved', 'done.'), 'success');
+      addToast(successText, 'success');
     } catch { addToast(t('error', 'Failed'), 'error'); }
     finally { setBusy(''); }
   };
@@ -227,6 +228,8 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
   const [cleanDays, setCleanDays] = useState('0');
   const [cleanBusy, setCleanBusy] = useState(''); // 'preview' | 'run' | 'reset'
   const [cleanNote, setCleanNote] = useState('');
+  const [cleanMatched, setCleanMatched] = useState<number | null>(null);
+  const [resetNote, setResetNote] = useState('');
   const cleanKey = `${cleanStatus}:${cleanDays}`;
   const [cleanPreviewed, setCleanPreviewed] = useState(''); // filter key of the last preview
 
@@ -235,6 +238,8 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
   const previewCleanup = async () => {
     if (cleanBusy) return;
     setCleanBusy('preview');
+    setCleanPreviewed('');
+    setCleanMatched(null);
     setCleanNote('');
     try {
       const res = await apiClient.post('/maintenance/cleanup/preview', cleanBody());
@@ -243,6 +248,7 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
       const d = body.data || {};
       const names: string[] = d.sample || [];
       setCleanPreviewed(cleanKey);
+      setCleanMatched(Number(d.matched ?? 0));
       setCleanNote(`${t('cleanupMatched', { count: d.matched ?? 0 })}${names.length ? ` · ${names.slice(0, 5).join(', ')}` : ''}`);
     } catch (err) {
       addToast(updateErrorText(err) || t('error', 'Failed'), 'error');
@@ -250,7 +256,7 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
   };
 
   const deleteCleanup = () => {
-    if (cleanBusy || cleanPreviewed !== cleanKey) return;
+    if (cleanBusy || cleanPreviewed !== cleanKey || !cleanMatched) return;
     openConfirm(
       t('cleanupDeleteTitle', 'Delete users'),
       t('cleanupDeleteConfirm', 'Permanently delete the matching users and their usage rows? This cannot be undone.'),
@@ -261,6 +267,7 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
           const body = res.data || {};
           if (!body.success) { addToast(body.msg || t('error', 'Failed'), 'error'); return; }
           setCleanPreviewed(''); // counts changed; preview again before the next delete
+          setCleanMatched(null);
           setCleanNote(t('cleanupDeleted', { count: body.data?.deleted ?? 0 }));
         } catch (err) {
           addToast(updateErrorText(err) || t('error', 'Failed'), 'error');
@@ -276,11 +283,12 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
       t('cleanupResetConfirm', 'Zero the usage counters of every user? Daily history is kept.'),
       async () => {
         setCleanBusy('reset');
+        setResetNote('');
         try {
           const res = await apiClient.post('/maintenance/usage/reset-all', { confirm: true });
           const body = res.data || {};
           if (!body.success) { addToast(body.msg || t('error', 'Failed'), 'error'); return; }
-          setCleanNote(t('cleanupResetDone', { count: body.data?.reset ?? 0 }));
+          setResetNote(t('cleanupResetDone', { count: body.data?.reset ?? 0 }));
         } catch (err) {
           addToast(updateErrorText(err) || t('error', 'Failed'), 'error');
         } finally { setCleanBusy(''); }
@@ -345,72 +353,113 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
           </div>
         </Card>
       )}
-      <Card title={t('maintenanceCard', 'Maintenance')} icon={FiZap}>
+      <Card title={t('sysJobsTitle', 'Background jobs')} icon={FiZap}>
         <p className="sp-hint sp-mb-12">{t('maintenanceDesc', 'Run background jobs on demand. These also run automatically on a schedule.')}</p>
-        <div className="sp-btn-group">
-          <button className="btn btn-sm" disabled={!!busy} aria-busy={busy === '/metrics/collect'} onClick={() => run('/metrics/collect', t('collectNow', 'Metrics'))}>
-            {busy === '/metrics/collect' ? spin : <><FiZap size={14} aria-hidden="true" /> {t('collectNow', 'Collect metrics')}</>}
-          </button>
-          <button className="btn btn-sm btn-secondary" disabled={!!busy} aria-busy={busy === '/maintenance/sync-limits'} onClick={() => run('/maintenance/sync-limits', t('syncLimits', 'Limits'))}>
-            {busy === '/maintenance/sync-limits' ? spin : <><FiRefreshCw size={14} aria-hidden="true" /> {t('syncLimits', 'Sync limits')}</>}
-          </button>
-          <button className="btn btn-sm btn-secondary" disabled={!!busy} aria-busy={busy === '/maintenance/restart'} onClick={restartPanel}>
+        <div className="sys-action-list">
+          <div className="sys-action">
+            <div className="sys-action-copy">
+              <span className="sys-action-title">{t('sysCollectTitle', 'Collect metrics')}</span>
+              <p className="sys-action-desc">{t('sysCollectDesc', 'Poll nodes and refresh traffic totals now.')}</p>
+            </div>
+            <button className="btn btn-sm btn-secondary" type="button" disabled={!!busy} aria-busy={busy === '/metrics/collect'} onClick={() => run('/metrics/collect', t('sysMetricsDone', 'Metrics refreshed.'))}>
+              {busy === '/metrics/collect' ? spin : <><FiZap size={14} aria-hidden="true" /> {t('collectNow', 'Collect now')}</>}
+            </button>
+          </div>
+          <div className="sys-action">
+            <div className="sys-action-copy">
+              <span className="sys-action-title">{t('sysSyncTitle', 'Sync limits')}</span>
+              <p className="sys-action-desc">{t('sysSyncDesc', 'Push user quotas and device limits to every node.')}</p>
+            </div>
+            <button className="btn btn-sm btn-secondary" type="button" disabled={!!busy} aria-busy={busy === '/maintenance/sync-limits'} onClick={() => run('/maintenance/sync-limits', t('sysLimitsDone', 'Limits synced.'))}>
+              {busy === '/maintenance/sync-limits' ? spin : <><FiRefreshCw size={14} aria-hidden="true" /> {t('syncLimits', 'Sync limits now')}</>}
+            </button>
+          </div>
+        </div>
+      </Card>
+
+      <Card title={t('sysPanelTitle', 'Panel control')} icon={FiPower}>
+        <div className="sys-action">
+          <div className="sys-action-copy">
+            <span className="sys-action-title">{t('restartPanel', 'Restart panel')}</span>
+            <p className="sys-action-desc">{t('sysRestartDesc', 'Restarts the panel briefly. Panel sessions end; VPN connections stay up.')}</p>
+          </div>
+          <button className="btn btn-sm btn-secondary sys-danger" type="button" disabled={!!busy} aria-busy={busy === '/maintenance/restart'} onClick={restartPanel}>
             {busy === '/maintenance/restart' ? spin : <><FiPower size={14} aria-hidden="true" /> {t('restartPanel', 'Restart panel')}</>}
           </button>
         </div>
-        {isAdmin && (
-          <>
-            <p className="sp-hint sp-mt-18">{t('cleanupDesc', 'Bulk-delete expired or disabled users. Preview first — nothing is deleted until you confirm.')}</p>
-            <div className="sp-two-col">
-              <Field label={t('status', 'Status')} inputId="cleanup-status">
-                <select
-                  id="cleanup-status"
-                  className="sp-select"
-                  value={cleanStatus}
-                  disabled={!!cleanBusy}
-                  onChange={(e) => { setCleanStatus(e.target.value); setCleanPreviewed(''); }}
-                >
-                  <option value="expired">{t('expired', 'Expired')}</option>
-                  <option value="disabled">{t('disabled', 'Disabled')}</option>
-                  <option value="all">{t('cleanupAll', 'Expired or disabled')}</option>
-                </select>
-              </Field>
-              <Field label={t('cleanupOlderThan', 'Older than (days)')} inputId="cleanup-days">
-                <input
-                  id="cleanup-days"
-                  className="sp-input"
-                  type="number"
-                  min={0}
-                  max={3650}
-                  value={cleanDays}
-                  disabled={!!cleanBusy}
-                  onChange={(e) => { setCleanDays(e.target.value); setCleanPreviewed(''); }}
-                />
-              </Field>
-            </div>
-            <div className="sp-btn-group sp-mt-12">
-              <button className="btn btn-sm btn-secondary" disabled={!!cleanBusy} aria-busy={cleanBusy === 'preview'} onClick={previewCleanup}>
-                {cleanBusy === 'preview' ? spin : t('cleanupPreviewBtn', 'Preview')}
-              </button>
-              <button
-                className="btn btn-sm"
-                disabled={!!cleanBusy || cleanPreviewed !== cleanKey}
-                aria-busy={cleanBusy === 'run'}
-                title={cleanPreviewed !== cleanKey ? t('cleanupPreviewFirst', 'Preview the filter first.') : undefined}
-                onClick={deleteCleanup}
-              >
-                {cleanBusy === 'run' ? spin : <><FiTrash2 size={14} aria-hidden="true" /> {t('delete', 'Delete')}</>}
-              </button>
-            </div>
-            <p className="sp-hint sp-mt-18">{t('resetAllUsageDesc', 'Reset the traffic counter for every user. This cannot be undone.')}</p>
-            <div className="sp-btn-group sp-mt-12">
-              <button className="btn btn-sm btn-secondary" disabled={!!cleanBusy} aria-busy={cleanBusy === 'reset'} onClick={resetAllUsage}>
-                {cleanBusy === 'reset' ? spin : t('resetAllUsage', 'Reset all usage')}
-              </button>
-            </div>
-            {cleanNote && <p className="sp-hint sp-mt-12" role="status">{cleanNote}</p>}
-          </>
-        )}
+      </Card>
+
+      <Card title={t('sysDataTitle', 'Data cleanup')} icon={FiTrash2}>
+        <p className="sp-hint sp-mb-12">{t('cleanupDesc', 'Bulk-delete expired or disabled users. Preview first — nothing is deleted until you confirm.')}</p>
+        <div className="sp-two-col">
+          <Field label={t('status', 'Status')} inputId="cleanup-status">
+            <select
+              id="cleanup-status"
+              className="sp-select"
+              value={cleanStatus}
+              disabled={!!cleanBusy}
+              onChange={(e) => {
+                setCleanStatus(e.target.value);
+                setCleanPreviewed('');
+                setCleanMatched(null);
+                setCleanNote('');
+              }}
+            >
+              <option value="expired">{t('expired', 'Expired')}</option>
+              <option value="disabled">{t('disabled', 'Disabled')}</option>
+              <option value="all">{t('cleanupAll', 'Expired or disabled')}</option>
+            </select>
+          </Field>
+          <Field label={t('cleanupOlderThan', 'Older than (days)')} hint={t('cleanupOlderThanHint', '0 = no age limit.')} inputId="cleanup-days">
+            <input
+              id="cleanup-days"
+              className="sp-input"
+              type="number"
+              min={0}
+              max={3650}
+              value={cleanDays}
+              disabled={!!cleanBusy}
+              onChange={(e) => {
+                setCleanDays(e.target.value);
+                setCleanPreviewed('');
+                setCleanMatched(null);
+                setCleanNote('');
+              }}
+            />
+          </Field>
+        </div>
+        <div className="sp-btn-group sp-mt-12">
+          <button className="btn btn-sm btn-secondary" type="button" disabled={!!cleanBusy} aria-busy={cleanBusy === 'preview'} onClick={previewCleanup}>
+            {cleanBusy === 'preview' ? spin : t('cleanupPreviewBtn', 'Preview')}
+          </button>
+          <button
+            className="btn btn-sm btn-secondary sys-danger"
+            type="button"
+            disabled={!!cleanBusy || cleanPreviewed !== cleanKey || !cleanMatched}
+            aria-busy={cleanBusy === 'run'}
+            title={cleanPreviewed !== cleanKey
+              ? t('cleanupPreviewFirst', 'Preview the filter first.')
+              : !cleanMatched
+                ? t('cleanupNoMatches', 'No users match this filter.')
+                : undefined}
+            onClick={deleteCleanup}
+          >
+            {cleanBusy === 'run' ? spin : <><FiTrash2 size={14} aria-hidden="true" /> {t('cleanupDeleteBtn', 'Delete matched users')}</>}
+          </button>
+        </div>
+        {cleanNote && <p className="sys-note" role="status">{cleanNote}</p>}
+
+        <div className="sys-sep" />
+        <div className="sys-action">
+          <div className="sys-action-copy">
+            <span className="sys-action-title">{t('resetAllUsage', 'Reset all usage')}</span>
+            <p className="sys-action-desc">{t('resetAllUsageDesc', 'Reset the traffic counter for every user. This cannot be undone.')}</p>
+          </div>
+          <button className="btn btn-sm btn-secondary sys-danger" type="button" disabled={!!cleanBusy} aria-busy={cleanBusy === 'reset'} onClick={resetAllUsage}>
+            {cleanBusy === 'reset' ? spin : <><FiRotateCcw size={14} aria-hidden="true" /> {t('resetAllUsage', 'Reset all usage')}</>}
+          </button>
+        </div>
+        {resetNote && <p className="sys-note" role="status">{resetNote}</p>}
       </Card>
       <ConfirmModal
         open={confirm.open}

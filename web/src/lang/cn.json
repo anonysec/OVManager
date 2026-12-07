@@ -311,7 +311,6 @@
   "kv_memory": "内存",
   "kv_uptime": "运行时间",
   "lastSeen": "上次在线",
-  "maintenanceCard": "维护",
   "cleanupDesc": "批量删除已过期或已禁用的用户。先预览——确认前不会删除任何内容。",
   "cleanupAll": "过期或禁用",
   "cleanupOlderThan": "早于（天）",
@@ -938,5 +937,18 @@
   "backupDeleteConfirm": "删除“{{name}}”？此操作无法撤销。",
   "backupDeleted": "备份已删除。",
   "backupDeleteFailed": "无法删除备份。",
-  "backupAllTitle": "全部备份（{{count}}）"
+  "backupAllTitle": "全部备份（{{count}}）",
+  "sysJobsTitle": "后台任务",
+  "sysCollectTitle": "采集指标",
+  "sysCollectDesc": "立即轮询节点并刷新流量总计。",
+  "sysSyncTitle": "同步限制",
+  "sysSyncDesc": "将用户配额和设备限制推送到所有节点。",
+  "sysMetricsDone": "指标已刷新。",
+  "sysLimitsDone": "限制已同步。",
+  "sysPanelTitle": "面板控制",
+  "sysRestartDesc": "短暂重启面板。面板会话会结束，VPN 连接不受影响。",
+  "sysDataTitle": "数据清理",
+  "cleanupOlderThanHint": "0 = 不限时间。",
+  "cleanupNoMatches": "没有用户符合此筛选条件。",
+  "cleanupDeleteBtn": "删除匹配用户"
 }

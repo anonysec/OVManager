@@ -313,7 +313,6 @@
   "kv_memory": "Memory",
   "kv_uptime": "Uptime",
   "lastSeen": "Last seen",
-  "maintenanceCard": "Maintenance",
   "cleanupDesc": "Bulk-delete expired or disabled users. Preview first — nothing is deleted until you confirm.",
   "cleanupAll": "Expired or disabled",
   "cleanupOlderThan": "Older than (days)",
@@ -938,5 +937,18 @@
   "backupDeleteConfirm": "Delete \"{{name}}\"? This cannot be undone.",
   "backupDeleted": "Backup deleted.",
   "backupDeleteFailed": "Could not delete the backup.",
-  "backupAllTitle": "All backups ({{count}})"
+  "backupAllTitle": "All backups ({{count}})",
+  "sysJobsTitle": "Background jobs",
+  "sysCollectTitle": "Collect metrics",
+  "sysCollectDesc": "Poll nodes and refresh traffic totals now.",
+  "sysSyncTitle": "Sync limits",
+  "sysSyncDesc": "Push user quotas and device limits to every node.",
+  "sysMetricsDone": "Metrics refreshed.",
+  "sysLimitsDone": "Limits synced.",
+  "sysPanelTitle": "Panel control",
+  "sysRestartDesc": "Restarts the panel briefly. Panel sessions end; VPN connections stay up.",
+  "sysDataTitle": "Data cleanup",
+  "cleanupOlderThanHint": "0 = no age limit.",
+  "cleanupNoMatches": "No users match this filter.",
+  "cleanupDeleteBtn": "Delete matched users"
 }
