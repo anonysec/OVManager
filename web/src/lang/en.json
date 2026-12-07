@@ -736,7 +736,7 @@
   "confirmPurgeExpired": "Delete {{count}} selected users via the sweep purge? Sessions are revoked first; unreachable nodes are skipped.",
   "purgeDone": "Deleted {{count}} user(s).",
   "settingsTelegram": "Telegram notifications",
-  "settingsTelegramDesc": "Bot token, owner chat and admin IDs",
+  "settingsTelegramDesc": "Bot token, chat IDs and alert routing",
   "telegramEnabledHint": "Expiry reminders go to linked users. The owner chat gets quota, node and CPU alerts.",
   "telegramTokenMasked": "From @BotFather, write-only — the saved token shows as ••…last4.",
   "telegramSendTest": "Send test message",

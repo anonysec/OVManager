@@ -736,7 +736,7 @@
   "confirmPurgeExpired": "对 {{count}} 个选中用户执行过期清理删除？先撤销会话；不可达的节点将被跳过。",
   "purgeDone": "已删除 {{count}} 个用户。",
   "settingsTelegram": "Telegram 通知",
-  "settingsTelegramDesc": "机器人令牌、所有者聊天和管理员 ID",
+  "settingsTelegramDesc": "机器人令牌、Chat ID 和警报路由",
   "telegramEnabledHint": "到期提醒发送给已关联用户。所有者聊天接收配额、节点和 CPU 警报。",
   "telegramTokenMasked": "来自 @BotFather，只写保存——已保存的令牌显示为 ••…末4位。",
   "telegramSendTest": "发送测试消息",
