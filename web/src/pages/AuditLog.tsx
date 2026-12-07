@@ -362,15 +362,18 @@ const AuditLog = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
           onPageChange={setPage}
           onPageSizeChange={(n) => { setPageSize(n); try { localStorage.setItem(PAGE_SIZE_KEY, String(n)); } catch { /* blocked storage */ } setPage(1); }}
           caption={t('navAudit', 'Logs')}
+          onRowClick={(row: any) => setDetailEvent(row)}
         />
       )}
 
-      <Modal isOpen={!!detailEvent} onClose={() => setDetailEvent(null)} title={`${detailEvent?.action || t('audit', 'Audit')} — ${detailEvent?.target || '—'}`} size="medium">
+      <Modal isOpen={!!detailEvent} onClose={() => setDetailEvent(null)} title={t('auditEventDetail', 'Event detail')} size="medium">
         {detailEvent && (
           <div className="udetail">
             <div className="udetail-grid">
               <div className="udetail-cell"><div><span className="ud-k">{t('auditColTime', 'Time')}</span><strong>{detailEvent.ts ? fmtDateTime(new Date(detailEvent.ts * 1000).toISOString()) : '—'}</strong></div></div>
               <div className="udetail-cell"><div><span className="ud-k">{t('auditColActor', 'Actor')}</span><strong>{detailEvent.actor || 'system'}</strong></div></div>
+              <div className="udetail-cell"><div><span className="ud-k">{t('th_action', 'Action')}</span><strong>{formatAuditAction(t, detailEvent.action)}</strong></div></div>
+              <div className="udetail-cell"><div><span className="ud-k">{t('th_target', 'Target')}</span><strong>{detailEvent.target || '—'}</strong></div></div>
             </div>
             <div className="udetail-sub">
               <span className="ud-k">{t('auditDetailLabel', 'Detail')}</span>

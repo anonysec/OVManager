@@ -918,5 +918,7 @@
   "expiresInShort": "осталось {{days}} д",
   "expiredAgoShort": "просрочено {{days}} д",
   "kpiActive": "{{count}} активных",
-  "checking": "Проверка…"
+  "checking": "Проверка…",
+  "logsPause": "Пауза",
+  "auditEventDetail": "Детали события"
 }

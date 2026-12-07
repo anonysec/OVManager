@@ -191,7 +191,7 @@ const Logs = () => {
                 aria-pressed={follow}
                 onClick={() => setFollow((f) => !f)}
               >
-                {t('logsFollow', 'Follow')}
+                {follow ? t('logsPause', 'Pause') : t('logsFollow', 'Follow')}
               </Button>
               <Button variant="secondary" icon={<FiDownload />} onClick={download} disabled={!filtered.items.length}>
                 {t('logsDownload', 'Download')}
@@ -259,6 +259,11 @@ const Logs = () => {
                 placeholder={t('logsFilter', 'Filter lines…')}
                 aria-label={t('logsFilter', 'Filter lines')}
               />
+              {query && (
+                <button type="button" className="logs-clear-filter" onClick={() => setQuery('')} aria-label={t('clear', 'Clear')} title={t('clear', 'Clear')}>
+                  <FiX aria-hidden="true" />
+                </button>
+              )}
             </label>
           </div>
 
@@ -303,7 +308,12 @@ const Logs = () => {
 
           <div className={`logs-view${error ? ' logs-view--error' : ''}`}>
             {error ? (
-              <div className="logs-error" role="alert">{error}</div>
+              <div className="logs-error" role="alert">
+                <span>{error}</span>
+                <Button size="sm" variant="secondary" icon={<FiRefreshCw size={14} aria-hidden="true" />} onClick={() => fetchLogs()}>
+                  {t('retry', 'Retry')}
+                </Button>
+              </div>
             ) : loading ? (
               <div className="log-rows-empty" aria-live="polite" aria-busy="true">{t('loading', 'Loading…')}</div>
             ) : filtered.items.length ? (

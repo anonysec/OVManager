@@ -918,5 +918,7 @@
   "expiresInShort": "{{days}} روز مانده",
   "expiredAgoShort": "{{days}} روز پیش",
   "kpiActive": "{{count}} فعال",
-  "checking": "در حال بررسی…"
+  "checking": "در حال بررسی…",
+  "logsPause": "توقف",
+  "auditEventDetail": "جزئیات رویداد"
 }

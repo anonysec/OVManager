@@ -59,6 +59,31 @@ describe('Logs probe handling', () => {
     expect(screen.getByText('Probe lines hidden: 2')).toBeTruthy();
   });
 
+  it('offers a retry when the log request fails', async () => {
+    let fail = true;
+    (apiClient.get as any).mockImplementation((url: string) => {
+      if (url === '/logs') {
+        return fail ? Promise.reject(new Error('offline')) : Promise.resolve({ data: tail });
+      }
+      if (url === '/logs/prefs') {
+        return Promise.resolve({ data: { success: true, data: { muted_ips: [], alert_tls_source: 20, alert_tls_total: 50 } } });
+      }
+      return Promise.resolve({ data: { success: true, data: {} } });
+    });
+    renderLogs();
+    await screen.findByRole('button', { name: 'Retry' });
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await screen.findByText(/traffic: polled 1 node\(s\), failed 0/);
+  });
+
+  it('labels the live-tail control by state', async () => {
+    renderLogs();
+    await screen.findByText(/traffic: polled 1 node\(s\), failed 0/);
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(await screen.findByRole('button', { name: 'Follow' })).toBeTruthy();
+  });
+
   it('reveals the grouped source on Show', async () => {
     renderLogs();
     await screen.findByText(/traffic: polled 1 node\(s\), failed 0/);

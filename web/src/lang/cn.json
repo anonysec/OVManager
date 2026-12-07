@@ -918,5 +918,7 @@
   "expiresInShort": "剩 {{days}} 天",
   "expiredAgoShort": "过期 {{days}} 天",
   "kpiActive": "{{count}} 个活跃",
-  "checking": "检查中…"
+  "checking": "检查中…",
+  "logsPause": "暂停",
+  "auditEventDetail": "事件详情"
 }

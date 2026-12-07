@@ -918,5 +918,7 @@
   "expiresInShort": "{{days}}d left",
   "expiredAgoShort": "{{days}}d ago",
   "kpiActive": "{{count}} active",
-  "checking": "Checking…"
+  "checking": "Checking…",
+  "logsPause": "Pause",
+  "auditEventDetail": "Event detail"
 }
