@@ -118,4 +118,9 @@
   .modal-footer .ui-btn {
     width: 100%;
   }
+
+  html[dir="rtl"] .modal-window .modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
 }
