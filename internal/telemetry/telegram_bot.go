@@ -1162,7 +1162,6 @@ func tgSetMyCommands(token string, admins map[int64]bool) {
 		map[string]string{"command": "audit", "description": "Recent audit log"},
 		map[string]string{"command": "settings", "description": "Panel settings"},
 		map[string]string{"command": "top", "description": "Top users by traffic"},
-		map[string]string{"command": "admins", "description": "Telegram admins"},
 	)
 	tgPost(token, "setMyCommands", map[string]any{"commands": user})
 	for _, id := range ids {

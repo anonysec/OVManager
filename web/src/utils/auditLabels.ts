@@ -27,8 +27,6 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'User.ActivationIssue': 'Issue Invite',
   'User.ActivationRevoke': 'Revoke Invite',
   'User.RotateSubscription': 'Rotate Subscription',
-  'TelegramAdmin.Add': 'Add Telegram Admin',
-  'TelegramAdmin.Remove': 'Remove Telegram Admin',
 };
 
 export const formatAuditAction = (t: TFunction, action?: string | null) => {

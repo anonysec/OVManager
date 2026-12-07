@@ -446,7 +446,7 @@
   "settingsAlerts": "警报",
   "settingsAlertsDesc": "显示哪些警报以及刷新频率",
   "notifyTelegramCard": "Telegram 通知",
-  "notifyTelegramDesc": "选择启用哪些 Telegram 警报。到期提醒发送给已关联用户；配额、节点和 CPU 警报发送给管理员。",
+  "notifyTelegramDesc": "选择启用哪些 Telegram 警报。到期提醒发送给已关联用户；配额、节点和 CPU 警报发送到第一个 Chat ID。",
   "notifyExpiry": "向已关联用户发送到期提醒",
   "notifyNodeDown": "节点掉线或恢复",
   "alertUsageToggle": "配额用量百分比警告",
@@ -918,6 +918,6 @@
   "auditEventDetail": "事件详情",
   "back": "返回",
   "telegramChatIds": "Chat ID 列表",
-  "telegramChatIdsHint": "用逗号分隔的数字 Telegram 用户 ID。第一个 ID 接收警报；所有 ID 都可以管理机器人。",
+  "telegramChatIdsHint": "同一管理员的多个数字 Telegram 用户 ID，用逗号分隔。第一个 ID 接收警报；所有 ID 权限相同。",
   "invalidChatIds": "Chat ID 必须是逗号分隔的数字。"
 }

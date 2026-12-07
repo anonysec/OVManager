@@ -502,7 +502,7 @@ func (h *Handler) updateBotConfig(w http.ResponseWriter, r *http.Request) {
 	}
 	if payload.TelegramAdminIDs != nil {
 		if err := replaceTelegramAdminIDs(h.Svc.DB(), telegramAdminIDs); err != nil {
-			envelope(w, false, "Telegram admins update failed", nil)
+			envelope(w, false, "Telegram accounts update failed", nil)
 			return
 		}
 	}
@@ -737,7 +737,7 @@ func parseTelegramAdminIDs(raw string) ([]int64, error) {
 	for _, f := range fields {
 		id, err := strconv.ParseInt(strings.TrimSpace(f), 10, 64)
 		if err != nil || id <= 0 {
-			return nil, fmt.Errorf("telegram admin IDs must be positive numeric chat IDs")
+			return nil, fmt.Errorf("Telegram chat IDs must be positive numeric IDs")
 		}
 		if !seen[id] {
 			seen[id] = true
@@ -745,7 +745,7 @@ func parseTelegramAdminIDs(raw string) ([]int64, error) {
 		}
 	}
 	if len(ids) > 20 {
-		return nil, fmt.Errorf("at most 20 Telegram admins are allowed")
+		return nil, fmt.Errorf("at most 20 Telegram accounts are allowed")
 	}
 	return ids, nil
 }

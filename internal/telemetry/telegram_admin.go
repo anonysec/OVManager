@@ -532,7 +532,7 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 	adminAction := strings.HasPrefix(data, "u:") || strings.HasPrefix(data, "n:") || strings.HasPrefix(data, "users:") ||
 		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp" || data == "settings" || data == "top" || data == "backups" || data == "audit"
 	if adminAction && !adminUser {
-		tgAnswerCallback(token, callbackID, "Administrators only")
+		tgAnswerCallback(token, callbackID, "Admin only")
 		return true
 	}
 	if adminAction {

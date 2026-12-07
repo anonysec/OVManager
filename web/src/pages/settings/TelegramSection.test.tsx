@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 
 describe('TelegramSection chat IDs', () => {
-  it('merges owner and additional admin IDs into one comma-separated field', () => {
+  it('shows the primary and linked Telegram IDs in one field', () => {
     render(<ToastProvider><TelegramSection shared={shared} /></ToastProvider>);
     expect((screen.getByLabelText('Chat IDs') as HTMLInputElement).value).toBe('123, 456');
     expect(screen.queryByLabelText('Additional Telegram admins')).toBeNull();

@@ -116,7 +116,7 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
             placeholder={shared?.data?.bot_token ? `••${shared.data.bot_token}` : '123456789:ABC…'} />
         </Field>
 
-        <Field label={t('telegramChatIds', 'Chat IDs')} hint={t('telegramChatIdsHint', 'Comma-separated numeric Telegram user IDs. The first ID receives alerts; all IDs can manage the bot.')} inputId="telegram-chat-id">
+        <Field label={t('telegramChatIds', 'Chat IDs')} hint={t('telegramChatIdsHint', 'Comma-separated numeric Telegram user IDs for the same administrator. The first ID receives alerts; every ID has the same access.')} inputId="telegram-chat-id">
           <input id="telegram-chat-id" className="sp-input" type="text" autoComplete="off" spellCheck={false} value={chatId} onChange={e => setChatId(e.target.value)} placeholder="123456789, 987654321" />
         </Field>
 

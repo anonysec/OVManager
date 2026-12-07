@@ -448,7 +448,7 @@
   "settingsAlerts": "Alerts",
   "settingsAlertsDesc": "Which alerts to show and how often to refresh",
   "notifyTelegramCard": "Telegram alerts",
-  "notifyTelegramDesc": "Choose which Telegram alerts are enabled. Expiry reminders go to the linked user; quota, node and CPU alerts go to admins.",
+  "notifyTelegramDesc": "Choose which Telegram alerts are enabled. Expiry reminders go to the linked user; quota, node and CPU alerts go to the first chat ID.",
   "notifyExpiry": "Expiry reminders to linked users",
   "notifyNodeDown": "Node goes down or comes back",
   "alertUsageToggle": "Quota usage % warnings",
@@ -918,6 +918,6 @@
   "auditEventDetail": "Event detail",
   "back": "Back",
   "telegramChatIds": "Chat IDs",
-  "telegramChatIdsHint": "Comma-separated numeric Telegram user IDs. The first ID receives alerts; all IDs can manage the bot.",
+  "telegramChatIdsHint": "Comma-separated numeric Telegram user IDs for the same administrator. The first ID receives alerts; every ID has the same access.",
   "invalidChatIds": "Chat IDs must be numbers separated by commas."
 }
