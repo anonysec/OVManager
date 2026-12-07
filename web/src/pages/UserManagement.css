@@ -1022,3 +1022,19 @@ input[type="checkbox"]:indeterminate::after {
   color: var(--text-primary);
   font-weight: 600;
 }
+
+/* Phone: session diagnostics have four short columns; let them fit the modal
+   instead of forcing the legacy 720px table width. */
+.list-table.sessions-table {
+  min-width: 0;
+}
+
+@media (max-width: 599.98px) {
+  .list-table.sessions-table th,
+  .list-table.sessions-table td {
+    padding: 7px 6px;
+    font-size: var(--font-size-xs);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

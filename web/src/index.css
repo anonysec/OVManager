@@ -1209,6 +1209,7 @@ body, .ops-nav-link, .input-group label, .btn { font-family: var(--font-family);
   cursor: pointer; transition: all .12s ease; letter-spacing: .02em;
 }
 .date-chip:hover { color: var(--orange); background: rgba(255,122,30,.10); }
+.date-chip.active { color: var(--accent-contrast); background: var(--accent); }
 /* ---- Login shortcut chips ---- */
 
 .shortcut-chip.active { color: var(--orange); background: rgba(255,122,30,.14); }
@@ -1382,7 +1383,8 @@ input[type="checkbox"]:focus-visible,
      .ops-main-content already); the bottom is replaced by the safe-area
      padding rule further down. */
   .ops-main-content {
-    padding: 20px 14px 36px;
+    /* Clear the fixed 64px topbar before the page title starts. */
+    padding: calc(var(--topbar-h) + 16px) 14px 36px;
   }
 
   /* The dashboard node table is too wide for a phone panel — make it scroll
@@ -1556,4 +1558,11 @@ html[dir="rtl"] .modal-window .modal-footer { display: flex; flex-direction: row
   color: var(--text-muted);
   font-weight: var(--font-weight-normal, 400);
   font-size: var(--font-size-xs);
+}
+
+@media (pointer: coarse) {
+  .date-chip {
+    min-height: var(--control-h-lg);
+    padding: 6px 12px;
+  }
 }

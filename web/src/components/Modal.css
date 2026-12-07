@@ -110,7 +110,7 @@
 
 @media (max-width: 560px) {
   .modal-footer {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: stretch;
   }
 
@@ -120,7 +120,7 @@
   }
 
   html[dir="rtl"] .modal-window .modal-footer {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: stretch;
   }
 }

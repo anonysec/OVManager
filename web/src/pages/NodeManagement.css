@@ -340,6 +340,10 @@
       'actions';
   }
 
+  .nm-node-main > .status-badge {
+    justify-self: start;
+  }
+
   .nm-actions {
     flex-wrap: wrap;
     justify-content: flex-start;

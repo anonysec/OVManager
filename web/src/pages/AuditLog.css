@@ -120,3 +120,29 @@ html[dir='rtl'] .adt-detail {
 .udetail-sub { display: flex; flex-direction: column; gap: var(--space-2); }
 .udetail-linkrow { display: flex; gap: var(--space-2); }
 .udetail-link { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text-secondary); font-size: var(--font-size-xs); }
+
+@media (max-width: 767.98px) {
+  /* Audit needs Action visible on a phone; Target/Detail already open in the
+     row dialog, so let the three remaining columns fit without a 720px min. */
+  #audit-view .dt-table {
+    min-width: 0;
+  }
+
+  #audit-view .adt-time-abs,
+  #audit-view .dt-avatar {
+    display: none;
+  }
+
+  #audit-view .dt-th,
+  #audit-view .dt-td {
+    padding: 8px 6px;
+  }
+
+  #audit-view .ui-badge {
+    font-size: var(--font-size-2xs);
+  }
+
+  .adt-select {
+    min-height: var(--control-h-lg);
+  }
+}

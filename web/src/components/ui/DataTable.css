@@ -430,3 +430,26 @@
     justify-content: space-between;
   }
 }/*tail*/
+/* Phones: row actions live in the detail dialog; hiding the sticky action
+   column stops it covering the status cell while the table scrolls. */
+@media (max-width: 767.98px) {
+  .dt-table .dt-col-actions {
+    display: none;
+  }
+
+  .dt-pbtn {
+    width: 40px;
+    height: var(--control-h-lg);
+  }
+
+  .dt-pagesize select {
+    min-height: var(--control-h-lg);
+  }
+}
+
+@media (pointer: coarse) {
+  .dt-col-check input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+  }
+}

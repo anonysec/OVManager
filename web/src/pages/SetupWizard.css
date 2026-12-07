@@ -332,3 +332,10 @@
     justify-content: center;
   }
 }
+
+@media (max-width: 767.98px), (pointer: coarse) {
+  .setup-copy {
+    width: var(--control-h-lg);
+    height: var(--control-h-lg);
+  }
+}

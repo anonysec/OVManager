@@ -294,4 +294,8 @@
     width: 100vw;
     border-inline-start: 0;
   }
+
+  .node-drawer-head {
+    padding-top: calc(14px + env(safe-area-inset-top));
+  }
 }

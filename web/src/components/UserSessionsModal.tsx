@@ -41,6 +41,9 @@ const UserSessionsModal = ({ isOpen, user, data, loading, disconnecting = false,
   const fmt = (value: any) => value == null ? '—' : Number(value || 0).toLocaleString();
 
   const policy = (data?.policy || []).join(', ');
+  const recommendation = String(data?.recommendation || '').trim();
+  const showRecommendation = Boolean(recommendation)
+    && !(hasPartialDiagnostics && /diagnostic/i.test(recommendation));
   const active = Number(data?.active_connections ?? data?.totals?.live_count ?? 0);
   const maxLogins = Number(data?.max_logins ?? 0);
   const max = data?.max_logins === 0 ? '∞' : (data?.max_logins ?? '—');
@@ -76,11 +79,11 @@ const UserSessionsModal = ({ isOpen, user, data, loading, disconnecting = false,
                 : t('nodeDiagnosticsIncomplete', 'Node diagnostics are incomplete; counts may be partial.')}
             </p>
           )}
-          <p className="diagnostic-recommendation">{data?.recommendation || t('noRecommendation', 'No recommendation available.')}</p>
+          {showRecommendation && <p className="diagnostic-recommendation">{recommendation}</p>}
 
           <h4>{t('node', 'Node')} sessions</h4>
           <div className="table-container" style={{ maxHeight: 340, overflow: 'auto' }}>
-            <table className="list-table">
+            <table className="list-table sessions-table">
               <thead>
                 <tr>
                   <th>{t('node', 'Node')}</th>
@@ -109,7 +112,7 @@ const UserSessionsModal = ({ isOpen, user, data, loading, disconnecting = false,
             </p>
           ) : (
             <div className="table-container" style={{ maxHeight: 280, overflow: 'auto' }}>
-              <table className="list-table">
+              <table className="list-table sessions-table">
                 <thead>
                   <tr>
                     <th>{t('commonName', 'Common name')}</th>

@@ -424,13 +424,8 @@ const NodeManagement = () => {
                     />
                   </div>
                 </div>
-                {(health === 'warning' || tls.tone === 'warning' || tls.tone === 'danger') && (
+                {(tls.tone === 'warning' || tls.tone === 'danger') && (
                   <div className="nm-node-meta">
-                    {health === 'warning' && (
-                      <span className="nm-meta-chip nm-meta-chip--warn">
-                        {t('nodeUnreachable', 'Unreachable')}
-                      </span>
-                    )}
                     {(tls.tone === 'warning' || tls.tone === 'danger') && (
                       <span className={`nm-meta-chip nm-meta-chip--${tls.tone === 'danger' ? 'danger' : 'warn'}`}>
                         <FiShield size={12} aria-hidden="true" />

@@ -111,7 +111,7 @@
   }
 
   .nf-footer {
-    flex-direction: column-reverse;
+    flex-direction: column;
   }
 
   .nf-footer .ui-btn {

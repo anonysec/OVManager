@@ -478,10 +478,18 @@ html[dir="rtl"] .sp-toggle input:checked ~ .sp-toggle-track .sp-toggle-thumb { t
 }
 
 .sp-url-preview {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.sp-url-preview .sp-label-xs {
+  grid-column: 1 / -1;
+}
+
+.sp-url-preview .sp-link {
+  min-width: 0;
 }
 
 .sp-check {
@@ -985,4 +993,17 @@ html[dir="rtl"] .sp-toggle input:checked ~ .sp-toggle-track .sp-toggle-thumb { t
 
 .sp-content .sp-card-body {
   padding: 0;
+}
+
+/* Phones: wrap the settings tabs instead of clipping the last one. */
+@media (max-width: 599.98px) {
+  .sp-tabs.ui-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .sp-tabs .ui-tab {
+    flex: 1 1 auto;
+  }
+
 }

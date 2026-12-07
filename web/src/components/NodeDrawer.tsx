@@ -358,6 +358,7 @@ const NodeDrawer = ({
   const supportsLimitPolicy = !info?.version || versionAtLeast(String(info.version), '2.0.19');
   const sessions = status?.session_diagnostics;
   const reachable = status?.reachable;
+  const nodeEnabled = node.status === true || node.status === 'active';
   const latency = status?.latency_ms;
   const cpu = info?.cpu_usage;
   const mem = info?.memory_usage;
@@ -393,7 +394,7 @@ const NodeDrawer = ({
           {tab === 'overview' && (
             <div className="nd-stack">
               <div className="nd-grid">
-                <div className="nd-cell"><FiActivity /><span>{t('status', 'Status')}</span><b className={reachable === true ? 'ok' : reachable === false ? 'bad' : ''}>{reachable === true ? t('statusOnline', 'Online') : reachable === false ? t('statusOffline', 'Offline') : t('checking', 'Checking…')}</b></div>
+                <div className="nd-cell"><FiActivity /><span>{t('status', 'Status')}</span><b className={reachable === true ? 'ok' : reachable === false ? 'bad' : ''}>{reachable === true ? t('statusOnline', 'Online') : reachable === false ? (nodeEnabled ? t('nodeUnreachable', 'Unreachable') : t('statusOffline', 'Offline')) : t('checking', 'Checking…')}</b></div>
                 <div className="nd-cell"><FiZap /><span>{t('nodeVersion', 'Version')}</span><b>{info?.version || '—'}</b></div>
                 <div className="nd-cell"><FiCpu /><span>{t('th_cpu', 'CPU%')}</span><b>{Number.isFinite(cpu) ? `${cpu.toFixed(0)}%` : '—'}</b></div>
                 <div className="nd-cell"><FiActivity /><span>{t('kv_memory', 'Memory')}</span><b>{Number.isFinite(mem) ? `${mem.toFixed(0)}%` : '—'}</b></div>
@@ -478,7 +479,7 @@ const NodeDrawer = ({
                 </div>
 
                 <div style={{ marginTop: '8px' }}>
-                  <Field label={t('key', 'API key')} hint={t('certFieldHint', 'Paste the full PEM from node install. Used for TLS verification.')}>
+                  <Field label={t('key', 'API key')} hint={t('nodeKeyHint', 'Paste the API key from the node installer summary.')}>
                     <input type="text" name="key" value={formData.key} onChange={handleFormChange} placeholder={t('keyKeepExistingHint', 'Leave blank to keep the current key')} autoComplete="off" />
                   </Field>
                 </div>
