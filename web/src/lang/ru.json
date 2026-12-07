@@ -914,5 +914,8 @@
   "telegramInviteNoLink": "Приглашение создано, но имя бота не удалось определить. Проверьте токен бота и перевыпустите ссылку.",
   "copySubscriptionLink": "Копировать ссылку подписки",
   "copyFailed": "Не удалось скопировать",
-  "telegramBotCard": "Подключение бота"
+  "telegramBotCard": "Подключение бота",
+  "downloadBackup": "Скачать",
+  "restoreFromStored": "Восстановить",
+  "confirmRestoreStored": "Восстановить «{{name}}»? OVManager проверит файл и создаст страховочную копию перед заменой данных."
 }

@@ -121,14 +121,11 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
           <LoadingButton className="btn btn-sm" isLoading={saving} onClick={save}>
             {t('save', 'Save settings')}
           </LoadingButton>
-        </div>
-
-        <div className="sp-btn-group sp-mt-20">
           <LoadingButton className="btn btn-sm btn-secondary" isLoading={testing} onClick={sendTest}>
             {t('telegramSendTest', 'Send test message')}
           </LoadingButton>
-          {testResult && <p className="sp-hint sp-mt-12" role="status">{testResult}</p>}
         </div>
+        {testResult && <p className="sp-hint sp-mt-12" role="status">{testResult}</p>}
       </Card>
     </div >
   );

@@ -3,6 +3,8 @@ package panel
 import (
 	"database/sql"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -212,5 +214,33 @@ func TestBackupTickCreatesPlaintextBackup(t *testing.T) {
 	encs, _ := filepath.Glob(filepath.Join(dataDir, "backups", "*.enc"))
 	if len(encs) != 0 {
 		t.Fatalf("encrypted files left behind: %v", encs)
+	}
+}
+
+// TestBackupDownloadByName: the stored-backup action picks only a file the
+// backup dir already lists, so a traversal or unknown name cannot escape it.
+func TestBackupDownloadByName(t *testing.T) {
+	h, dataDir := newBackupTestHandler(t)
+	dir := filepath.Join(dataDir, "backups")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	name := "ovmanager-backup-20261207_000000.db"
+	if err := os.WriteFile(filepath.Join(dir, name), []byte("backup-bytes"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/maintenance/backup/download?name="+name, nil)
+	rec := httptest.NewRecorder()
+	h.backupDownload(rec, req)
+	if rec.Code != http.StatusOK || rec.Body.String() != "backup-bytes" {
+		t.Fatalf("named download = %d %q", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/maintenance/backup/download?name=../app.db", nil)
+	rec = httptest.NewRecorder()
+	h.backupDownload(rec, req)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("traversal download = %d, want 404", rec.Code)
 	}
 }

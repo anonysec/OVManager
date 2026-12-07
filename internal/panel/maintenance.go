@@ -188,6 +188,19 @@ func (h *Handler) backupDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	latest := files[0]
+	if name := strings.TrimSpace(r.URL.Query().Get("name")); name != "" {
+		latest = ""
+		for _, f := range files {
+			if filepath.Base(f) == name {
+				latest = f
+				break
+			}
+		}
+		if latest == "" {
+			auth404(w, "Backup not found")
+			return
+		}
+	}
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+filepath.Base(latest)+`"`)
 	http.ServeFile(w, r, latest)

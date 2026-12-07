@@ -914,5 +914,8 @@
   "telegramInviteNoLink": "邀请已创建，但无法解析机器人用户名。请检查机器人令牌后重新签发。",
   "copySubscriptionLink": "复制订阅链接",
   "copyFailed": "复制失败",
-  "telegramBotCard": "机器人连接"
+  "telegramBotCard": "机器人连接",
+  "downloadBackup": "下载",
+  "restoreFromStored": "恢复",
+  "confirmRestoreStored": "恢复“{{name}}”？OVManager 会先验证并创建安全备份，然后替换当前数据。"
 }

@@ -914,5 +914,8 @@
   "telegramInviteNoLink": "Invite created, but the bot username could not be resolved. Check the bot token and reissue.",
   "copySubscriptionLink": "Copy subscription link",
   "copyFailed": "Copy failed",
-  "telegramBotCard": "Bot connection"
+  "telegramBotCard": "Bot connection",
+  "downloadBackup": "Download",
+  "restoreFromStored": "Restore",
+  "confirmRestoreStored": "Restore \"{{name}}\"? OVManager will verify it and create a safety backup before replacing current data."
 }

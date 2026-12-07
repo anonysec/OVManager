@@ -914,5 +914,8 @@
   "telegramInviteNoLink": "دعوت ساخته شد، اما نام کاربری ربات پیدا نشد. توکن ربات را بررسی و مجدداً صادر کنید.",
   "copySubscriptionLink": "کپی لینک اشتراک",
   "copyFailed": "کپی ناموفق بود",
-  "telegramBotCard": "اتصال ربات"
+  "telegramBotCard": "اتصال ربات",
+  "downloadBackup": "دانلود",
+  "restoreFromStored": "بازیابی",
+  "confirmRestoreStored": "«{{name}}» بازیابی شود؟ OVManager ابتدا آن را بررسی و یک نسخه پشتیبان ایمن می‌سازد، سپس داده‌ها را جایگزین می‌کند."
 }

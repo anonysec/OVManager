@@ -144,10 +144,13 @@ const BackupSection = () => {
     finally { setBusy(''); }
   };
 
-  const download = async () => {
+  const download = async (name?: string) => {
     try {
-      const r = await apiClient.get('/maintenance/backup/download', { responseType: 'blob' });
-      const safeName = String(backups[0]?.name || 'ovmanager-backup.db').replace(/[^a-zA-Z0-9._-]/g, '_');
+      const r = await apiClient.get('/maintenance/backup/download', {
+        responseType: 'blob',
+        ...(name ? { params: { name } } : {}),
+      });
+      const safeName = String(name || backups[0]?.name || 'ovmanager-backup.db').replace(/[^a-zA-Z0-9._-]/g, '_');
       downloadBlob(new Blob([r.data]), safeName);
     } catch { addToast(t('backupDownloadFailed', 'Download failed'), 'error'); }
   };
@@ -172,6 +175,22 @@ const BackupSection = () => {
     finally { setBusy(''); }
   };
 
+  const doRestoreStored = async (name: string) => {
+    setBusy('restore');
+    try {
+      const fd = new FormData();
+      fd.append('restore_from_server', name);
+      const r = await apiClient.post('/maintenance/backup/restore', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      if (r.data?.success) {
+        addToast(r.data.msg || t('restored', 'Restored successfully'), 'success');
+        load();
+      } else {
+        addToast(r.data?.msg || t('backupRestoreFailed', 'Restore failed'), 'error');
+      }
+    } catch (e) { addToast(errorMessageOf(e, t('backupRestoreFailed', 'Restore failed')), 'error'); }
+    finally { setBusy(''); }
+  };
+
   const askRestore = () => {
     if (!restoreFile) return;
     setConfirm({
@@ -179,6 +198,15 @@ const BackupSection = () => {
       title: t('restoreButton', 'Restore'),
       message: t('confirmRestoreFile', 'Restore from "{{name}}"? OVManager will verify it and create a safety backup before replacing current data.', { name: restoreFile.name }),
       onConfirm: doRestore,
+    });
+  };
+
+  const askRestoreStored = (backup: BackupItem) => {
+    setConfirm({
+      open: true,
+      title: t('restoreButton', 'Restore'),
+      message: t('confirmRestoreStored', 'Restore "{{name}}"? OVManager will verify it and create a safety backup before replacing current data.', { name: backup.name }),
+      onConfirm: () => doRestoreStored(backup.name),
     });
   };
 
@@ -193,7 +221,7 @@ const BackupSection = () => {
             {busy === 'create' ? <span className="button-spinner" aria-hidden="true" /> : <><FiUpload size={14} aria-hidden="true" /> {t('createBackup', 'Create backup')}</>}
           </button>
           {backups.length > 0 && (
-            <button className="btn btn-sm btn-secondary" onClick={download}>
+            <button className="btn btn-sm btn-secondary" onClick={() => download()}>
               <FiDownload size={14} /> {t('downloadLatest', 'Download latest')}
             </button>
           )}
@@ -211,6 +239,25 @@ const BackupSection = () => {
                 {b.verified === true && <span className="sp-backup-size">{t('backupVerified', 'Verified')}</span>}
                 {b.verified === false && <span className="sp-backup-size">{t('backupInvalid', 'Invalid')}</span>}
                 {b.size && <span className="sp-backup-size">{formatBytes(b.size)}</span>}
+                <button
+                  type="button"
+                  className="sp-icon-btn"
+                  title={t('downloadBackup', 'Download')}
+                  aria-label={`${t('downloadBackup', 'Download')} ${b.name}`}
+                  onClick={() => download(b.name)}
+                >
+                  <FiDownload size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="sp-icon-btn"
+                  title={t('restoreFromStored', 'Restore')}
+                  aria-label={`${t('restoreFromStored', 'Restore')} ${b.name}`}
+                  disabled={!!busy}
+                  onClick={() => askRestoreStored(b)}
+                >
+                  <FiRefreshCw size={14} aria-hidden="true" />
+                </button>
               </div>
             ))}
           </div>

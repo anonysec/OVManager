@@ -34,6 +34,19 @@ const ACTION_LABELS: Record<string, string> = {
   'Node.Delete': 'Delete Node',
   'Admin.Settings': 'Change Settings',
   'Admin.UrlPath': 'Change URL Path',
+  'db_restore': 'DB Restore',
+  'Backup.Create': 'Create Backup',
+  'Backup.Restore': 'Restore Backup',
+  'Setting.Update': 'Change Settings',
+  'threshold_usage': 'Usage Alert',
+  'threshold_expiry': 'Expiry Alert',
+  'threshold_cpu': 'CPU Alert',
+  'tls_acme.renew': 'Renew Certificate',
+  'User.ActivationIssue': 'Issue Invite',
+  'User.ActivationRevoke': 'Revoke Invite',
+  'User.RotateSubscription': 'Rotate Subscription',
+  'TelegramAdmin.Add': 'Add Telegram Admin',
+  'TelegramAdmin.Remove': 'Remove Telegram Admin',
 };
 
 const formatActionName = (t: TFunction, action: string) =>
