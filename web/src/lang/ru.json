@@ -950,5 +950,6 @@
   "sysDataTitle": "Очистка данных",
   "cleanupOlderThanHint": "0 = без ограничения по возрасту.",
   "cleanupNoMatches": "Нет пользователей по этому фильтру.",
-  "cleanupDeleteBtn": "Удалить найденных пользователей"
+  "cleanupDeleteBtn": "Удалить найденных пользователей",
+  "roleAdministrator": "Администратор"
 }

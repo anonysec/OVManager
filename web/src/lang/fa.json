@@ -950,5 +950,6 @@
   "sysDataTitle": "پاک‌سازی داده",
   "cleanupOlderThanHint": "۰ = بدون محدودیت سن.",
   "cleanupNoMatches": "کاربری با این فیلتر مطابقت ندارد.",
-  "cleanupDeleteBtn": "حذف کاربران مطابق"
+  "cleanupDeleteBtn": "حذف کاربران مطابق",
+  "roleAdministrator": "مدیر"
 }

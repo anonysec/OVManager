@@ -748,11 +748,6 @@
 /* The rail centers its nav icons, so the knob pulls tighter to the edge to
    stay clear of them. */
 
-.ops-sidebar--collapsed .sidebar-footer {
-  padding: 4px;
-  align-items: center;
-}
-
 
 
 /* translateX has no logical form, so the off-screen direction is spelled out:

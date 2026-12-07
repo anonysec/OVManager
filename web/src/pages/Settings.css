@@ -862,33 +862,6 @@ html[dir="rtl"] .sp-toggle input:checked ~ .sp-toggle-track .sp-toggle-thumb { t
   transition: margin var(--transition-normal), height var(--transition-normal);
 }
 
-/* Profile info collapses; footer centers; logout stays reachable. */
-.ops-sidebar .sidebar-profile-info {
-  max-width: 200px;
-  opacity: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  transition: max-width var(--transition-normal), opacity var(--transition-fast);
-}
-
-.ops-sidebar.ops-sidebar--collapsed .sidebar-profile-info {
-  max-width: 0;
-  opacity: 0;
-}
-
-.ops-sidebar.ops-sidebar--collapsed .sidebar-profile {
-  justify-content: center;
-}
-
-.ops-sidebar.ops-sidebar--collapsed .sidebar-footer {
-  display: flex;
-  justify-content: center;
-}
-
-.ops-sidebar.ops-sidebar--collapsed .sidebar-logout-btn {
-  display: inline-flex;
-}
-
 /* Collapse toggle: reachable 32px target docked at the top corner. */
 .ops-sidebar .sidebar-toggle {
   width: 32px;
@@ -902,18 +875,6 @@ html[dir="rtl"] .sp-toggle input:checked ~ .sp-toggle-track .sp-toggle-thumb { t
    nav (--z-mobile-nav) and the topbar (--z-topbar); the hamburger stays on
    top so it can also close. Values live in the tokens.css z-scale.
    ═══════════════════════════════════════════════════════════════════════════ */
-
-.sidebar-mobile-overlay {
-  z-index: var(--z-mobile-overlay);
-}
-
-.ops-sidebar--mobile {
-  z-index: var(--z-mobile-drawer);
-}
-
-.sidebar-hamburger {
-  z-index: var(--z-hamburger);
-}
 
 @media (max-width: 767.98px) {
   /* Seven-tab owner bar: keep labels on one line. */

@@ -5,7 +5,7 @@ import type { IconType } from 'react-icons';
 import { useTranslation } from 'react-i18next';
 import {
   FiHome, FiUsers, FiServer, FiSettings, FiLogOut, FiChevronsLeft, FiChevronsRight,
-  FiMenu, FiBarChart2, FiFileText, FiUser,
+  FiMenu, FiBarChart2, FiFileText,
 } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import { useLive } from '../context/LiveContext';
@@ -34,6 +34,7 @@ const Sidebar = () => {
   const location = useLocation();
   const { subscribe } = useLive();
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [stats, setStats] = useState({ totalUsers: 0, totalUsage: 0 });
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
@@ -52,7 +53,10 @@ const Sidebar = () => {
   }, [collapsed]);
 
   useEffect(() => {
-    const onResize = () => { if (window.innerWidth >= 768) setMobileOpen(false); };
+    const onResize = () => {
+      setIsMobile(window.innerWidth < 768);
+      if (window.innerWidth >= 768) setMobileOpen(false);
+    };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -101,7 +105,8 @@ const Sidebar = () => {
     return () => { u1(); u2(); u3(); u4(); };
   }, [subscribe, fetchStats, refreshStatsForUserEvent, userRole]);
 
-  const toggleCollapse = useCallback(() => setCollapsed(c => !c), []);
+  const toggleCollapse = useCallback(() => { if (!isMobile) setCollapsed(c => !c); }, [isMobile]);
+  const rail = collapsed && !isMobile;
 
   const isActive = (item: NavItem) => {
     if (item.end) return location.pathname === item.to;
@@ -124,21 +129,23 @@ const Sidebar = () => {
   const renderNavItem = (item: NavItem, index: number) => (
     <li key={item.to} className="sidebar-nav-item">
       {(index === 0 || navItems[index - 1].group !== item.group) && (
-        <span className="sidebar-section-label" aria-hidden={collapsed}>{item.group}</span>
+        <span className="sidebar-section-label" aria-hidden={rail}>{item.group}</span>
       )}
       <NavLink
         to={item.to}
         end={item.end}
         className={isActiveClass(item)}
         onClick={() => mobileOpen && setMobileOpen(false)}
-        title={collapsed ? item.label : undefined}
+        title={rail ? item.label : undefined}
         aria-label={item.label}
       >
         <item.icon className="sidebar-nav-icon" aria-hidden="true" />
-        <span className="sidebar-nav-label" aria-hidden={collapsed}>{item.label}</span>
+        <span className="sidebar-nav-label" aria-hidden={rail}>{item.label}</span>
       </NavLink>
     </li>
   );
+
+  const avatarInitial = (username.trim()[0] || 'A').toUpperCase();
 
   const formatUsage = (bytes: number) => {
     if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
@@ -169,11 +176,11 @@ const Sidebar = () => {
       <aside
         ref={drawerRef}
         id="ops-sidebar"
-        className={`ops-sidebar ${collapsed ? 'ops-sidebar--collapsed' : ''} ${mobileOpen ? 'ops-sidebar--mobile ops-sidebar--open' : ''}`}
+        className={`ops-sidebar ${rail ? 'ops-sidebar--collapsed' : ''} ${mobileOpen ? 'ops-sidebar--mobile ops-sidebar--open' : ''}`}
         aria-label={t('mainNavigation', 'Main navigation')}
       >
         {/* In rail mode this collapses to the logo mark, wordmark hidden. */}
-        <div className="sidebar-brand" aria-hidden={collapsed}>
+        <div className="sidebar-brand" aria-hidden={rail}>
           <Logo size={30} />
           <span className="sidebar-brand-text">OV<span className="brand-accent">Manager</span></span>
         </div>
@@ -185,41 +192,11 @@ const Sidebar = () => {
         </nav>
 
         <div className="sidebar-footer">
-          <button
-            type="button"
-            className="sidebar-collapse-bar"
-            onClick={toggleCollapse}
-            aria-label={collapsed ? t('expandSidebar', 'Expand sidebar') : t('collapseSidebar', 'Collapse sidebar')}
-            aria-expanded={!collapsed}
-            aria-controls="ops-sidebar"
-            title={collapsed ? t('expandSidebar', 'Expand sidebar') : t('collapseSidebar', 'Collapse sidebar')}
-          >
-            {collapsed ? <FiChevronsRight aria-hidden="true" /> : <FiChevronsLeft aria-hidden="true" />}
-            <span className="sidebar-collapse-label" aria-hidden={collapsed}>
-              {t('collapseSidebar', 'Collapse sidebar')}
-            </span>
-          </button>
-
-          <div className="sidebar-profile">
-            <div className="sidebar-profile-info" aria-hidden={collapsed}>
-              <div className="sidebar-profile-name-row">
-                <span className="sidebar-profile-user-badge">
-                  <FiUser className="sidebar-profile-user-icon" aria-hidden="true" />
-                  <strong className="sidebar-profile-name">{username}</strong>
-                </span>
-              </div>
-              <div className="sidebar-profile-stats">
-                <span className="stat-chip" title={t('totalUsers', 'Total users')}>
-                  <FiUsers className="stat-chip-icon" aria-hidden="true" />
-                  <span className="stat-chip-value">{stats.totalUsers}<span className="stat-chip-label"> {t('navUsers', 'Users').toLowerCase()}</span></span>
-                  <span className="sr-only">{`${stats.totalUsers} ${t('totalUsers', 'total users')}`}</span>
-                </span>
-                <span className="stat-chip" title={t('totalUsage', 'Total usage')}>
-                  <FiBarChart2 className="stat-chip-icon" aria-hidden="true" />
-                  <span className="stat-chip-value">{formatUsage(stats.totalUsage)}</span>
-                  <span className="sr-only">{`${formatUsage(stats.totalUsage)} ${t('totalUsage', 'total usage')}`}</span>
-                </span>
-              </div>
+          <div className="sidebar-user">
+            <span className="sidebar-avatar" title={username || undefined} aria-hidden="true">{avatarInitial}</span>
+            <div className="sidebar-user-copy" aria-hidden={rail}>
+              <strong className="sidebar-username" title={username || undefined}>{username || '—'}</strong>
+              <span className="sidebar-role">{t('roleAdministrator', 'Administrator')}</span>
             </div>
             <button
               type="button"
@@ -229,6 +206,28 @@ const Sidebar = () => {
               title={t('logout', 'Logout')}
             >
               <FiLogOut aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="sidebar-footer-meta">
+            <span className="sidebar-stat" title={t('totalUsers', 'Total users')}>
+              <FiUsers className="sidebar-stat-icon" aria-hidden="true" />
+              <span><strong>{stats.totalUsers}</strong> {t('navUsers', 'Users').toLowerCase()}</span>
+            </span>
+            <span className="sidebar-stat" title={t('totalUsage', 'Total usage')}>
+              <FiBarChart2 className="sidebar-stat-icon" aria-hidden="true" />
+              <span>{formatUsage(stats.totalUsage)}</span>
+            </span>
+            <button
+              type="button"
+              className="sidebar-collapse-btn"
+              onClick={toggleCollapse}
+              aria-label={rail ? t('expandSidebar', 'Expand sidebar') : t('collapseSidebar', 'Collapse sidebar')}
+              aria-expanded={!rail}
+              aria-controls="ops-sidebar"
+              title={rail ? t('expandSidebar', 'Expand sidebar') : t('collapseSidebar', 'Collapse sidebar')}
+            >
+              {rail ? <FiChevronsRight aria-hidden="true" /> : <FiChevronsLeft aria-hidden="true" />}
             </button>
           </div>
         </div>

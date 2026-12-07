@@ -950,5 +950,6 @@
   "sysDataTitle": "Data cleanup",
   "cleanupOlderThanHint": "0 = no age limit.",
   "cleanupNoMatches": "No users match this filter.",
-  "cleanupDeleteBtn": "Delete matched users"
+  "cleanupDeleteBtn": "Delete matched users",
+  "roleAdministrator": "Administrator"
 }

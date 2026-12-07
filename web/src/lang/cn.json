@@ -950,5 +950,6 @@
   "sysDataTitle": "数据清理",
   "cleanupOlderThanHint": "0 = 不限时间。",
   "cleanupNoMatches": "没有用户符合此筛选条件。",
-  "cleanupDeleteBtn": "删除匹配用户"
+  "cleanupDeleteBtn": "删除匹配用户",
+  "roleAdministrator": "管理员"
 }
