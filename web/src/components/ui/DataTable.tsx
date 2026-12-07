@@ -122,7 +122,7 @@ const DataTable = ({
                       key={c.key}
                       scope="col"
                       aria-sort={ariaSort}
-                      className={`dt-th${c.className ? ` ${c.className}` : ''}${c.sortable ? ' dt-sortable' : ''}${c.hideOnMobile ? ' dt-hide-mobile' : ''}`}
+                      className={`dt-th${c.className ? ` ${c.className}` : ''}${c.sortable ? ' dt-sortable' : ''}${c.hideOnMobile ? ' dt-hide-mobile' : ''}${c.key === 'actions' ? ' dt-col-actions' : ''}`}
                     >
                       {c.sortable ? (
                         <button
@@ -179,7 +179,7 @@ const DataTable = ({
                     {columns.map((c) => (
                       <td
                         key={c.key}
-                        className={`dt-td${c.className ? ` ${c.className}` : ''}${c.hideOnMobile ? ' dt-hide-mobile' : ''}`}
+                        className={`dt-td${c.className ? ` ${c.className}` : ''}${c.hideOnMobile ? ' dt-hide-mobile' : ''}${c.key === 'actions' ? ' dt-col-actions' : ''}`}
                         data-label={typeof c.label === 'string' ? c.label : undefined}
                       >
                         {c.render ? c.render(row) : (row[c.key] ?? '—')}

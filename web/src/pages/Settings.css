@@ -125,13 +125,24 @@
 }
 
 .sp-field--h {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
 }
 
 .sp-field--h .sp-label { margin-bottom: 0; }
+
+.sp-field--h .sp-field-control {
+  width: auto;
+  justify-self: end;
+}
+
+.sp-field--h .sp-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
 
 /* Sentence case at the shared label size — an all-caps eyebrow above every
    control is noise, and it shouted over the value it labelled. */
@@ -761,6 +772,24 @@ html[dir="rtl"] .sp-toggle input:checked ~ .sp-toggle-track .sp-toggle-thumb { t
 /* File input must not overflow small cards. */
 .sp-file-input {
   max-width: 100%;
+  color: var(--text-secondary);
+}
+
+.sp-file-input::file-selector-button {
+  margin-inline-end: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sp-file-input::file-selector-button:hover {
+  border-color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* Toggle input keyboard visibility (input itself is visually hidden). */

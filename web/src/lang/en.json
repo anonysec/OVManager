@@ -98,7 +98,7 @@
   "uptimeLabel": "Uptime",
   "panelHealthy": "Healthy",
   "activeConnections": "Active Connections",
-  "totalTraffic": "Total Traffic",
+  "totalTraffic": "Traffic (24h)",
   "onlineNodes": "Online Nodes",
   "avgLatency": "Avg latency",
   "panelCPU": "Panel CPU",
@@ -448,7 +448,7 @@
   "settingsAlerts": "Alerts",
   "settingsAlertsDesc": "Which alerts to show and how often to refresh",
   "notifyTelegramCard": "Telegram alerts",
-  "notifyTelegramDesc": "One daily Telegram summary of users expiring soon or out of traffic, plus an instant alert when a node goes down or comes back. Uses the bot token and owner ID from the Bot section.",
+  "notifyTelegramDesc": "Choose which admin alerts go to Telegram. Expiry reminders are sent to the linked user only.",
   "notifyExpiry": "Expiry reminders to linked users",
   "notifyTraffic": "Users out of traffic",
   "notifyNodeDown": "Node goes down or comes back",
@@ -740,8 +740,8 @@
   "confirmPurgeExpired": "Delete {{count}} selected users via the sweep purge? Sessions are revoked first; unreachable nodes are skipped.",
   "purgeDone": "Deleted {{count}} user(s).",
   "settingsTelegram": "Telegram notifications",
-  "settingsTelegramDesc": "Daily usage summary, user events and the send-test probe",
-  "telegramEnabledHint": "Daily summary, expired/over-quota events and node/CPU alerts go to the owner chat.",
+  "settingsTelegramDesc": "Bot token, owner chat and admin IDs",
+  "telegramEnabledHint": "Expiry reminders go to linked users. The owner chat gets quota, node and CPU alerts.",
   "telegramChatId": "Chat ID",
   "telegramSummaryTime": "Daily summary time (HH:MM)",
   "telegramSummaryHint": "24-hour time; the usage report is sent once a day at this time.",
@@ -913,5 +913,6 @@
   "telegramCopyInvite": "Copy invite link",
   "telegramInviteNoLink": "Invite created, but the bot username could not be resolved. Check the bot token and reissue.",
   "copySubscriptionLink": "Copy subscription link",
-  "copyFailed": "Copy failed"
+  "copyFailed": "Copy failed",
+  "telegramBotCard": "Bot connection"
 }

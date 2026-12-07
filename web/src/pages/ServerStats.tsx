@@ -337,6 +337,15 @@ const ServerStats = () => {
 
   const trafficToday = useMemo(() => sumPositiveDeltas(trafficSeries.bytes), [trafficSeries.bytes]);
 
+  const activityRows = useMemo(() => {
+    if (!activity) return null;
+    const names = new Map((users || []).map((u: any) => [String(u.uuid), u.name]));
+    return activity.map((e: any) => {
+      const name = e?.target ? names.get(String(e.target)) : null;
+      return name ? { ...e, target: name } : e;
+    });
+  }, [activity, users]);
+
   const cpuPercent = Number(stats?.cpu ?? 0);
   const memPercent = Number(stats?.memory_percent ?? 0);
   const diskPercent = Number(stats?.disk_percent ?? 0);
@@ -724,7 +733,7 @@ const ServerStats = () => {
             </Card>
 
             <ActivityFeed
-              items={activity}
+              items={activityRows}
               error={errors.activity}
               loading={loading}
               onRetry={() => loadData()}

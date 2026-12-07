@@ -98,7 +98,7 @@
   "uptimeLabel": "运行时间",
   "panelHealthy": "正常",
   "activeConnections": "活跃连接",
-  "totalTraffic": "总流量",
+  "totalTraffic": "流量（24 小时）",
   "onlineNodes": "在线节点",
   "avgLatency": "平均延迟",
   "panelCPU": "面板CPU",
@@ -446,7 +446,7 @@
   "settingsAlerts": "警报",
   "settingsAlertsDesc": "显示哪些警报以及刷新频率",
   "notifyTelegramCard": "Telegram 通知",
-  "notifyTelegramDesc": "每天通过 Telegram 发送一次即将到期或流量用尽的用户汇总，并在节点掉线或恢复时立即提醒。使用「机器人」部分中的机器人令牌和所有者 ID。",
+  "notifyTelegramDesc": "选择哪些管理员警报发送到 Telegram。到期提醒仅发送给已关联用户。",
   "notifyExpiry": "向已关联用户发送到期提醒",
   "notifyTraffic": "流量用尽的用户",
   "notifyNodeDown": "节点掉线或恢复",
@@ -740,8 +740,8 @@
   "confirmPurgeExpired": "对 {{count}} 个选中用户执行过期清理删除？先撤销会话；不可达的节点将被跳过。",
   "purgeDone": "已删除 {{count}} 个用户。",
   "settingsTelegram": "Telegram 通知",
-  "settingsTelegramDesc": "每日用量摘要、用户事件与测试消息",
-  "telegramEnabledHint": "每日摘要、用户过期/超额事件以及节点/CPU 告警会发送到所有者会话。",
+  "settingsTelegramDesc": "机器人令牌、所有者聊天和管理员 ID",
+  "telegramEnabledHint": "到期提醒发送给已关联用户。所有者聊天接收配额、节点和 CPU 警报。",
   "telegramChatId": "会话 ID",
   "telegramSummaryTime": "每日摘要时间（HH:MM）",
   "telegramSummaryHint": "24 小时制；用量报告每天在此时间发送一次。",
@@ -913,5 +913,6 @@
   "telegramCopyInvite": "复制邀请链接",
   "telegramInviteNoLink": "邀请已创建，但无法解析机器人用户名。请检查机器人令牌后重新签发。",
   "copySubscriptionLink": "复制订阅链接",
-  "copyFailed": "复制失败"
+  "copyFailed": "复制失败",
+  "telegramBotCard": "机器人连接"
 }

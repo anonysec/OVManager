@@ -8,15 +8,14 @@ import apiClient from '../../services/api';
 import LoadingButton from '../../components/LoadingButton';
 import { PanelSkeleton } from '../../components/ui';
 import ErrorState from '../../components/ui/ErrorState';
-import { FiSend, FiClock } from 'react-icons/fi';
+import { FiSend } from 'react-icons/fi';
 import { Card, Field } from './shared';
 import { errorMessageOf } from '../../utils/errorMessage';
 
 /* ═══════════════════════════════════════════════════════
    TELEGRAM — ops notification channel (plan Task 4):
-   daily usage summary, expired/over-quota events, node
-   and CPU alerts. Same settings row as BotSection; this
-   card adds the summary cadence and the send-test result.
+   expiry reminders for linked users, quota/node/CPU alerts
+   for the owner, and the send-test probe.
 ════════════════════════════════════════════════════════ */
 type SharedState = {
   loading?: boolean;
@@ -32,7 +31,6 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
   const [token, setToken] = useState('');
   const [chatId, setChatId] = useState('');
   const [adminIds, setAdminIds] = useState('');
-  const [summaryTime, setSummaryTime] = useState('09:00');
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState('');
@@ -49,7 +47,6 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
     setChatId(d.owner_telegram_id != null ? String(d.owner_telegram_id) : '');
     setAdminIds(d.telegram_admin_ids || '');
     // bot_token arrives masked (last 4 chars) as a placeholder, never the secret.
-    setSummaryTime(d.telegram_summary_time || '09:00');
   }, [shared]);
 
   const save = async () => {
@@ -63,7 +60,6 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
         bot_enabled: enabled,
         owner_telegram_id: chatId ? Number(chatId) : null,
         telegram_admin_ids: adminIds.trim(),
-        telegram_summary_time: summaryTime,
         ...(token ? { bot_token: token } : {}),
       };
       const r = await apiClient.put('/server/settings/bot', payload);
@@ -100,8 +96,8 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
 
   return (
     <div className="sp-cards">
-      <Card title={t('settingsTelegram', 'Telegram notifications')} icon={FiSend}>
-        <Field label={t('botEnabled', 'Enable Bot')} hint={t('telegramEnabledHint', 'Daily summary, expired/over-quota events and node/CPU alerts go to the owner chat.')} horizontal inputId="telegram-enabled">
+      <Card title={t('telegramBotCard', 'Bot connection')} icon={FiSend}>
+        <Field label={t('botEnabled', 'Enable Bot')} hint={t('telegramEnabledHint', 'Expiry reminders go to linked users. The owner chat gets quota, node and CPU alerts.')} horizontal inputId="telegram-enabled">
           <label className="sp-toggle">
             <input id="telegram-enabled" type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} aria-label={t('botEnabled', 'Enable Bot')} />
             <span className="sp-toggle-track"><span className="sp-toggle-thumb" /></span>
@@ -119,14 +115,6 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
 
         <Field label={t('telegramAdmins', 'Additional Telegram admins')} hint={t('telegramAdminsHint', 'Comma-separated numeric Telegram user IDs. The owner is always an admin.')} inputId="telegram-admin-ids">
           <input id="telegram-admin-ids" className="sp-input" type="text" value={adminIds} onChange={e => setAdminIds(e.target.value)} placeholder="987654321, 555555555" />
-        </Field>
-
-        <Field label={t('telegramSummaryTime', 'Daily summary time (HH:MM)')} hint={t('telegramSummaryHint', '24-hour time; the usage report is sent once a day at this time.')} inputId="telegram-summary-time">
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <FiClock size={14} aria-hidden="true" />
-            <input id="telegram-summary-time" className="sp-input" style={{ maxWidth: 120 }} type="time" value={summaryTime}
-              onChange={e => setSummaryTime(e.target.value)} aria-label={t('telegramSummaryTime', 'Daily summary time')} />
-          </div>
         </Field>
 
         <div className="sp-btn-group sp-mt-20">

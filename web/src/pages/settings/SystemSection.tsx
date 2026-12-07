@@ -18,6 +18,15 @@ import './UpdateNotice.css';
 
 const sleep = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
+const positiveDeltaSum = (values: number[]) => {
+  let sum = 0;
+  for (let i = 1; i < values.length; i += 1) {
+    const delta = values[i] - values[i - 1];
+    if (delta > 0) sum += delta;
+  }
+  return sum;
+};
+
 interface SysInfo {
   uptime: number | string;
   cpu: number;
@@ -42,7 +51,9 @@ const updateErrorText = (err: any) => {
 /* ═══════════════════════════════════════════════════════
    SYSTEM (advanced) — Server info + maintenance actions
 ═══════════════════════════════════════════════════════ */
-const SystemSection = () => {
+type SharedState = { data?: any };
+
+const SystemSection = ({ shared }: { shared?: SharedState }) => {
   const { t } = useTranslation();
   const { refreshTick } = useLive();
   const { addToast } = useToast();
@@ -86,7 +97,7 @@ const SystemSection = () => {
       .then((res: any) => {
         const traffic = res?.data?.data?.traffic || [];
         if (traffic.length) {
-          setTrafficTotal(traffic.reduce((s: number, h: any) => s + Number(h.total_used || 0), 0));
+          setTrafficTotal(positiveDeltaSum(traffic.map((h: any) => Number(h.total_used || 0))));
           setActiveConns(traffic[traffic.length - 1]?.active_connections || 0);
         }
       })
@@ -286,8 +297,8 @@ const SystemSection = () => {
         <Card title={t('updateCard', 'Update')} icon={FiDownload}>
           <div className="update-inline">
             <span className="update-inline-versions">
-              {t('updateCurrent', 'Installed version')}: <strong>v{updateInfo?.current || '—'}</strong>
-              {updateInfo?.latest && (
+              {t('updateCurrent', 'Installed version')}: <strong>v{updateInfo?.current || shared?.data?.panel_version || '—'}</strong>
+              {updateInfo?.update_available && updateInfo?.latest && (
                 <>
                   {' · '}
                   {t('updateLatest', 'Latest')}: <strong>{updateInfo.latest}</strong>

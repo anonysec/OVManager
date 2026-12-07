@@ -120,6 +120,35 @@
   text-align: center;
 }
 
+/* Keep row actions reachable while the table scrolls sideways. */
+.dt-table .dt-col-actions {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 2;
+  background: var(--surface-1);
+  border-inline-start: 1px solid var(--border);
+}
+
+.dt-table .dt-th.dt-col-actions {
+  z-index: 3;
+  background: var(--surface-2);
+}
+
+.dt-row:hover .dt-td.dt-col-actions {
+  background: var(--surface-2);
+}
+
+.dt-row.dt-selected .dt-td.dt-col-actions {
+  background: var(--accent-soft);
+}
+
+/* Put the swipe hint below the table instead of over the last row. */
+.dt-body.is-swipeable .dt-swipe-hint {
+  position: static;
+  display: inline-flex;
+  margin: 6px 12px 10px;
+}
+
 .dt-col-check input[type="checkbox"] {
   width: 15px;
   height: 15px;
