@@ -192,6 +192,11 @@
   font-weight: 700;
 }
 
+.stat-chip-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
 /* Logout button — generous touch target, visible in both states */
 .sidebar-logout-btn {
   display: inline-flex;

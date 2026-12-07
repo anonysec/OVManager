@@ -914,5 +914,9 @@
   "restoreFromStored": "بازیابی",
   "confirmRestoreStored": "«{{name}}» بازیابی شود؟ OVManager ابتدا آن را بررسی و یک نسخه پشتیبان ایمن می‌سازد، سپس داده‌ها را جایگزین می‌کند.",
   "resetAllUsageDesc": "شمارنده ترافیک همه کاربران بازنشانی می‌شود. این کار قابل بازگشت نیست.",
-  "resetAllUsage": "بازنشانی همه مصرف‌ها"
+  "resetAllUsage": "بازنشانی همه مصرف‌ها",
+  "expiresInShort": "{{days}} روز مانده",
+  "expiredAgoShort": "{{days}} روز پیش",
+  "kpiActive": "{{count}} فعال",
+  "checking": "در حال بررسی…"
 }

@@ -914,5 +914,9 @@
   "restoreFromStored": "Restore",
   "confirmRestoreStored": "Restore \"{{name}}\"? OVManager will verify it and create a safety backup before replacing current data.",
   "resetAllUsageDesc": "Reset the traffic counter for every user. This cannot be undone.",
-  "resetAllUsage": "Reset all usage"
+  "resetAllUsage": "Reset all usage",
+  "expiresInShort": "{{days}}d left",
+  "expiredAgoShort": "{{days}}d ago",
+  "kpiActive": "{{count}} active",
+  "checking": "Checking…"
 }

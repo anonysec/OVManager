@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  FiDownload, FiSearch, FiPlus, FiCheck, FiWifi, FiUsers,
+  FiDownload, FiSearch, FiPlus, FiUsers,
   FiEdit2, FiActivity, FiTrash2, FiClock, FiUserCheck, FiUserX, FiRefreshCw, FiMoreHorizontal, FiWifiOff,
   FiSend, FiCopy,
 } from 'react-icons/fi';
@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { daysUntil, fmtRelative, fmtDate } from '../utils/time';
 import { userSignals, userStatusSortValue } from '../utils/userStatus';
 import { setDisplayTimezone } from '../utils/displayTimezone';
-import { formatBytes } from '../utils/format';
+import { formatBytesCompact } from '../utils/format';
 import { buildSubscriptionLink } from '../utils/subscriptionLink';
 import { errorMessageOf } from '../utils/errorMessage';
 import { copyText } from '../utils/clipboard';
@@ -27,7 +27,7 @@ import SelectNodeForDownloadModal from '../components/SelectNodeForDownloadModal
 import UserSessionsModal from '../components/UserSessionsModal';
 import UserDetailModal from '../components/UserDetailModal';
 import ConfirmModal from '../components/ConfirmModal';
-import { Button, DataTable, EmptyState, ErrorState, PageHeader, StatCard, UserStatusBadges } from '../components/ui';
+import { Button, DataTable, EmptyState, ErrorState, PageHeader, UserStatusBadges } from '../components/ui';
 import './UserManagement.css';
 
 const PAGE_SIZE_KEY = 'ovmanager-ui-users-pagesize';
@@ -162,16 +162,6 @@ const UserManagement = () => {
     const id = setTimeout(() => setLastDeleted(null), 10000);
     return () => clearTimeout(id);
   }, [lastDeleted]);
-
-  const userStats = useMemo(() => {
-    const notExpired = (u: any) => daysUntil(u.expiry_date) >= 0;
-    return {
-      total: users.length,
-      active: users.filter((u: any) => Boolean(u.is_active) && !userSignals(u).blocked).length,
-      online: users.filter((u: any) => u.online || Number(u.active_connections || 0) > 0).length,
-      inactive: users.filter((u: any) => !u.is_active && notExpired(u)).length,
-    };
-  }, [users]);
 
   const filterCounts = useMemo(() => {
     const c = (fn: (u: any) => boolean) => users.filter(fn).length;
@@ -628,7 +618,7 @@ const UserManagement = () => {
               <span className={`dt-usage-fill${pct >= 95 ? ' is-danger' : pct >= 85 ? ' is-warn' : ''}`} style={{ width: `${total ? pct : 0}%` }} />
             </span>
             <span className="dt-num">
-              {formatBytes(used)}{total ? ` / ${formatBytes(total)}` : <>{' '}<span className="um-data-total">{t('ofInfinity', 'of ∞')}</span></>}
+              {formatBytesCompact(used)}{total ? ` / ${formatBytesCompact(total)}` : <>{' / '}<span className="um-data-total">∞</span></>}
             </span>
           </span>
         );
@@ -662,7 +652,7 @@ const UserManagement = () => {
             {fmtDate(u.expiry_date)}
             {d !== Infinity && (
               <span className="dt-cell-sub" style={{ display: 'block' }}>
-                {d < 0 ? t('expiredAgo', 'Expired {{days}} days ago', { days: Math.abs(d) }) : t('expiresIn', 'Expires in {{days}} days', { days: d })}
+                {d < 0 ? t('expiredAgoShort', '{{days}}d ago', { days: Math.abs(d) }) : t('expiresInShort', '{{days}}d left', { days: d })}
               </span>
             )}
           </span>
@@ -734,13 +724,6 @@ const UserManagement = () => {
           </Button>
         )}
       />
-
-      <div className="um-stats" role="region" aria-label={t('userStats', 'User statistics')}>
-        <StatCard className="um-stat" icon={<FiUsers aria-hidden="true" />} label={t('totalUsers')} value={userStats.total} tone="accent" />
-        <StatCard className="um-stat" icon={<FiCheck aria-hidden="true" />} label={t('activeUsers')} value={userStats.active} tone="success" />
-        <StatCard className="um-stat" icon={<FiWifi aria-hidden="true" />} label={t('onlineUsers')} value={userStats.online} tone="success" />
-        <StatCard className="um-stat" icon={<FiUserX aria-hidden="true" />} label={t('inactiveUsers')} value={userStats.inactive} tone="danger" />
-      </div>
 
       <div className="um-toolbar">
         <label className="um-search">

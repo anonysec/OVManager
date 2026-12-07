@@ -508,9 +508,7 @@ const ServerStats = () => {
             value={errors.users ? '—' : String(totalUsers)}
             animate={errors.users ? undefined : totalUsers}
             ringPct={errors.users ? null : (totalUsers ? (activeTotal / totalUsers) * 100 : 0)}
-            chip={errors.users ? null : (totalUsers > 0 && activeTotal === totalUsers
-              ? t('statusOnline', 'Online')
-              : t('kpiOnlineOf', '{{online}} of {{total}}', { online: activeTotal, total: totalUsers }))}
+            chip={errors.users ? null : t('kpiActive', '{{count}} active', { count: activeTotal })}
             to="/users"
           />
           <KpiCard
@@ -539,8 +537,8 @@ const ServerStats = () => {
               label={t('onlineNodes', 'Nodes online')}
               value={probesPending ? '—' : `${onlineNodes}/${nodes?.length || 0}`}
               ringPct={probesPending ? null : (nodes?.length ? (onlineNodes / nodes.length) * 100 : 0)}
-              tone={offlineNodes ? 'warn' : 'ok'}
-              chip={probesPending ? null : (offlineNodes
+              tone={nodes?.length ? (offlineNodes ? 'warn' : 'ok') : null}
+              chip={probesPending || !nodes?.length ? null : (offlineNodes
                 ? t('kpiOnlineOf', '{{online}} of {{total}}', { online: onlineNodes, total: nodes?.length || 0 })
                 : t('statusOnline', 'Online'))}
               to="/nodes"

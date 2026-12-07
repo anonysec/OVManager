@@ -914,5 +914,9 @@
   "restoreFromStored": "Восстановить",
   "confirmRestoreStored": "Восстановить «{{name}}»? OVManager проверит файл и создаст страховочную копию перед заменой данных.",
   "resetAllUsageDesc": "Сбросить счётчик трафика для всех пользователей. Это действие необратимо.",
-  "resetAllUsage": "Сбросить всю статистику"
+  "resetAllUsage": "Сбросить всю статистику",
+  "expiresInShort": "осталось {{days}} д",
+  "expiredAgoShort": "просрочено {{days}} д",
+  "kpiActive": "{{count}} активных",
+  "checking": "Проверка…"
 }

@@ -2,8 +2,8 @@ import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  FiCheckCircle, FiPlus, FiPower,
-  FiSearch, FiServer, FiShield, FiSliders, FiTrash2, FiUsers, FiXCircle,
+  FiPlus, FiPower,
+  FiSearch, FiServer, FiShield, FiSliders, FiTrash2, FiUsers,
 } from 'react-icons/fi';
 const NodeDrawer = lazy(() => import('../components/NodeDrawer'));
 import NodeFormModal from '../components/NodeFormModal';
@@ -16,7 +16,7 @@ import { nodeMeta } from '../utils/geo';
 import { errorMessageOf } from '../utils/errorMessage';
 import { createQueuedRefresh } from '../utils/queuedRefresh';
 import {
-  Badge, Button, Card, EmptyState, ErrorState, PageHeader, StatCard, StatusBadge,
+  Badge, Button, Card, EmptyState, ErrorState, PageHeader, StatusBadge,
 } from '../components/ui';
 import { useToast } from '../context/ToastContext';
 import { useLive } from '../context/LiveContext';
@@ -141,23 +141,31 @@ const NodeManagement = () => {
     }
   }, [nodes, searchParams, setSearchParams]);
 
-  const nodeStats = useMemo(() => ({
-    total: nodes.length,
-    active: nodes.filter((n) => n.status).length,
-    inactive: nodes.filter((n) => !n.status).length,
-  }), [nodes]);
+  const healthOf = useCallback((node: any) => {
+    const info = nodeInfo[node.id];
+    const liveUp = liveOnline[node.name];
+    if (!node.status) return 'offline';
+    if (liveUp === false || info?.reachable === false) return 'warning';
+    if (liveUp === true || info?.reachable === true) return 'online';
+    return 'checking';
+  }, [nodeInfo, liveOnline]);
+
+  const healthCounts = useMemo(() => {
+    const counts = { all: nodes.length, online: 0, warning: 0, offline: 0, checking: 0 };
+    for (const n of nodes) counts[healthOf(n) as keyof typeof counts] += 1;
+    return counts;
+  }, [nodes, healthOf]);
 
   const filteredNodes = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     return nodes.filter((n) => {
-      if (statusFilter === 'online' && !n.status) return false;
-      if (statusFilter === 'offline' && n.status) return false;
+      if (statusFilter !== 'all' && healthOf(n) !== statusFilter) return false;
       if (!term) return true;
       const meta = nodeMeta(n);
       const hay = `${n.name || ''} ${n.address || ''} ${n.protocol || ''} ${meta.name || ''} ${n.country_code || ''}`.toLowerCase();
       return hay.includes(term);
     });
-  }, [nodes, searchTerm, statusFilter]);
+  }, [nodes, searchTerm, statusFilter, healthOf]);
 
   const sortedNodes = useMemo(
     () => [...filteredNodes].sort((a, b) => Number(b.id) - Number(a.id)),
@@ -262,23 +270,12 @@ const NodeManagement = () => {
         title={t('nodes')}
         subtitle={t('nodePageSubtitle', 'Manage the OVNode servers this panel controls.')}
         icon={<FiServer aria-hidden="true" />}
-        meta={(
-          <span className="nm-meta">
-            <strong>{nodeStats.active}</strong>/{nodeStats.total} {t('nodesActive', 'Active Nodes').toLowerCase()}
-          </span>
-        )}
         actions={(
           <Button variant="primary" icon={<FiPlus aria-hidden="true" />} onClick={() => setAddOpen(true)}>
             {t('addNewNode')}
           </Button>
         )}
       />
-
-      <div className="nm-stats">
-        <StatCard label={t('nodesTotal')} value={nodeStats.total} icon={<FiServer aria-hidden="true" />} />
-        <StatCard label={t('nodesActive')} value={nodeStats.active} tone="success" icon={<FiCheckCircle aria-hidden="true" />} />
-        <StatCard label={t('nodesInactive')} value={nodeStats.inactive} tone="danger" icon={<FiXCircle aria-hidden="true" />} />
-      </div>
 
       {lastDeleted && (
         <div className="nm-bulkbar" role="status" aria-live="polite">
@@ -302,9 +299,10 @@ const NodeManagement = () => {
         </label>
         <div className="nm-filters" role="group" aria-label={t('status', 'Status')}>
           {[
-            { id: 'all', label: t('filterAll', 'All') },
-            { id: 'online', label: t('statusOnline', 'Online') },
-            { id: 'offline', label: t('statusOffline', 'Offline') },
+            { id: 'all', label: t('filterAll', 'All'), count: healthCounts.all },
+            { id: 'online', label: t('statusOnline', 'Online'), count: healthCounts.online },
+            { id: 'warning', label: t('nodeUnreachable', 'Unreachable'), count: healthCounts.warning },
+            { id: 'offline', label: t('filterDisabled', 'Disabled'), count: healthCounts.offline },
           ].map((f) => (
             <Button
               key={f.id}
@@ -313,7 +311,7 @@ const NodeManagement = () => {
               aria-pressed={statusFilter === f.id}
               onClick={() => setStatusFilter(f.id)}
             >
-              {f.label}
+              {f.label} <span className="nm-filter-count">{f.count}</span>
             </Button>
           ))}
         </div>
@@ -358,18 +356,18 @@ const NodeManagement = () => {
             // Health mapping per MASTER: ok → success, unreachable-but-enabled →
             // warning, disabled/off → danger (three states stay distinct).
             const liveUp = liveOnline[node.name];
-            const health = !node.status ? 'offline' : liveUp === false ? 'warning'
-              : info?.reachable === false ? 'warning' : 'online';
+            const health = healthOf(node);
             const transport = (node.protocol || 'udp').toUpperCase();
             return (
               <Card as="article" key={node.id} className={`nm-node nm-node--${health}`} padded={false}>
                 <div className="nm-node-main">
                   <StatusBadge
-                    status={health}
+                    status={health === 'checking' ? 'idle' : health}
                     label={
                       health === 'online' ? t('statusOnline')
                         : health === 'warning' ? t('nodeUnreachable', 'Unreachable')
-                          : t('statusOffline')
+                          : health === 'checking' ? t('checking', 'Checking…')
+                            : t('filterDisabled', 'Disabled')
                     }
                   />
                   <div className="nm-identity">
@@ -426,13 +424,8 @@ const NodeManagement = () => {
                     />
                   </div>
                 </div>
-                {(health !== 'online' || tls.tone === 'warning' || tls.tone === 'danger') && (
+                {(health === 'warning' || tls.tone === 'warning' || tls.tone === 'danger') && (
                   <div className="nm-node-meta">
-                    {health === 'offline' && (
-                      <span className="nm-meta-chip nm-meta-chip--danger">
-                        {t('statusOffline', 'Offline')}
-                      </span>
-                    )}
                     {health === 'warning' && (
                       <span className="nm-meta-chip nm-meta-chip--warn">
                         {t('nodeUnreachable', 'Unreachable')}

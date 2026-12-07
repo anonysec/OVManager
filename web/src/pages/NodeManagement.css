@@ -366,3 +366,9 @@
 }
 .nm-live-dot.is-on { background: var(--success-text); box-shadow: 0 0 0 3px var(--success-soft); }
 .nm-live-dot.is-off { background: var(--danger-text, var(--orange)); }
+
+.nm-filter-count {
+  margin-inline-start: 4px;
+  font-variant-numeric: tabular-nums;
+  opacity: .72;
+}

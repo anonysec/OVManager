@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { EmptyState, PanelSkeleton } from '../ui';
 import { Panel, PanelState } from './Panel';
 import { fmtDateTime, fmtRelative } from '../../utils/time';
+import { formatAuditAction } from '../../utils/auditLabels';
 
 const actionTone = (action: any) => {
   if (!action) return '';
@@ -15,10 +16,6 @@ const actionTone = (action: any) => {
   if (action.startsWith('User.Create') || action.startsWith('User.Enable') || action.startsWith('Node.Enable')) return 'ok';
   return '';
 };
-
-// The full action ("User.Create") is a wide pill; the group plus a tone dot
-// scans faster and the exact action stays in the tooltip.
-const actionGroup = (action: any) => String(action || '').split('.')[0] || 'Event';
 
 export default function ActivityFeed({ items, error, loading, onRetry }: { items?: any; error?: any; loading?: any; onRetry?: any }) {
   const { t } = useTranslation();
@@ -57,7 +54,7 @@ export default function ActivityFeed({ items, error, loading, onRetry }: { items
                     title={e.action}
                   >
                     <span className="ds-feed-dot" aria-hidden="true" />
-                    {actionGroup(e.action)}
+                    {formatAuditAction(t, e.action)}
                   </span>
                   <div className="ds-feed-body">
                     <span className="ds-feed-actor">{actor}</span>

@@ -914,5 +914,9 @@
   "restoreFromStored": "恢复",
   "confirmRestoreStored": "恢复“{{name}}”？OVManager 会先验证并创建安全备份，然后替换当前数据。",
   "resetAllUsageDesc": "重置所有用户的流量计数。此操作无法撤销。",
-  "resetAllUsage": "重置所有用量"
+  "resetAllUsage": "重置所有用量",
+  "expiresInShort": "剩 {{days}} 天",
+  "expiredAgoShort": "过期 {{days}} 天",
+  "kpiActive": "{{count}} 个活跃",
+  "checking": "检查中…"
 }

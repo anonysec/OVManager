@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FiSearch, FiServer, FiUsers, FiSettings, FiFileText, FiArrowUp } from 'react-icons/fi';
+import { FiSearch, FiServer, FiUsers, FiSettings, FiFileText, FiArrowUp, FiPlus } from 'react-icons/fi';
 import apiClient from '../services/api';
 import { asList } from '../utils/apiData';
 
@@ -10,10 +10,10 @@ const PAGES = (t: any, isAdmin: any): any[] => [
   { label: t('navUsers', 'Users'), path: '/users', icon: FiUsers, group: t('navGroupPages', 'Pages') },
   { label: t('navSettings', 'Settings'), path: '/settings', icon: FiSettings, group: t('navGroupPages', 'Pages') },
   { label: t('navLogs', 'Logs'), path: '/logs', icon: FiFileText, group: t('navGroupPages', 'Pages') },
-  { label: t('addNewUser', 'Add user'), path: '/users?add=1', icon: FiUsers, group: t('navGroupPages', 'Pages') },
+  { label: t('addNewUser', 'Add user'), path: '/users?add=1', icon: FiPlus, group: t('navGroupPages', 'Pages') },
   ...(isAdmin ? [
-    { label: t('navNodes', 'Nodes'), path: '/nodes', icon: FiFileText, group: t('navGroupPages', 'Pages') },
-    { label: t('addNewNode', 'Add node'), path: '/nodes?add=1', icon: FiFileText, group: t('navGroupPages', 'Pages') },
+    { label: t('navNodes', 'Nodes'), path: '/nodes', icon: FiServer, group: t('navGroupPages', 'Pages') },
+    { label: t('addNewNode', 'Add node'), path: '/nodes?add=1', icon: FiPlus, group: t('navGroupPages', 'Pages') },
   ] : []),
 ];
 
@@ -88,8 +88,8 @@ const CommandPalette = ({ userRole }: { userRole?: any }) => {
 
   const q = query.trim().toLowerCase();
   const pages: any[] = PAGES(t, isAdmin);
-  const matchedUsers = q ? users.filter((x: any) => (x.name || '').toLowerCase().includes(q)) : [];
-  const matchedNodes = q ? nodes.filter((x: any) => (x.name || '').toLowerCase().includes(q)) : [];
+  const matchedUsers = q ? users.filter((x: any) => `${x.name || ''} ${x.uuid || ''}`.toLowerCase().includes(q)) : [];
+  const matchedNodes = q ? nodes.filter((x: any) => `${x.name || ''} ${x.address || ''}`.toLowerCase().includes(q)) : [];
   const matchedPages = q ? pages.filter((x: any) => x.label.toLowerCase().includes(q)) : pages;
 
   const results: any[] = [

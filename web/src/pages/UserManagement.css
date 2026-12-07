@@ -973,6 +973,10 @@ input[type="checkbox"]:indeterminate::after {
 .um-cell-main-text { min-width: 0; text-align: start; display: flex; flex-direction: column; gap: 2px; }
 .um-cell-main-text .dt-cell-title { display: block; min-width: 0; }
 .um-cell-id { font-size: 11px; display: block; }
+.um-page .dt-usage { min-width: 128px; }
+.um-page .dt-usage .dt-num { white-space: nowrap; }
+.um-page .dt-usage-bar { min-width: 36px; }
+.um-page .um-last-online { white-space: nowrap; }
 .um-tg-badge { margin-inline-start: 6px; color: var(--info); vertical-align: -1px; }
 .um-status-online { color: var(--success-text); font-weight: 600; }
 

@@ -211,7 +211,7 @@ const Sidebar = () => {
               <div className="sidebar-profile-stats">
                 <span className="stat-chip" title={t('totalUsers', 'Total users')}>
                   <FiUsers className="stat-chip-icon" aria-hidden="true" />
-                  <span className="stat-chip-value">{stats.totalUsers}</span>
+                  <span className="stat-chip-value">{stats.totalUsers}<span className="stat-chip-label"> {t('navUsers', 'Users').toLowerCase()}</span></span>
                   <span className="sr-only">{`${stats.totalUsers} ${t('totalUsers', 'total users')}`}</span>
                 </span>
                 <span className="stat-chip" title={t('totalUsage', 'Total usage')}>
