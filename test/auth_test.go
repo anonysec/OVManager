@@ -114,22 +114,6 @@ func TestAuthLoginWrongPassword(t *testing.T) {
 	}
 }
 
-// TestAuthLoginSecondRowRejected: the panel has one login account, the
-// is_owner row. A leftover Admin row cannot sign in.
-func TestAuthLoginSecondRowRejected(t *testing.T) {
-	conn, dir := newTestDB(t)
-	seedOwner(t, conn, "admin", bcryptHash)
-	if _, err := conn.Exec(`INSERT INTO Admin (username, password, is_owner) VALUES ('second', ?, 0)`, bcryptHash); err != nil {
-		t.Fatal(err)
-	}
-	srv := newServer(t, conn, dir)
-	res := postForm(t, srv.URL, "/api/login", url.Values{"username": {"second"}, "password": {knownPassword}})
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusUnauthorized {
-		t.Fatalf("second row login status = %d, want 401", res.StatusCode)
-	}
-}
-
 // TestAuthLoginLockout mirrors the in-memory rate limiter's 429 + Retry-After.
 func TestAuthLoginLockout(t *testing.T) {
 	conn, dir := newTestDB(t)

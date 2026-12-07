@@ -307,8 +307,7 @@ func (s *Service) PurgeExpired() int {
 	return total
 }
 
-// Authenticate checks the single primary administrator row. Only the
-// is_owner row signs in; any leftover Admin row is not a login account.
+// Authenticate checks the panel's single administrator credential.
 func (s *Service) Authenticate(username, password string) (Identity, bool) {
 	var hash string
 	var primary int64
