@@ -85,3 +85,13 @@
 @keyframes ma-rotate {
   to { transform: rotate(360deg); }
 }
+
+@media (max-width: 599.98px) {
+  .ma-row {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .ma-target {
+    grid-column: 2;
+    text-align: start;
+  }
+}

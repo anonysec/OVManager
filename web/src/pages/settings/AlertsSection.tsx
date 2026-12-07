@@ -41,7 +41,6 @@ const AlertsSection = () => {
   const [prefs, setPrefs] = useState<Record<string, boolean>>(readPrefs);
   const [telegram, setTelegram] = useState<Record<string, boolean>>({
     notify_expiry: true,
-    notify_traffic: true,
     notify_node_down: true,
     alert_usage_enabled: true,
     alert_cpu_enabled: true,
@@ -50,7 +49,6 @@ const AlertsSection = () => {
   const [telegramReady, setTelegramReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [savingThresholds, setSavingThresholds] = useState(false);
-  const [testing, setTesting] = useState(false);
 
   const load = useCallback(async () => {
     setLoadError(false);
@@ -59,7 +57,6 @@ const AlertsSection = () => {
       const data = res?.data?.data || {};
       setTelegram({
         notify_expiry: data.notify_expiry !== false,
-        notify_traffic: data.notify_traffic !== false,
         notify_node_down: data.notify_node_down !== false,
         alert_usage_enabled: data.alert_usage_enabled !== false,
         alert_cpu_enabled: data.alert_cpu_enabled !== false,
@@ -123,19 +120,6 @@ const AlertsSection = () => {
     }
   };
 
-  const sendTest = async () => {
-    setTesting(true);
-    try {
-      const res = await apiClient.post('/server/alerts/test', { channel: 'telegram' });
-      if (res?.data?.success === false) throw new Error(res.data.msg || 'test failed');
-      addToast(t('alertTestSent', 'Test alert sent to Telegram.'), 'success');
-    } catch (e) {
-      addToast(apiMsg(e, t('error', 'Error')), 'error');
-    } finally {
-      setTesting(false);
-    }
-  };
-
   const ALERTS = [
     { key: 'nodeDown', label: t('alertNodeDown', 'Node offline / unreachable'), icon: FiAlertTriangle },
     { key: 'authErrors', label: t('alertAuthErrors', 'Authentication errors'), icon: FiAlertTriangle },
@@ -145,7 +129,6 @@ const AlertsSection = () => {
 
   const TELEGRAM_ALERTS = [
     { key: 'notify_expiry', label: t('notifyExpiry', 'Expiry reminders to linked users') },
-    { key: 'notify_traffic', label: t('notifyTraffic', 'Users out of traffic') },
     { key: 'notify_node_down', label: t('notifyNodeDown', 'Node goes down or comes back') },
     { key: 'alert_usage_enabled', label: t('alertUsageToggle', 'Quota usage % warnings') },
     { key: 'alert_cpu_enabled', label: t('alertCpuToggle', 'Node CPU % warnings') },
@@ -195,15 +178,10 @@ const AlertsSection = () => {
             </label>
           ))}
         </div>
-        <div className="sp-btn-group sp-mt-20">
-          <LoadingButton className="btn btn-sm btn-secondary" isLoading={testing} onClick={sendTest} disabled={!telegramReady}>
-            {t('sendTestAlert', 'Send test alert')}
-          </LoadingButton>
-        </div>
       </Card>
 
       <Card title={t('thresholdsCard', 'Thresholds')} icon={FiAlertTriangle}>
-        <p className="sp-hint sp-mb-12">{t('thresholdsDesc', 'One Telegram alert when a threshold first trips; silent while the condition persists.')}</p>
+        <p className="sp-hint sp-mb-12">{t('thresholdsDesc', 'Quota and CPU thresholds trigger one Telegram alert; TLS thresholds drive the topbar bell.')}</p>
         <div className="sp-alert-list">
           {THRESHOLDS.map((item) => (
             <label key={item.key} className="sp-alert-row" htmlFor={`th-${item.key}`}>

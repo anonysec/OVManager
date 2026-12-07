@@ -450,7 +450,6 @@ func resolvedDataDir() string {
 type settingsRow struct {
 	notifyExpiry      bool
 	notifyNodeDown    bool
-	alertDaysLeft     int
 	alertUsageEnabled bool
 	alertUsagePct     int
 	alertCPUEnabled   bool
@@ -459,20 +458,19 @@ type settingsRow struct {
 
 func readSettings(db *sql.DB) settingsRow {
 	s := settingsRow{
-		notifyExpiry: true, notifyNodeDown: true, alertDaysLeft: defaultDaysLeft,
+		notifyExpiry: true, notifyNodeDown: true,
 		alertUsageEnabled: true, alertUsagePct: defaultUsagePct,
 		alertCPUEnabled: true, alertCPUPct: defaultCPUPct,
 	}
 	var ne, nnd, aue, ace sql.NullInt64
-	var days, upct, cpct sql.NullInt64
-	err := db.QueryRow(`SELECT notify_expiry, notify_node_down, alert_days_left, alert_usage_enabled, alert_usage_pct, alert_cpu_enabled, alert_cpu_pct FROM Setting LIMIT 1`).
-		Scan(&ne, &nnd, &days, &aue, &upct, &ace, &cpct)
+	var upct, cpct sql.NullInt64
+	err := db.QueryRow(`SELECT notify_expiry, notify_node_down, alert_usage_enabled, alert_usage_pct, alert_cpu_enabled, alert_cpu_pct FROM Setting LIMIT 1`).
+		Scan(&ne, &nnd, &aue, &upct, &ace, &cpct)
 	if err != nil {
 		return s
 	}
 	s.notifyExpiry = ne.Valid && ne.Int64 != 0
 	s.notifyNodeDown = !nnd.Valid || nnd.Int64 != 0
-	s.alertDaysLeft = clamp(intOf(days), 0, 365)
 	s.alertUsageEnabled = !aue.Valid || aue.Int64 != 0
 	s.alertUsagePct = clamp(intOf(upct), 1, 100)
 	s.alertCPUEnabled = !ace.Valid || ace.Int64 != 0

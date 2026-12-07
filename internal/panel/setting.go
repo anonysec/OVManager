@@ -43,7 +43,6 @@ var (
 
 // thresholdBounds are the alert-threshold ranges (name, low, high).
 var thresholdBounds = [][3]any{
-	{"alert_days_left", 0, 365},
 	{"alert_usage_pct", 1, 100},
 	{"alert_cpu_pct", 1, 100},
 	{"alert_tls_source", 1, 1000},
@@ -88,7 +87,6 @@ func normalizeMutedIPs(raw string) (string, error) {
 // thresholdData is the alert-threshold block as served to the Settings UI.
 func thresholdData(s settings) map[string]any {
 	return map[string]any{
-		"alert_days_left":     s.intOr("alert_days_left", 3),
 		"alert_usage_enabled": s.boolean("alert_usage_enabled", true),
 		"alert_usage_pct":     s.intOr("alert_usage_pct", 80),
 		"alert_cpu_enabled":   s.boolean("alert_cpu_enabled", true),
@@ -130,7 +128,6 @@ func (h *Handler) getSettings(w http.ResponseWriter, r *http.Request) {
 		"bot_token":                 maskedBotToken(s),
 		"bot_configured":            s.strOr("bot_token") != "",
 		"bot_enabled":               s.boolean("bot_enabled", false),
-		"telegram_summary_time":     s.str("telegram_summary_time", "09:00"),
 		"default_days":              orDefault(s.num("default_days", 30), 30),
 		"default_traffic_gb":        orDefault(s.num("default_traffic_gb", 100), 100),
 		"default_max_users":         s.numOrNull("default_max_users"),
@@ -144,7 +141,6 @@ func (h *Handler) getSettings(w http.ResponseWriter, r *http.Request) {
 		"sub_announce":              s.strOr("sub_announce"),
 		"sub_update_interval_hours": subInterval,
 		"notify_expiry":             s.boolean("notify_expiry", true),
-		"notify_traffic":            s.boolean("notify_traffic", true),
 		"notify_node_down":          s.boolean("notify_node_down", true),
 		"auto_backup_enabled":       s.boolean("auto_backup_enabled", false),
 		"auto_backup_time":          s.str("auto_backup_time", "03:30"),
@@ -328,9 +324,7 @@ type botConfigUpdate struct {
 	OffsiteBackupTarget   *string `json:"offsite_backup_target"`
 	OwnerTelegramID       *int    `json:"owner_telegram_id"`
 	NotifyExpiry          *bool   `json:"notify_expiry"`
-	NotifyTraffic         *bool   `json:"notify_traffic"`
 	NotifyNodeDown        *bool   `json:"notify_node_down"`
-	AlertDaysLeft         *int    `json:"alert_days_left"`
 	AlertUsageEnabled     *bool   `json:"alert_usage_enabled"`
 	AlertUsagePct         *int    `json:"alert_usage_pct"`
 	AlertCPUEnabled       *bool   `json:"alert_cpu_enabled"`
@@ -342,7 +336,6 @@ type botConfigUpdate struct {
 	AutoBackupTime        *string `json:"auto_backup_time"`
 	AutoBackupKeep        *int    `json:"auto_backup_keep"`
 	TelegramBackupEnabled *bool   `json:"telegram_backup_enabled"`
-	TelegramSummaryTime   *string `json:"telegram_summary_time"`
 	TelegramAdminIDs      *string `json:"telegram_admin_ids"`
 }
 
@@ -362,9 +355,7 @@ var botConfigColumns = []struct {
 	{"offsite_backup_target", "offsite_backup_target", func(p botConfigUpdate) (any, bool) { return strOrNil(p.OffsiteBackupTarget) }},
 	{"owner_telegram_id", "owner_telegram_id", func(p botConfigUpdate) (any, bool) { return intOrNil(p.OwnerTelegramID) }},
 	{"notify_expiry", "notify_expiry", func(p botConfigUpdate) (any, bool) { return boolOrNil(p.NotifyExpiry) }},
-	{"notify_traffic", "notify_traffic", func(p botConfigUpdate) (any, bool) { return boolOrNil(p.NotifyTraffic) }},
 	{"notify_node_down", "notify_node_down", func(p botConfigUpdate) (any, bool) { return boolOrNil(p.NotifyNodeDown) }},
-	{"alert_days_left", "alert_days_left", func(p botConfigUpdate) (any, bool) { return intOrNil(p.AlertDaysLeft) }},
 	{"alert_usage_enabled", "alert_usage_enabled", func(p botConfigUpdate) (any, bool) { return boolOrNil(p.AlertUsageEnabled) }},
 	{"alert_usage_pct", "alert_usage_pct", func(p botConfigUpdate) (any, bool) { return intOrNil(p.AlertUsagePct) }},
 	{"alert_cpu_enabled", "alert_cpu_enabled", func(p botConfigUpdate) (any, bool) { return boolOrNil(p.AlertCPUEnabled) }},
@@ -376,16 +367,6 @@ var botConfigColumns = []struct {
 	{"auto_backup_time", "auto_backup_time", func(p botConfigUpdate) (any, bool) { return strOrNil(p.AutoBackupTime) }},
 	{"auto_backup_keep", "auto_backup_keep", func(p botConfigUpdate) (any, bool) { return intOrNil(p.AutoBackupKeep) }},
 	{"telegram_backup_enabled", "telegram_backup_enabled", func(p botConfigUpdate) (any, bool) { return boolOrNil(p.TelegramBackupEnabled) }},
-	{"telegram_summary_time", "telegram_summary_time", func(p botConfigUpdate) (any, bool) {
-		if p.TelegramSummaryTime == nil {
-			return nil, false
-		}
-		v := strings.TrimSpace(*p.TelegramSummaryTime)
-		if v == "" {
-			return "09:00", true // blank resets to the default slot
-		}
-		return v, true
-	}},
 }
 
 func boolOrNil(v *bool) (any, bool) {
@@ -426,19 +407,10 @@ func (h *Handler) updateBotConfig(w http.ResponseWriter, r *http.Request) {
 		envelope(w, false, "auto_backup_time must be a valid 24-hour time in HH:MM format", nil)
 		return
 	}
-	if payload.TelegramSummaryTime != nil {
-		if v := strings.TrimSpace(*payload.TelegramSummaryTime); v != "" && !autoBackupTimeRe.MatchString(v) {
-			envelope(w, false, "telegram_summary_time must be a valid 24-hour time in HH:MM format", nil)
-			return
-		}
-	}
 	if payload.AutoBackupKeep != nil && (*payload.AutoBackupKeep < autoBackupKeepMin || *payload.AutoBackupKeep > autoBackupKeepMax) {
 		envelope(w, false, "auto_backup_keep must be between 1 and 500", nil)
 		return
 	}
-	// Offsite backup copies are not implemented: the SSH/rsync copy that this
-	// setting used to advertise was never wired up. Re-adding the control
-	// requires a real implementation; do not re-add the dead field here.
 	if payload.OffsiteBackupTarget != nil && strings.TrimSpace(*payload.OffsiteBackupTarget) != "" {
 		target := strings.TrimSpace(*payload.OffsiteBackupTarget)
 		if strings.HasPrefix(target, "gdrive:") {
@@ -456,8 +428,6 @@ func (h *Handler) updateBotConfig(w http.ResponseWriter, r *http.Request) {
 		low, high := bound[1].(int), bound[2].(int)
 		var value *int
 		switch name {
-		case "alert_days_left":
-			value = payload.AlertDaysLeft
 		case "alert_usage_pct":
 			value = payload.AlertUsagePct
 		case "alert_cpu_pct":
@@ -548,14 +518,12 @@ func (h *Handler) updateBotConfig(w http.ResponseWriter, r *http.Request) {
 		"owner_telegram_id":         s.numOrNull("owner_telegram_id"),
 		"telegram_admin_ids":        telegramAdminIDsCSV(h.Svc.DB()),
 		"notify_expiry":             s.boolean("notify_expiry", true),
-		"notify_traffic":            s.boolean("notify_traffic", true),
 		"notify_node_down":          s.boolean("notify_node_down", true),
 		"auto_backup_enabled":       s.boolean("auto_backup_enabled", false),
 		"auto_backup_time":          s.str("auto_backup_time", "03:30"),
 		"auto_backup_keep":          orDefault(s.num("auto_backup_keep", 50), 50),
 		"telegram_backup_enabled":   s.boolean("telegram_backup_enabled", false),
 		"telegram_backup_available": s.strOr("bot_token") != "",
-		"telegram_summary_time":     s.str("telegram_summary_time", "09:00"),
 	}
 	for k, v := range thresholdData(s) {
 		data[k] = v

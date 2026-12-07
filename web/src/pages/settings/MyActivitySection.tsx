@@ -7,6 +7,7 @@ import { FiActivity, FiRefreshCw } from 'react-icons/fi';
 import apiClient from '../../services/api';
 import { fmtRelative } from '../../utils/time';
 import { Card } from './shared';
+import { formatAuditAction } from '../../utils/auditLabels';
 import './MyActivitySection.css';
 
 /* ═══════════════════════════════════════════════════════
@@ -16,30 +17,12 @@ import './MyActivitySection.css';
 
 const LIMIT = 20;
 
-const ACTION_WORDS: Record<string, string> = {
-  tls: 'TLS',
-  tls_unverified: 'TLS unverified',
-  ovpn: 'OVPN',
-  urlpath: 'URL path',
-  api: 'API',
-};
-
 interface ActivityEvent {
   id?: string | number;
   ts?: number | string;
   action?: string;
   target?: string;
 }
-
-import type { TFunction } from 'i18next';
-const readableAction = (action: string | null | undefined, t: TFunction) => {
-  const raw = String(action || '').trim();
-  if (!raw) return t('notAvailable', { defaultValue: '—' });
-  return raw
-    .split('.')
-    .map((part) => ACTION_WORDS[part] || part.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()))
-    .join(' · ');
-};
 
 const MyActivitySection = () => {
   const { t, i18n } = useTranslation();
@@ -120,7 +103,7 @@ const MyActivitySection = () => {
           {events.map((e, index) => (
             <li className="ma-row" key={e.id ?? `${e.ts}-${index}`}>
               <span className="ma-time">{timeAgo(e.ts)}</span>
-              <span className="ma-action">{readableAction(e.action, t)}</span>
+              <span className="ma-action">{formatAuditAction(t, e.action)}</span>
               <span className="ma-target">{e.target || t('notAvailable', '—')}</span>
             </li>
           ))}

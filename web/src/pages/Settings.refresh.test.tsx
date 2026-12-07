@@ -38,7 +38,6 @@ const settings = {
   timezone: 'UTC',
   bot_enabled: false,
   owner_telegram_id: null,
-  telegram_summary_time: '09:00',
   default_days: 30,
   default_traffic_gb: 100,
   default_max_users: 1,

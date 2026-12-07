@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import apiClient from '../services/api';
 import { FiActivity, FiRefreshCw, FiCopy, FiCheck, FiFilter } from 'react-icons/fi';
 import { fmtDateTime, fmtRelative } from '../utils/time';
@@ -12,45 +11,13 @@ import Modal from '../components/Modal';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import PageHeader from '../components/ui/PageHeader';
+import { formatAuditAction } from '../utils/auditLabels';
 import './AuditLog.css';
 
 const ACTION_TONES: Record<string, string> = {
   user: 'info', node: 'accent', admin: 'warning',
   maintenance: 'warning', auth: 'danger', security: 'danger',
 };
-
-const ACTION_LABELS: Record<string, string> = {
-  'Auth.Login': 'Sign In',
-  'Auth.Claim': 'Owner Claim',
-  'Auth.Recover': 'Account Recovery',
-  'User.Create': 'Create User',
-  'User.Update': 'Update User',
-  'User.Delete': 'Delete User',
-  'User.Status': 'Toggle User Status',
-  'User.Restore': 'Restore User',
-  'User.ResetUsage': 'Reset User Usage',
-  'Node.Create': 'Add Node',
-  'Node.Update': 'Update Node',
-  'Node.Delete': 'Delete Node',
-  'Admin.Settings': 'Change Settings',
-  'Admin.UrlPath': 'Change URL Path',
-  'db_restore': 'DB Restore',
-  'Backup.Create': 'Create Backup',
-  'Backup.Restore': 'Restore Backup',
-  'Setting.Update': 'Change Settings',
-  'threshold_usage': 'Usage Alert',
-  'threshold_expiry': 'Expiry Alert',
-  'threshold_cpu': 'CPU Alert',
-  'tls_acme.renew': 'Renew Certificate',
-  'User.ActivationIssue': 'Issue Invite',
-  'User.ActivationRevoke': 'Revoke Invite',
-  'User.RotateSubscription': 'Rotate Subscription',
-  'TelegramAdmin.Add': 'Add Telegram Admin',
-  'TelegramAdmin.Remove': 'Remove Telegram Admin',
-};
-
-const formatActionName = (t: TFunction, action: string) =>
-  t(`auditAction_${action}`, { defaultValue: ACTION_LABELS[action] || action.replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) });
 
 const toneForAction = (action: any) => (ACTION_TONES as Record<string, string>)[String(action || '').split('.')[0]] || 'neutral';
 
@@ -252,7 +219,7 @@ const AuditLog = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
     },
     {
       key: 'action', label: t('th_action', 'Action'), sortable: true,
-      render: (e: any) => <Badge tone={toneForAction(e.action)}>{formatActionName(t, e.action || '') || '—'}</Badge>,
+      render: (e: any) => <Badge tone={toneForAction(e.action)}>{formatAuditAction(t, e.action) || '—'}</Badge>,
     },
     {
       key: 'target', label: t('th_target', 'Target'), sortable: true, hideOnMobile: true,
@@ -323,7 +290,7 @@ const AuditLog = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
           >
             <option value="all">{t('auditAllActions', 'All actions')}</option>
             {actions.map(([action, count]) => (
-              <option key={action} value={action}>{formatActionName(t, action)} ({count})</option>
+              <option key={action} value={action}>{formatAuditAction(t, action)} ({count})</option>
             ))}
           </select>
         </label>

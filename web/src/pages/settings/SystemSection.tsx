@@ -401,8 +401,11 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
               >
                 {cleanBusy === 'run' ? spin : <><FiTrash2 size={14} aria-hidden="true" /> {t('delete', 'Delete')}</>}
               </button>
+            </div>
+            <p className="sp-hint sp-mt-18">{t('resetAllUsageDesc', 'Reset the traffic counter for every user. This cannot be undone.')}</p>
+            <div className="sp-btn-group sp-mt-12">
               <button className="btn btn-sm btn-secondary" disabled={!!cleanBusy} aria-busy={cleanBusy === 'reset'} onClick={resetAllUsage}>
-                {cleanBusy === 'reset' ? spin : t('resetUsageButton', 'Reset Usage')}
+                {cleanBusy === 'reset' ? spin : t('resetAllUsage', 'Reset all usage')}
               </button>
             </div>
             {cleanNote && <p className="sp-hint sp-mt-12" role="status">{cleanNote}</p>}
