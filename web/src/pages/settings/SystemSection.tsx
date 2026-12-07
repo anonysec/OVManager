@@ -64,7 +64,7 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const { userRole } = useAuth() as unknown as { userRole: string | null };
-  const isOwner = userRole === 'owner';
+  const isAdmin = Boolean(userRole);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [updateAction, setUpdateAction] = useState('');
   const [updateNote, setUpdateNote] = useState('');
@@ -107,13 +107,13 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
   useEffect(() => { load(); }, [load, refreshTick]);
 
   useEffect(() => {
-    if (!isOwner) return undefined;
+    if (!isAdmin) return undefined;
     let cancelled = false;
     apiClient.get('/updater/status')
       .then((res) => { if (!cancelled) setUpdateInfo(res.data?.data ?? null); })
       .catch(() => { if (!cancelled) setUpdateInfo(null); });
     return () => { cancelled = true; };
-  }, [isOwner]);
+  }, [isAdmin]);
 
   const run = async (url: string, label: string) => {
     setBusy(url);
@@ -293,7 +293,7 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
 
   return (
     <div className="sp-cards">
-      {isOwner && (
+      {isAdmin && (
         <Card title={t('updateCard', 'Update')} icon={FiDownload}>
           <div className="update-inline">
             <span className="update-inline-versions">
@@ -358,7 +358,7 @@ const SystemSection = ({ shared }: { shared?: SharedState }) => {
             {busy === '/maintenance/restart' ? spin : <><FiPower size={14} aria-hidden="true" /> {t('restartPanel', 'Restart panel')}</>}
           </button>
         </div>
-        {isOwner && (
+        {isAdmin && (
           <>
             <p className="sp-hint sp-mt-18">{t('cleanupDesc', 'Bulk-delete expired or disabled users. Preview first — nothing is deleted until you confirm.')}</p>
             <div className="sp-two-col">

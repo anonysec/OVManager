@@ -32,7 +32,7 @@ import (
 
 // Telegram management bot: users activate via an owner-provided link
 // (/start <user-uuid>), then see their own subscription status. Extend and
-// user management stay owner-side (owner chat only). The poller is long-poll
+// user management stay admin-side (admin chat only). The poller is long-poll
 // (getUpdates with a 50s server timeout), one goroutine.
 
 var activateAttempts sync.Map // chatID -> []time.Time (sliding 10min window, max 5)
@@ -564,7 +564,7 @@ func cmdStart(m *msgCtx) {
 			return
 		}
 		if res.PriorChat != 0 && res.PriorChat != chatID {
-			tgSend(token, res.PriorChat, "ℹ️ Your account was re-linked to a new Telegram chat.\nIf this was not you, contact the panel owner.")
+			tgSend(token, res.PriorChat, "ℹ️ Your account was re-linked to a new Telegram chat.\nIf this was not you, contact a panel administrator.")
 		}
 		if u, err := userByUUID(db, res.UUID); err == nil {
 			tgInlineActivations.Delete(u.ID)
@@ -1153,8 +1153,8 @@ func tgSetMyCommands(token string, admins map[int64]bool) {
 		{"command": "help", "description": "All commands"},
 	}
 	owner := append(append([]map[string]string{}, user...),
-		map[string]string{"command": "dashboard", "description": "Owner dashboard"},
-		map[string]string{"command": "users", "description": "Owner user list"},
+		map[string]string{"command": "dashboard", "description": "Dashboard"},
+		map[string]string{"command": "users", "description": "User list"},
 		map[string]string{"command": "new", "description": "Create a user"},
 		map[string]string{"command": "invite", "description": "Create activation link"},
 		map[string]string{"command": "backup", "description": "Create a backup"},

@@ -29,7 +29,7 @@ import (
 // live tick touches.
 const streamSchema = `
 CREATE TABLE Admin (id INTEGER PRIMARY KEY, username VARCHAR UNIQUE, password VARCHAR,
-  is_owner BOOLEAN DEFAULT 0, telegram_id INTEGER);
+  is_owner BOOLEAN DEFAULT 0, role VARCHAR DEFAULT 'admin', telegram_id INTEGER);
 CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR, name VARCHAR UNIQUE, total BIGINT,
   used BIGINT, last_node_usage BIGINT DEFAULT 0, node_usage VARCHAR DEFAULT '{}',
   max_logins INTEGER DEFAULT 1, is_active BOOLEAN DEFAULT 1, last_online VARCHAR);

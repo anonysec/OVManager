@@ -342,7 +342,7 @@ func (h *Handler) handleRepin(w http.ResponseWriter, r *http.Request) {
 
 	_, _ = h.svc.DB().ExecContext(r.Context(), `UPDATE Node SET server_ca = ? WHERE id = ?`, newPEM, n.ID)
 
-	actor := "owner"
+	actor := "system"
 	if h.svc != nil {
 		if u, ok := h.svc.CurrentUser(r); ok && u.Username != "" {
 			actor = u.Username

@@ -14,7 +14,6 @@ import { nodeMeta, FLAG_SVGS } from '../utils/geo';
 import { createQueuedRefresh } from '../utils/queuedRefresh';
 import { settle } from '../hooks/settle';
 import { useLive } from '../context/LiveContext';
-import { useAuth } from '../context/AuthContext';
 import {
   Button, Card, DataTable, EmptyState, ErrorState, PageHeader, SkeletonTable, StatusBadge, UserStatusBadges, Tabs,
 } from '../components/ui';
@@ -44,9 +43,6 @@ const sumPositiveDeltas = (values: number[]) => {
 const ServerStats = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { userRole } = useAuth();
-  const isOwner = userRole === 'owner';
-
   const [stats, setStats] = useState<any>(null);
   const [users, setUsers] = useState<any[] | null>(null);
   const [nodes, setNodes] = useState<any[] | null>(null);
@@ -70,19 +66,17 @@ const ServerStats = () => {
   const loadDataWork = useCallback(async (background = false) => {
     if (!background) setLoading(true);
     const usersRequest = ++usersRequestGen.current;
-    const nodesRequest = isOwner ? ++nodesRequestGen.current : null;
-    const metricsRequest = isOwner ? ++metricsRequestGen.current : null;
+    const nodesRequest = ++nodesRequestGen.current;
+    const metricsRequest = ++metricsRequestGen.current;
 
     const res: any = await settle({
-      ...(isOwner ? {
-        stats: apiClient.get('/server/info', { silent: true }),
-        nodes: apiClient.get('/nodes/', { silent: true }),
-        metrics: apiClient.get('/metrics/history?hours=24', { silent: true }),
-      } : {}),
+      stats: apiClient.get('/server/info', { silent: true }),
+      nodes: apiClient.get('/nodes/', { silent: true }),
+      metrics: apiClient.get('/metrics/history?hours=24', { silent: true }),
       users: apiClient.get('/users/', { silent: true }),
       notifs: apiClient.get('/notifications/', { silent: true }),
       activity: apiClient.get('/activity/?limit=8', { silent: true }),
-      ...(isOwner ? { topUsers: apiClient.get('/users/traffic/top', { silent: true }) } : {}),
+      topUsers: apiClient.get('/users/traffic/top', { silent: true }),
     });
 
     const nextErrors: any = {};
@@ -94,14 +88,14 @@ const ServerStats = () => {
     if (usersCurrent && res.users.ok) setUsers(asList(res.users.data, 'users'));
     else if (usersCurrent) nextErrors.users = res.users.error;
 
-    const nodesCurrent = nodesRequest === null || nodesRequest === nodesRequestGen.current;
+    const nodesCurrent = nodesRequest === nodesRequestGen.current;
     let nodesData: any[] = [];
     if (nodesCurrent && res.nodes?.ok) {
       nodesData = asList(res.nodes.data, 'nodes');
       setNodes(nodesData);
     } else if (nodesCurrent && res.nodes) nextErrors.nodes = res.nodes.error;
 
-    const metricsCurrent = metricsRequest === null || metricsRequest === metricsRequestGen.current;
+    const metricsCurrent = metricsRequest === metricsRequestGen.current;
     if (metricsCurrent && res.metrics?.ok) {
       const series = res.metrics.data.data?.data?.traffic || res.metrics.data.data?.traffic || [];
       setTrafficSeries({
@@ -145,8 +139,7 @@ const ServerStats = () => {
     setLoading(false);
 
     try {
-      const shouldProbe = !isOwner || (nodesCurrent && res.nodes?.ok);
-      if (!shouldProbe) return;
+      if (!nodesCurrent || !res.nodes?.ok) return;
       const gen = ++probeGen.current;
       const results = await Promise.all(nodesData.map(async (n: any) => {
         if (!n.status) return [n.id, { status: 'inactive', session_diagnostics: {}, node_info: {}, latency_ms: 0, reachable: false }];
@@ -155,11 +148,11 @@ const ServerStats = () => {
           return [n.id, r.data?.data || {}];
         } catch { return [n.id, { status: 'unreachable', session_diagnostics: undefined, node_info: undefined, latency_ms: 0, reachable: false }]; }
       }));
-      if (gen !== probeGen.current || (nodesRequest !== null && nodesRequest !== nodesRequestGen.current)) return;
+      if (gen !== probeGen.current || nodesRequest !== nodesRequestGen.current) return;
       setNodeStatus(Object.fromEntries(results));
       setProbesDone(true);
     } catch (e) { console.warn('server stats load failed', e); /* keep previous */ }
-  }, [isOwner]);
+  }, []);
   const loadDataQueueRef = useRef<((background?: boolean) => Promise<void>) | null>(null);
   const loadDataWorkRef = useRef<typeof loadDataWork | null>(null);
   const loadData = useCallback((background = false) => {
@@ -172,17 +165,17 @@ const ServerStats = () => {
 
   const loadUsersEventWork = useCallback(async (includeSecondaryData = true) => {
     const request = ++usersRequestGen.current;
-    const metricsRequest = isOwner ? ++metricsRequestGen.current : null;
+    const metricsRequest = ++metricsRequestGen.current;
     const res: any = await settle({
       users: apiClient.get('/users/', { silent: true }),
       ...(includeSecondaryData ? {
         notifs: apiClient.get('/notifications/', { silent: true }),
         activity: apiClient.get('/activity/?limit=8', { silent: true }),
-        ...(isOwner ? { topUsers: apiClient.get('/users/traffic/top', { silent: true }) } : {}),
+        topUsers: apiClient.get('/users/traffic/top', { silent: true }),
       } : {}),
-      ...(isOwner ? { metrics: apiClient.get('/metrics/history?hours=24', { silent: true }) } : {}),
+      metrics: apiClient.get('/metrics/history?hours=24', { silent: true }),
     });
-    if (request !== usersRequestGen.current || (metricsRequest !== null && metricsRequest !== metricsRequestGen.current)) return;
+    if (request !== usersRequestGen.current || metricsRequest !== metricsRequestGen.current) return;
 
     if (res.users.ok) setUsers(asList(res.users.data, 'users'));
     if (res.notifs?.ok) {
@@ -227,9 +220,9 @@ const ServerStats = () => {
       return next;
     });
     const secondaryDataOk = !includeSecondaryData
-      || (res.notifs?.ok && res.activity?.ok && (!isOwner || res.topUsers?.ok));
-    if (res.users.ok && secondaryDataOk && (!isOwner || res.metrics?.ok)) setLastUpdated(new Date());
-  }, [isOwner]);
+      || (res.notifs?.ok && res.activity?.ok && res.topUsers?.ok);
+    if (res.users.ok && secondaryDataOk && res.metrics?.ok) setLastUpdated(new Date());
+  }, []);
   const loadUsersForEvent = useMemo(() => createQueuedRefresh(loadUsersEventWork), [loadUsersEventWork]);
 
   const loadNodesEventWork = useCallback(async () => {
@@ -274,14 +267,14 @@ const ServerStats = () => {
     const offUsersChanged = subscribe('users.changed', refreshUsers);
     const offUsersCreated = subscribe('users.created', () => loadUsersForEvent());
     const offUsersDeleted = subscribe('users.deleted', () => loadUsersForEvent());
-    const offNodesChanged = isOwner ? subscribe('nodes.changed', () => loadNodesForEvent()) : () => {};
-    const offNodesCreated = isOwner ? subscribe('nodes.created', () => loadNodesForEvent()) : () => {};
-    const offNodesDeleted = isOwner ? subscribe('nodes.deleted', () => loadNodesForEvent()) : () => {};
+    const offNodesChanged = subscribe('nodes.changed', () => loadNodesForEvent());
+    const offNodesCreated = subscribe('nodes.created', () => loadNodesForEvent());
+    const offNodesDeleted = subscribe('nodes.deleted', () => loadNodesForEvent());
     return () => {
       offReady(); offUsersChanged(); offUsersCreated(); offUsersDeleted();
       offNodesChanged(); offNodesCreated(); offNodesDeleted();
     };
-  }, [subscribe, loadData, loadUsersForEvent, loadNodesForEvent, isOwner]);
+  }, [subscribe, loadData, loadUsersForEvent, loadNodesForEvent]);
 
   useEffect(() => {
     const onVisible = () => {
@@ -315,10 +308,6 @@ const ServerStats = () => {
     const st = nodeStatus[n.id] || {};
     return st.reachable === true || (st.reachable === undefined && st.node_info !== undefined && st.session_diagnostics !== undefined);
   }).length;
-  const activeConnections = isOwner
-    ? Object.values(nodeStatus).reduce((sum: number, s: any) => sum + Number(s?.session_diagnostics?.live_count || 0), 0)
-    : (users || []).reduce((sum, u) => sum + Number(u.active_connections || 0), 0);
-  const totalUsed = (users || []).reduce((sum, u) => sum + Number(u.used || 0), 0);
   const activeNodeCount = (nodes || []).filter((n) => n.status).length;
   const offlineNodes = probesDone ? Math.max(0, activeNodeCount - onlineNodes) : 0;
   const onlineTotal = (users || []).filter((u) => Number(u.active_connections || 0) > 0).length;
@@ -456,10 +445,9 @@ const ServerStats = () => {
   ], [t, onlineTotal, attentionUsers.length]);
 
   const allFailed = !loading
-    && Boolean(errors.users && errors.activity)
-    && (isOwner ? Boolean(errors.stats && errors.nodes && errors.metrics) : true);
+    && Boolean(errors.users && errors.activity && errors.stats && errors.nodes && errors.metrics);
 
-  const heroLoading = loading && !users && (isOwner ? (!stats && !nodes) : true);
+  const heroLoading = loading && !users && !stats && !nodes;
 
   return (
     <div className="ds-page">
@@ -483,11 +471,9 @@ const ServerStats = () => {
             <Button variant="primary" size="sm" icon={<FiPlus size={12} aria-hidden="true" />} onClick={() => navigate('/users?add=1')}>
               {t('addUser', 'Add user')}
             </Button>
-            {isOwner && (
-              <Button variant="secondary" size="sm" icon={<FiPlus size={12} aria-hidden="true" />} onClick={() => navigate('/nodes?add=1')}>
-                {t('addNode', 'Add node')}
-              </Button>
-            )}
+            <Button variant="secondary" size="sm" icon={<FiPlus size={12} aria-hidden="true" />} onClick={() => navigate('/nodes?add=1')}>
+              {t('addNode', 'Add node')}
+            </Button>
           </>
         )}
       />
@@ -495,7 +481,7 @@ const ServerStats = () => {
       {heroLoading ? (
         <div role="status" aria-live="polite" aria-label={t('loading', 'Loading…')}>
           <div className="ds-stats-grid">
-            {Array.from({ length: isOwner ? 8 : 4 }, (_, i) => (
+            {Array.from({ length: 8 }, (_, i) => (
               <div className="ds-kpi ds-kpi--loading" key={i} aria-hidden="true" />
             ))}
           </div>
@@ -522,70 +508,53 @@ const ServerStats = () => {
           />
           <KpiCard
             icon={FiBarChart2}
-            label={isOwner ? t('trafficToday', 'Traffic 24h') : t('totalTraffic', 'Total Traffic')}
-            value={isOwner
-              ? (trafficToday === null ? '—' : formatBytes(trafficToday))
-              : (errors.users ? '—' : formatBytes(totalUsed))}
-            animate={isOwner ? undefined : (errors.users ? undefined : totalUsed)}
-            format={isOwner ? undefined : formatBytes}
+            label={t('trafficToday', 'Traffic 24h')}
+            value={trafficToday === null ? '—' : formatBytes(trafficToday)}
             spark={trafficSeries.bytes}
-            sub={isOwner ? t('trafficTodaySub', 'Growth in the last 24 hours') : t('heroTrafficSub', 'All users combined')}
+            sub={t('trafficTodaySub', 'Growth in the last 24 hours')}
           />
-          {isOwner ? (
-            <KpiCard
-              icon={FiServer}
-              label={t('onlineNodes', 'Nodes online')}
-              value={probesPending ? '—' : `${onlineNodes}/${nodes?.length || 0}`}
-              ringPct={probesPending ? null : (nodes?.length ? (onlineNodes / nodes.length) * 100 : 0)}
-              tone={nodes?.length ? (offlineNodes ? 'warn' : 'ok') : null}
-              chip={probesPending || !nodes?.length ? null : (offlineNodes
-                ? t('kpiOnlineOf', '{{online}} of {{total}}', { online: onlineNodes, total: nodes?.length || 0 })
-                : t('statusOnline', 'Online'))}
-              to="/nodes"
-            />
-          ) : (
-            <KpiCard
-              icon={FiActivity}
-              label={t('activeConnections', 'Active Connections')}
-              value={activeConnections.toLocaleString()}
-              sub={t('heroConnsSub', '{{count}} sessions live', { count: activeConnections })}
-            />
-          )}
-          {isOwner && (
-            <>
-              <KpiCard
-                icon={FiCpu}
-                label={t('panelCPU', 'CPU')}
-                value={errors.stats ? '—' : `${cpuPercent.toFixed(0)}%`}
-                ringPct={errors.stats ? null : cpuPercent}
-                tone={cpuPercent >= 95 ? 'danger' : cpuPercent >= 80 ? 'warn' : null}
-              />
-              <KpiCard
-                icon={FiDatabase}
-                label={t('panelMemory', 'Memory')}
-                value={errors.stats || !stats
-                  ? '—'
-                  : `${formatBytes(stats.memory_used)}/${formatBytes(stats.memory_total)}`}
-                ringPct={errors.stats || !stats ? null : memPercent}
-                chip={errors.stats || !stats ? null : t('kpiPercent', '{{pct}}%', { pct: memPercent.toFixed(0) })}
-                tone={memPercent > 85 ? 'danger' : memPercent > 70 ? 'warn' : null}
-              />
-              <KpiCard
-                icon={FiHardDrive}
-                label={t('disk', 'Disk')}
-                value={errors.stats || !stats ? '—' : formatBytes(stats.disk_used)}
-                ringPct={errors.stats || !stats ? null : diskPercent}
-                chip={errors.stats || !stats ? null : t('kpiPercent', '{{pct}}%', { pct: diskPercent.toFixed(0) })}
-                tone={diskPercent > 85 ? 'danger' : null}
-              />
-              <KpiCard
-                icon={FiClock}
-                label={t('uptimeLabel', 'Uptime')}
-                value={errors.stats || !stats ? '—' : formatUptime(stats.uptime)}
-                chip={errors.stats || !stats ? null : t('panelHealthy', 'Healthy')}
-              />
-            </>
-          )}
+          <KpiCard
+            icon={FiServer}
+            label={t('onlineNodes', 'Nodes online')}
+            value={probesPending ? '—' : `${onlineNodes}/${nodes?.length || 0}`}
+            ringPct={probesPending ? null : (nodes?.length ? (onlineNodes / nodes.length) * 100 : 0)}
+            tone={nodes?.length ? (offlineNodes ? 'warn' : 'ok') : null}
+            chip={probesPending || !nodes?.length ? null : (offlineNodes
+              ? t('kpiOnlineOf', '{{online}} of {{total}}', { online: onlineNodes, total: nodes?.length || 0 })
+              : t('statusOnline', 'Online'))}
+            to="/nodes"
+          />
+          <KpiCard
+            icon={FiCpu}
+            label={t('panelCPU', 'CPU')}
+            value={errors.stats ? '—' : `${cpuPercent.toFixed(0)}%`}
+            ringPct={errors.stats ? null : cpuPercent}
+            tone={cpuPercent >= 95 ? 'danger' : cpuPercent >= 80 ? 'warn' : null}
+          />
+          <KpiCard
+            icon={FiDatabase}
+            label={t('panelMemory', 'Memory')}
+            value={errors.stats || !stats
+              ? '—'
+              : `${formatBytes(stats.memory_used)}/${formatBytes(stats.memory_total)}`}
+            ringPct={errors.stats || !stats ? null : memPercent}
+            chip={errors.stats || !stats ? null : t('kpiPercent', '{{pct}}%', { pct: memPercent.toFixed(0) })}
+            tone={memPercent > 85 ? 'danger' : memPercent > 70 ? 'warn' : null}
+          />
+          <KpiCard
+            icon={FiHardDrive}
+            label={t('disk', 'Disk')}
+            value={errors.stats || !stats ? '—' : formatBytes(stats.disk_used)}
+            ringPct={errors.stats || !stats ? null : diskPercent}
+            chip={errors.stats || !stats ? null : t('kpiPercent', '{{pct}}%', { pct: diskPercent.toFixed(0) })}
+            tone={diskPercent > 85 ? 'danger' : null}
+          />
+          <KpiCard
+            icon={FiClock}
+            label={t('uptimeLabel', 'Uptime')}
+            value={errors.stats || !stats ? '—' : formatUptime(stats.uptime)}
+            chip={errors.stats || !stats ? null : t('panelHealthy', 'Healthy')}
+          />
         </div>
       )}
 
@@ -602,24 +571,21 @@ const ServerStats = () => {
         </div>
       ) : (
         <>
-          {isOwner && (
-            <Card className="ds-chart-card" padded={false}>
-              <StreamChart />
-              <ul className="ds-chart-legend">
-                <li>
-                  <span className="ds-chart-legend-glyph ds-chart-legend-glyph--bars" aria-hidden="true" />
-                  {t('chartLegendTraffic', 'Bars — traffic per bucket')}
-                </li>
-                <li>
-                  <span className="ds-chart-legend-glyph ds-chart-legend-glyph--line" aria-hidden="true" />
-                  {t('chartLegendSessions', 'Line — peak sessions per bucket')}
-                </li>
-              </ul>
-            </Card>
-          )}
+          <Card className="ds-chart-card" padded={false}>
+            <StreamChart />
+            <ul className="ds-chart-legend">
+              <li>
+                <span className="ds-chart-legend-glyph ds-chart-legend-glyph--bars" aria-hidden="true" />
+                {t('chartLegendTraffic', 'Bars — traffic per bucket')}
+              </li>
+              <li>
+                <span className="ds-chart-legend-glyph ds-chart-legend-glyph--line" aria-hidden="true" />
+                {t('chartLegendSessions', 'Line — peak sessions per bucket')}
+              </li>
+            </ul>
+          </Card>
 
-          {isOwner && (
-            <Card
+          <Card
               title={t('nodeHealthTitle', 'Node health')}
               icon={<FiServer aria-hidden="true" />}
               actions={(
@@ -671,7 +637,6 @@ const ServerStats = () => {
                 </div>
               )}
             </Card>
-          )}
 
           <div className="ds-grid-2">
             <Card

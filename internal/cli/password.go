@@ -1,4 +1,4 @@
-// `ovmanager reset-password` (cli): rewrite the owner credential in the
+// `ovmanager reset-password` (cli): rewrite the primary administrator password in the
 // database. Never echoes the value.
 package cli
 
@@ -42,7 +42,7 @@ func runResetPassword(install Install, dataDir, password string) (string, int) {
 	}
 	owner := strings.Trim(env["OwnerUsername"], `"'`)
 	if owner == "" {
-		return block([]string{failedLine("OwnerUsername is not set — cannot tell which row is the owner.")}), 1
+		return block([]string{failedLine("OwnerUsername is not set — cannot tell which row is the primary administrator.")}), 1
 	}
 
 	hashed, err := auth.HashPassword(password)
@@ -54,7 +54,7 @@ func runResetPassword(install Install, dataDir, password string) (string, int) {
 	}
 
 	rows := []string{
-		okLine("owner password updated for " + owner),
+		okLine("administrator password updated for " + owner),
 		hint("stored in the panel database — .env is not edited"),
 	}
 	// Sessions live in the panel process, not in the database, so a rewrite
@@ -87,12 +87,12 @@ func writeOwnerHash(dataDir, hashed, owner string) string {
 	}
 	if err != nil {
 		if _, err := conn.Exec(`INSERT INTO Admin (username, password, is_owner) VALUES (?, ?, 1)`, owner, hashed); err != nil {
-			return "Could not update the owner credential: " + err.Error()
+			return "Could not update the primary administrator credential: " + err.Error()
 		}
 		return ""
 	}
 	if _, err := conn.Exec(`UPDATE Admin SET password = ?, is_owner = 1 WHERE id = ?`, hashed, id); err != nil {
-		return "Could not update the owner credential: " + err.Error()
+		return "Could not update the primary administrator credential: " + err.Error()
 	}
 	return ""
 }

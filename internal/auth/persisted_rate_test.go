@@ -27,7 +27,8 @@ func setupAuthTestDB(t *testing.T) *sql.DB {
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			username TEXT UNIQUE NOT NULL,
 			password TEXT NOT NULL,
-			is_owner INTEGER DEFAULT 0
+			is_owner INTEGER DEFAULT 0,
+			role TEXT DEFAULT 'admin'
 		);
 		CREATE TABLE login_attempts (
 			key_hash TEXT PRIMARY KEY,

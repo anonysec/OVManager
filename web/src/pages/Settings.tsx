@@ -21,6 +21,7 @@ import SecuritySection from './settings/SecuritySection';
 import BackupSection from './settings/BackupSection';
 import TelegramSection from './settings/TelegramSection';
 import MyActivitySection from './settings/MyActivitySection';
+import AdminsSection from './settings/AdminsSection';
 import './Settings.css';
 import './SettingsPage.css';
 
@@ -33,7 +34,8 @@ import './SettingsPage.css';
 const SECTIONS = [
   { id: 'general',    tab: 'panel',         labelKey: 'settingsGeneral',    label: 'General',    descKey: 'settingsGeneralDesc',    desc: 'Panel URL path and subscription link prefix', Component: GeneralSection, shared: true },
   { id: 'display',    tab: 'panel',         labelKey: 'settingsDisplay',    label: 'Display',    descKey: 'settingsDisplayDesc',    desc: 'Timezone used for all date and time displays', Component: DisplaySection, shared: true },
-  { id: 'telegram',   tab: 'notifications', labelKey: 'settingsTelegram',   label: 'Telegram',   descKey: 'settingsTelegramDesc',   desc: 'Bot token, owner chat and admin IDs', Component: TelegramSection, shared: true },
+  { id: 'admins',     tab: 'panel',         labelKey: 'administrators',     label: 'Administrators', descKey: 'administratorsDesc', desc: 'Panel login accounts; all have the same access', Component: AdminsSection },
+  { id: 'telegram',   tab: 'notifications', labelKey: 'settingsTelegram',   label: 'Telegram',   descKey: 'settingsTelegramDesc',   desc: 'Bot token, primary chat and admin IDs', Component: TelegramSection, shared: true },
   { id: 'alerts',     tab: 'notifications', labelKey: 'settingsAlerts',     label: 'Alerts',     descKey: 'settingsAlertsDesc',     desc: 'Which alerts to show and how often to refresh', Component: AlertsSection },
   { id: 'backup',     tab: 'maintenance',   labelKey: 'settingsBackup',     label: 'Backup',     descKey: 'settingsBackupDesc',     desc: 'Create, download and restore the database', Component: BackupSection },
   { id: 'system',     tab: 'maintenance',   labelKey: 'settingsSystem',     label: 'System',     descKey: 'settingsSystemDesc',     desc: 'Server info and maintenance actions', Component: SystemSection, shared: true },
@@ -53,7 +55,7 @@ const Settings = () => {
   const { t } = useTranslation();
   const { refreshTick } = useLive();
   const { userRole } = useAuth();
-  const isOwner = userRole === 'owner';
+  const isAdmin = Boolean(userRole);
   const [shared, setShared] = useState<{ data: any; loading: boolean; error: boolean }>({ data: null, loading: true, error: false });
   const [editing, setEditing] = useState(false);
   const reloadShared = useCallback(async () => {
@@ -69,19 +71,18 @@ const Settings = () => {
   const sharedWithReload = useMemo(() => ({ ...shared, reload: reloadShared }), [shared, reloadShared]);
 
   useEffect(() => {
-    if (isOwner) {
+    if (isAdmin) {
       if (editing) { setShared((s) => ({ ...s, loading: false })); return; }
       reloadShared();
     } else setShared({ data: {}, loading: false, error: false });
-  }, [reloadShared, refreshTick, isOwner, editing]);
+  }, [reloadShared, refreshTick, isAdmin, editing]);
 
   const activeSections = useMemo(
-    () => (isOwner ? SECTIONS : SECTIONS.filter((s) => s.id === 'alerts' || s.id === 'appearance' || s.id === 'activity')),
-    [isOwner],
+    () => (isAdmin ? SECTIONS : SECTIONS.filter((s) => s.id === 'alerts' || s.id === 'appearance' || s.id === 'activity')),
+    [isAdmin],
   );
 
-  // Operators without owner rights only have a couple of sections, so tabs
-  // that would be empty for them are not shown at all.
+  // Hide a tab when the signed-in role has no sections in it.
   const visibleTabs = useMemo(
     () => TABS.filter((tab) => activeSections.some((s) => s.tab === tab.id)),
     [activeSections],

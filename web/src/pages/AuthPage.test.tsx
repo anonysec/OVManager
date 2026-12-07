@@ -32,13 +32,13 @@ beforeEach(() => {
   (apiClient.post as any).mockResolvedValue({ data: { success: true } });
 });
 
-describe('AuthPage owner claim', () => {
+describe('AuthPage claim', () => {
   it('shows the password rule and returns from the account step to the key step', async () => {
     renderAuth();
-    fireEvent.click(await screen.findByRole('button', { name: 'Owner access' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Administrator access' }));
     fireEvent.change(screen.getByLabelText('Setup key'), { target: { value: 'KEY-123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Create owner account' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create administrator account' })).toBeTruthy());
     expect(screen.getByText('Minimum 8 characters')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Verify' })).toBeTruthy());

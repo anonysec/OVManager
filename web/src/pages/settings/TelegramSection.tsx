@@ -104,7 +104,7 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
   return (
     <div className="sp-cards">
       <Card title={t('telegramBotCard', 'Bot connection')} icon={FiSend}>
-        <Field label={t('botEnabled', 'Enable Bot')} hint={t('telegramEnabledHint', 'Expiry reminders go to linked users. The owner chat gets quota, node and CPU alerts.')} horizontal inputId="telegram-enabled">
+        <Field label={t('botEnabled', 'Enable Bot')} hint={t('telegramEnabledHint', 'Expiry reminders go to linked users. The primary chat gets quota, node and CPU alerts.')} horizontal inputId="telegram-enabled">
           <label className="sp-toggle">
             <input id="telegram-enabled" type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} aria-label={t('botEnabled', 'Enable Bot')} />
             <span className="sp-toggle-track"><span className="sp-toggle-thumb" /></span>
@@ -116,7 +116,7 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
             placeholder={shared?.data?.bot_token ? `••${shared.data.bot_token}` : '123456789:ABC…'} />
         </Field>
 
-        <Field label={t('telegramChatIds', 'Chat IDs')} hint={t('telegramChatIdsHint', 'Comma-separated numeric Telegram user IDs. The first ID receives owner alerts; all IDs can manage the bot.')} inputId="telegram-chat-id">
+        <Field label={t('telegramChatIds', 'Chat IDs')} hint={t('telegramChatIdsHint', 'Comma-separated numeric Telegram user IDs. The first ID receives alerts; all IDs can manage the bot.')} inputId="telegram-chat-id">
           <input id="telegram-chat-id" className="sp-input" type="text" autoComplete="off" spellCheck={false} value={chatId} onChange={e => setChatId(e.target.value)} placeholder="123456789, 987654321" />
         </Field>
 

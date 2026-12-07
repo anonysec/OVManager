@@ -24,7 +24,7 @@ const SetupWizard = () => {
   const { addToast } = useToast();
   const navigate = useNavigate();
   const { userRole } = useAuth();
-  const isOwner = userRole === 'owner';
+  const isAdmin = Boolean(userRole);
   const [setup, setSetup] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -115,7 +115,7 @@ const SetupWizard = () => {
       desc: t('setupStepNodeDesc', 'Nodes are the servers users actually connect to. Add this server, or connect a remote one.'),
       done: nodeDone,
       partial: nodePartial,
-      content: isOwner ? (
+      content: isAdmin ? (
         <>
           <div className="setup-command">
             <code>{NODE_INSTALL_CMD}</code>
@@ -146,7 +146,7 @@ const SetupWizard = () => {
       ) : (
         <div className="setup-actions">
           <p className="setup-hint">
-            {t('setupNodeOwnerOnly', 'Only the panel owner can add nodes. Ask the owner to connect one, then press Refresh.')}
+            {t('setupNodeOwnerOnly', 'Only a panel administrator can add nodes. Ask an administrator to connect one, then press Refresh.')}
           </p>
           <Button variant="ghost" size="sm" icon={<FiRefreshCw size={14} aria-hidden="true" />} onClick={load}>
             {t('setupRefresh', 'Refresh checks')}

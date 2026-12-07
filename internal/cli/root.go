@@ -311,7 +311,7 @@ func (a *app) resetPasswordCmd() *cobra.Command {
 	var adminPass string
 	cmd := &cobra.Command{
 		Use:   "reset-password",
-		Short: "rewrite the owner credential (hashed)",
+		Short: "rewrite the primary administrator password (hashed)",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			text, code := runResetPassword(a.install(), a.dataDir, adminPass)
 			a.emit(text, code)

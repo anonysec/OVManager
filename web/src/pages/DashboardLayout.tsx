@@ -99,9 +99,9 @@ const SetupBanner = () => {
   if (hidden || pathname !== '/' || !setup) return null;
   const nodeDone = !!setup.has_active_node;
   const userDone = !!setup.has_user;
-  const isOwner = userRole === 'owner';
+  const isAdmin = Boolean(userRole);
   if (userDone) return null;
-  if (!isOwner && !setup.has_node) return null;
+  if (!isAdmin && !setup.has_node) return null;
   const configDone = (() => { try { return localStorage.getItem(SETUP_CONFIG_DONE_KEY) === '1'; } catch { return false; } })();
   const doneCount = [nodeDone, userDone, configDone].filter(Boolean).length;
 
@@ -111,7 +111,7 @@ const SetupBanner = () => {
       <div className="setup-banner-text">
         <strong>{t('setupBannerTitle', 'Finish setting up OVManager')}</strong>
         <span>
-          {isOwner
+          {isAdmin
             ? t('setupBannerBody', '{{done}} of 3 steps done. Add a node, create a user, download a config.', { done: doneCount })
             : t('setupBannerAdminBody', 'Your account has no users yet. Create one to hand out VPN access.')}
         </span>
@@ -177,7 +177,7 @@ const DashboardLayout = () => {
 
   const [, bumpTz] = useState(0);
   useEffect(() => {
-    if (userRole !== 'owner') return;
+    if (!userRole) return;
     let cancelled = false;
     apiClient
       .get('/server/settings')
@@ -271,7 +271,7 @@ const DashboardLayout = () => {
       if (gPending.current) {
         gPending.current = false;
         const routes: any = { d: '/', u: '/users', s: '/settings' };
-        if (userRole === 'owner') routes.n = '/nodes';
+        if (Boolean(userRole)) routes.n = '/nodes';
         if (routes[lower]) {
           e.preventDefault();
           navigate(routes[lower]);
@@ -291,7 +291,7 @@ const DashboardLayout = () => {
     try {
       const res: any = await settle({
         users: apiClient.get('/users/', { silent: true }),
-        ...(userRole === 'owner' ? {
+        ...(Boolean(userRole) ? {
           nodes: apiClient.get('/nodes/', { silent: true }),
           security: apiClient.get('/security/summary?hours=8', { silent: true }),
         } : {}),
@@ -534,7 +534,7 @@ const DashboardLayout = () => {
 
           <MobileNav />
           <CommandPalette userRole={userRole} />
-          <ShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} isOwner={userRole === 'owner'} />
+          <ShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} isAdmin={Boolean(userRole)} />
         </div>
       </ToastProvider>
     </LiveProvider>

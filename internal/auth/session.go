@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -161,9 +162,8 @@ func newToken() (string, error) {
 }
 
 // VerifySession resolves a raw token to its identity, or false when
-// invalid/expired. Expired rows are deleted eagerly (sessions). The admin
-// check is a JOIN in the same query: only sessions whose user is still an
-// owner authenticate.
+// invalid/expired. Sessions are in-process; RequireUser accepts any account
+// still present in the session map.
 func (s *Service) VerifySession(raw string) (Identity, bool) {
 	var zero Identity
 	if raw == "" {
@@ -308,13 +308,13 @@ func (s *Service) PurgeExpired() int {
 	return total
 }
 
-// Authenticate checks the single owner credential row. Only the is_owner row
-// authenticates; a leftover second-admin row never does (auth).
+// Authenticate accepts every Admin row. The role is stored per account and
+// defaults to "admin"; is_owner only marks the first/primary account for claim
+// and CLI recovery, never for authorization.
 func (s *Service) Authenticate(username, password string) (Identity, bool) {
-	var hash string
-	var isOwner int64
-	err := s.DB().QueryRow(`SELECT password, is_owner FROM Admin WHERE username = ?`, username).Scan(&hash, &isOwner)
-	if err != nil || hash == "" || isOwner == 0 {
+	var hash, role string
+	err := s.DB().QueryRow(`SELECT password, role FROM Admin WHERE username = ?`, username).Scan(&hash, &role)
+	if err != nil || hash == "" {
 		_, _ = dummyVerify(password)
 		return Identity{}, false
 	}
@@ -326,7 +326,11 @@ func (s *Service) Authenticate(username, password string) (Identity, bool) {
 			_, _ = s.DB().Exec(`UPDATE Admin SET password = ? WHERE username = ?`, fresh, username)
 		}
 	}
-	return Identity{Username: username, Type: "owner"}, true
+	role = strings.TrimSpace(role)
+	if role == "" {
+		role = "admin"
+	}
+	return Identity{Username: username, Type: role}, true
 }
 
 // bcryptWaste spends the same bcrypt time a real credential would so a

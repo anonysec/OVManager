@@ -30,11 +30,6 @@ vi.mock('../context/LiveContext', () => ({
   useLive: () => ({ subscribe: liveMock.subscribe, unsubscribe: () => {}, streamConnected: false, refreshTick: 0 }),
 }));
 
-let mockRole = 'owner';
-vi.mock('../context/AuthContext', () => ({
-  useAuth: () => ({ userRole: mockRole }),
-}));
-
 vi.mock('../utils/notifPrefs', async (importOriginal) => {
   const mod: any = await importOriginal();
   return { ...mod, readPrefs: () => ({ refreshSec: 3600 }) };
@@ -76,7 +71,7 @@ const renderWithPath = () => {
 };
 
 describe('ServerStats resilience', () => {
-  beforeEach(() => { vi.clearAllMocks(); liveMock.listeners.clear(); mockRole = 'owner'; });
+  beforeEach(() => { vi.clearAllMocks(); liveMock.listeners.clear(); });
 
   it('refreshes on domain invalidations but not an unrelated global tick', async () => {
     baseMock(() => undefined);
@@ -318,34 +313,21 @@ describe('ServerStats resilience', () => {
   });
 });
 
-describe('ServerStats admin scoping', () => {
-  beforeEach(() => { vi.clearAllMocks(); liveMock.listeners.clear(); mockRole = 'admin'; });
+describe('ServerStats administrator dashboard', () => {
+  beforeEach(() => { vi.clearAllMocks(); liveMock.listeners.clear(); });
 
-  it('hides owner-only widgets and never calls owner-only endpoints', async () => {
+  it('loads nodes, metrics and system stats for every administrator', async () => {
     baseMock(() => undefined);
     renderStats();
     await waitFor(() => {
-      expect(screen.queryByText('Operations')).toBeTruthy();
+      expect(screen.getByText('Operations')).toBeTruthy();
     });
     const calls = (apiClient.get as any).mock.calls.map((c: any) => c[0]);
-    expect(calls).not.toContain('/server/info');
-    expect(calls).not.toContain('/nodes/');
-    expect(calls.some((u: any) => u.includes('metrics'))).toBe(false);
-    expect(calls.some((u: any) => u.includes('security'))).toBe(false);
-    expect(screen.queryByText('Online Nodes')).toBeNull();
-    expect(screen.queryByText('Add node')).toBeNull();
-    expect(screen.queryByText('Online Users')).toBeTruthy();
-  });
-
-  it('derives active sessions from the scoped user list', async () => {
-    baseMock((url) => {
-      if (url === '/users/') return ok({ users: [{ name: 'a', uuid: 'u1', active_connections: 3, max_logins: 5, total: 0, used: 0, is_active: true }] });
-      return undefined;
-    });
-    renderStats();
-    await waitFor(() => {
-      expect(screen.getByText('Active Connections')).toBeTruthy();
-    });
-    expect(screen.getByText('3')).toBeTruthy();
+    expect(calls).toContain('/server/info');
+    expect(calls).toContain('/nodes/');
+    expect(calls.some((u: any) => u.includes('metrics'))).toBe(true);
+    await waitFor(() => expect(screen.getByText('Online Nodes')).toBeTruthy());
+    expect(screen.getAllByText('Add node').length).toBeGreaterThan(0);
+    expect(screen.getByText('Online Users')).toBeTruthy();
   });
 });

@@ -45,7 +45,7 @@ func (h *Handler) Mount(mux *http.ServeMux) {
 func (h *Handler) activity(w http.ResponseWriter, r *http.Request) {
 	ident, _ := h.Svc.CurrentUser(r)
 	var actor *string
-	if ident.Type != "owner" {
+	if ident.Type != "admin" && ident.Type != "owner" {
 		username := ident.Username
 		actor = &username
 	}

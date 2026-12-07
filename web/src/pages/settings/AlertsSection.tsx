@@ -161,7 +161,7 @@ const AlertsSection = () => {
       </Card>
 
       <Card title={t('notifyTelegramCard', 'Telegram alerts')} icon={FiSend}>
-        <p className="sp-hint sp-mb-12">{t('notifyTelegramDesc', 'One daily Telegram summary of users expiring soon or out of traffic, plus an instant alert when a node goes down or comes back. Uses the bot token and owner ID from the Bot section.')}</p>
+        <p className="sp-hint sp-mb-12">{t('notifyTelegramDesc', 'One daily Telegram summary of users expiring soon or out of traffic, plus an instant alert when a node goes down or comes back. Uses the bot token and first chat ID from the Telegram section.')}</p>
         <div className="sp-alert-list">
           {TELEGRAM_ALERTS.map((item) => (
             <label key={item.key} className="sp-alert-row">

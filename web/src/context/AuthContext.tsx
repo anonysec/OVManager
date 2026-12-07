@@ -9,9 +9,10 @@ type AuthContextValue = {
   claim: (claimKey: string, password: string, username?: string) => Promise<void>;
   logout: () => void;
   userRole: string | null;
+  username: string | null;
   /** /owner-claim said nobody owns this panel yet → first run wants /setup. */
   claimable: boolean;
-  /** an active setup key exists, so owner credentials can be recovered. */
+  /** an active setup key exists, so administrator credentials can be recovered. */
   recoverable: boolean;
   /** true until the one mount-time claim check settles; gates the redirects. */
   claimPending: boolean;
@@ -124,9 +125,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const isAuthenticated = !!session;
   const userRole = session?.role ?? null;
+  const username = session?.name || null;
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, login, claim, logout, userRole, claimable, recoverable, claimPending }}>
+    <AuthContext.Provider value={{ isAuthenticated, login, claim, logout, userRole, username, claimable, recoverable, claimPending }}>
       {children}
     </AuthContext.Provider>
   );

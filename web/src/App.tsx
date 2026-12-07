@@ -146,7 +146,7 @@ function App({ onReady }: { onReady?: () => void }) {
             }>
             <Route index element={<Page name="dashboard"><ServerStats /></Page>} />
             <Route path="users" element={<Page name="users"><UserManagement /></Page>} />
-            {userRole === 'owner' && <Route path="nodes" element={<Page name="nodes"><NodeManagement /></Page>} />}
+            {Boolean(userRole) && <Route path="nodes" element={<Page name="nodes"><NodeManagement /></Page>} />}
             <Route path="settings" element={<Page name="settings"><Settings /></Page>} />
             <Route path="logs" element={<Page name="logs"><Logs /></Page>} />
           </Route>

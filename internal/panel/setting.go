@@ -462,7 +462,7 @@ func (h *Handler) updateBotConfig(w http.ResponseWriter, r *http.Request) {
 		}
 		if token == "" || ownerID == nil {
 			envelope(w, false,
-				"Configure the Telegram bot token and owner chat before enabling Telegram backups", nil)
+				"Configure the Telegram bot token and primary chat before enabling Telegram backups", nil)
 			return
 		}
 	}
@@ -553,7 +553,7 @@ func (h *Handler) testAlert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sent := telemetry.SendTelegram(h.Svc.DB(), "OVManager test alert — Telegram notifications are wired up.")
-	msg := "Telegram test failed — check the bot token, owner chat ID and that the bot is enabled"
+	msg := "Telegram test failed — check the bot token, primary chat ID and that the bot is enabled"
 	if sent {
 		msg = "Test alert sent to Telegram"
 	}

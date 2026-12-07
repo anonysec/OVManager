@@ -26,7 +26,7 @@ const claimKeyFile = "owner-claim.key"
 func (a *app) authCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "auth",
-		Short: "owner setup key (claim)",
+		Short: "administrator setup key (claim)",
 	}
 	cmd.AddCommand(a.authKeyCmd(), a.authResetCmd())
 	return cmd
@@ -36,7 +36,7 @@ func (a *app) authCmd() *cobra.Command {
 func (a *app) authKeyCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "key",
-		Short: "print the owner setup key, creating it if it does not exist",
+		Short: "print the administrator setup key, creating it if it does not exist",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			inst := a.install()
 			path := filepath.Join(inst.DataDir, claimKeyFile)
@@ -45,7 +45,7 @@ func (a *app) authKeyCmd() *cobra.Command {
 				a.emit(block([]string{failedLine(err.Error())}), 1)
 				return nil
 			}
-			lines := []string{okLine("owner setup key: " + key)}
+			lines := []string{okLine("administrator setup key: " + key)}
 			if !created {
 				lines = append(lines, "The key already existed and was kept; run 'ovmanager auth reset' for a fresh one.")
 			}
@@ -60,7 +60,7 @@ func (a *app) authKeyCmd() *cobra.Command {
 func (a *app) authResetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "reset",
-		Short: "replace the owner setup key with a fresh one and print it",
+		Short: "replace the administrator setup key with a fresh one and print it",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			inst := a.install()
 			path := filepath.Join(inst.DataDir, claimKeyFile)
@@ -70,7 +70,7 @@ func (a *app) authResetCmd() *cobra.Command {
 				return nil
 			}
 			a.emit(block([]string{
-				okLine("new owner setup key: " + key),
+				okLine("new administrator setup key: " + key),
 				"The previous key no longer works. Claim the panel with this one.",
 			}), 0)
 			return nil

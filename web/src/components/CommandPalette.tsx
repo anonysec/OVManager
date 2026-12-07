@@ -34,7 +34,7 @@ const CommandPalette = ({ userRole }: { userRole?: any }) => {
   const inputRef = useRef<any>(null);
   const paletteRef = useRef<any>(null);
 
-  const isAdmin = userRole === 'owner';
+  const isAdmin = Boolean(userRole);
 
   useEffect(() => {
     const onKey = (e: any) => {

@@ -38,6 +38,7 @@ func (s *Service) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("POST /login", s.handleLogin)
 	mux.HandleFunc("POST /logout", s.handleLogout)
 	s.mountClaim(mux)
+	s.mountAdmins(mux)
 }
 
 func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -173,7 +174,7 @@ func (s *Service) identity(r *http.Request) (Identity, bool) {
 		return Identity{}, false
 	}
 	ident, ok := s.VerifySession(raw)
-	if !ok || ident.Type != "owner" {
+	if !ok || (ident.Type != "admin" && ident.Type != "owner") {
 		return Identity{}, false
 	}
 	*r = *r.WithContext(context.WithValue(r.Context(), identityCtxKey, ident))

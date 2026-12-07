@@ -2,10 +2,10 @@ import './ShortcutsHelp.css';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const ROWS = (t: any, isOwner: boolean) => [
+const ROWS = (t: any, isAdmin: boolean) => [
   { keys: ['g', 'd'], label: t('shortcutGoDashboard', 'Go to dashboard') },
   { keys: ['g', 'u'], label: t('shortcutGoUsers', 'Go to users') },
-  ...(isOwner ? [{ keys: ['g', 'n'], label: t('shortcutGoNodes', 'Go to nodes') }] : []),
+  ...(isAdmin ? [{ keys: ['g', 'n'], label: t('shortcutGoNodes', 'Go to nodes') }] : []),
   { keys: ['g', 's'], label: t('shortcutGoSettings', 'Go to settings') },
   { keys: ['/'], label: t('shortcutSearch', 'Focus search') },
   { keys: ['⌘', 'K'], label: t('shortcutPalette', 'Open command palette') },
@@ -13,7 +13,7 @@ const ROWS = (t: any, isOwner: boolean) => [
   { keys: ['⇧', 'Q'], label: t('shortcutLogout', 'Sign out') },
 ];
 
-const ShortcutsHelp = ({ open, onClose, isOwner }: { open: boolean; onClose: () => void; isOwner?: boolean }) => {
+const ShortcutsHelp = ({ open, onClose, isAdmin }: { open: boolean; onClose: () => void; isAdmin?: boolean }) => {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -46,7 +46,7 @@ const ShortcutsHelp = ({ open, onClose, isOwner }: { open: boolean; onClose: () 
         </div>
         <p className="shortcuts-hint">{t('shortcutsHint', 'Type these anywhere except inside a field.')}</p>
         <ul className="shortcuts-list">
-          {ROWS(t, isOwner ?? false).map((row) => (
+          {ROWS(t, isAdmin ?? false).map((row) => (
             <li key={row.label}>
               <span>{row.label}</span>
               <span className="shortcuts-keys">

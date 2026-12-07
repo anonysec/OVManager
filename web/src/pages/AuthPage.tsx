@@ -128,7 +128,7 @@ const AuthPage = () => {
           <span className="login-brand-mark" aria-hidden="true"><Logo size={64} /></span>
           <h1 className="login-brand">OV<span>Manager</span></h1>
           <p className="login-card-subtitle">
-            {view === 'login' ? t('loginSubtitle', 'Sign in to manage your VPN fleet.') : t('claimSubtitle', 'Paste the setup key from the installer, then choose the owner account details.')}
+            {view === 'login' ? t('loginSubtitle', 'Sign in to manage your VPN fleet.') : t('claimSubtitle', 'Paste the setup key from the installer, then choose the administrator account details.')}
           </p>
         </header>
 
@@ -146,7 +146,7 @@ const AuthPage = () => {
             </Field>
             <PasswordInput label={t('password')} value={password} onChange={(e: any) => { setPassword(e.target.value); clearError(); }} autoComplete="current-password" placeholder={t('passwordPlaceholder', '••••••••')} required />
             <Button type="submit" variant="primary" size="lg" block loading={loading}>{t('loginButton', 'Login')}</Button>
-            {(claimable || recoverable) && <button type="button" className="login-claim-link" onClick={() => setView('setup')}>{t('ownerAccess', 'Owner access')}</button>}
+            {(claimable || recoverable) && <button type="button" className="login-claim-link" onClick={() => setView('setup')}>{t('ownerAccess', 'Administrator access')}</button>}
           </form>
         ) : step === 'verify' ? (
           <form className="login-form" onSubmit={handleVerify}>
@@ -161,13 +161,13 @@ const AuthPage = () => {
             <Field label={t('username')}>
               <input type="text" value={username} onChange={(e) => { setUsername(e.target.value); clearError(); }} autoComplete="username" placeholder={t('usernamePlaceholder', 'admin')} required />
             </Field>
-            <PasswordInput label={t('claimPassword', 'Owner password')} value={password} onChange={(e: any) => { setPassword(e.target.value); clearError(); }} autoComplete="new-password" placeholder={t('passwordPlaceholder', '••••••••')} minLength={8} required />
+            <PasswordInput label={t('claimPassword', 'Administrator password')} value={password} onChange={(e: any) => { setPassword(e.target.value); clearError(); }} autoComplete="new-password" placeholder={t('passwordPlaceholder', '••••••••')} minLength={8} required />
             <p className="ui-field-hint">{t('minPasswordHint', 'Minimum 8 characters')}</p>
             <PasswordInput label={t('confirmPassword', 'Confirm password')} value={confirmPassword} onChange={(e: any) => { setConfirmPassword(e.target.value); clearError(); }} autoComplete="new-password" placeholder={t('passwordPlaceholder', '••••••••')} minLength={8} required />
             {confirmPassword && password !== confirmPassword && (
               <p className="ui-field-hint" style={{ color: 'var(--danger-text)' }}>{t('passwordsDoNotMatch', 'Passwords do not match.')}</p>
             )}
-            <Button type="submit" variant="primary" size="lg" block loading={loading}>{t('claimButton', 'Create owner account')}</Button>
+            <Button type="submit" variant="primary" size="lg" block loading={loading}>{t('claimButton', 'Create administrator account')}</Button>
             <button type="button" className="login-claim-link" onClick={() => setStep('verify')}>{t('back', 'Back')}</button>
           </form>
         )}

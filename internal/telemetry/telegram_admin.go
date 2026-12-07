@@ -514,7 +514,7 @@ func tgKickUser(db *sql.DB, u *tgUser) (int, []string) {
 func cmdHelp(m *msgCtx) {
 	db, chatID := m.db, m.chatID
 	if tgIsAdmin(db, chatID) {
-		m.reply("ℹ️ <b>Owner commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt;\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node — read-only status\n💾 /backup, /backups (restore in panel)\n⚙️ /settings, /set\n📈 /top\n📜 /audit\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user for management buttons.", ownerMenuBackKB())
+		m.reply("ℹ️ <b>Administrator commands</b>\n\n📊 /dashboard — panel summary\n📋 /users [search] — user list\n👤 /user &lt;name|uuid&gt; — details & actions\n➕ /new &lt;name&gt; [days] [gb]\n🔑 /invite &lt;user&gt;\n🔄 /rotate &lt;user&gt; — revoke subscription link\n🖥 /nodes, /node — read-only status\n💾 /backup, /backups (restore in panel)\n⚙️ /settings, /set\n📈 /top\n📜 /audit\n✏️ /extend &lt;user&gt; &lt;days&gt; [gb]\n\nTap a user for management buttons.", ownerMenuBackKB())
 		return
 	}
 	if u, err := userByChat(db, chatID); err == nil && u != nil {
@@ -527,15 +527,15 @@ func cmdHelp(m *msgCtx) {
 func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int64, callbackID, data string, messageID int) bool {
 	// Inline results can be posted in any chat. Authorize by the Telegram user
 	// who tapped, not by the chat, then send admin output privately.
-	isOwner := tgIsAdmin(db, fromID) || (fromID == 0 && tgIsAdmin(db, chatID))
-	// Admin-only namespaces. A non-owner gets no mutation path.
-	isAdmin := strings.HasPrefix(data, "u:") || strings.HasPrefix(data, "n:") || strings.HasPrefix(data, "users:") ||
+	adminUser := tgIsAdmin(db, fromID) || (fromID == 0 && tgIsAdmin(db, chatID))
+	// Admin-only namespaces. A non-admin gets no mutation path.
+	adminAction := strings.HasPrefix(data, "u:") || strings.HasPrefix(data, "n:") || strings.HasPrefix(data, "users:") ||
 		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp" || data == "settings" || data == "top" || data == "backups" || data == "audit"
-	if isAdmin && !isOwner {
-		tgAnswerCallback(token, callbackID, "Owner only")
+	if adminAction && !adminUser {
+		tgAnswerCallback(token, callbackID, "Administrators only")
 		return true
 	}
-	if isAdmin {
+	if adminAction {
 		tgAnswerCallback(token, callbackID, "")
 		if fromID != 0 && chatID != fromID {
 			chatID = fromID

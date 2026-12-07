@@ -89,7 +89,7 @@ const Sidebar = () => {
   }, [fetchStats]);
 
   useEffect(() => {
-    if (userRole !== 'owner') {
+    if (!userRole) {
       setStats({ totalUsers: 0, totalUsage: 0 });
       return undefined;
     }
@@ -109,12 +109,12 @@ const Sidebar = () => {
   };
   const isActiveClass = (item: NavItem) => isActive(item) ? 'sidebar-nav-link active' : 'sidebar-nav-link';
 
-  const isOwner = userRole === 'owner';
+  const isAdmin = Boolean(userRole);
 
   const navItems: NavItem[] = [
     { to: '/',          label: t('navHome',     'Home'),     icon: FiHome,     end: true, group: t('navGroupOverview', 'Overview') },
     { to: '/users',     label: t('navUsers',    'Users'),    icon: FiUsers,              group: t('navGroupManage',   'Manage')   },
-    ...(isOwner ? [
+    ...(isAdmin ? [
       { to: '/nodes',   label: t('navNodes',    'Nodes'),    icon: FiServer,             group: t('navGroupManage',   'Manage')   },
     ] : []),
     { to: '/settings',  label: t('navSettings', 'Settings'), icon: FiSettings,           group: t('navGroupSystem',   'System')   },

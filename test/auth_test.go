@@ -57,7 +57,7 @@ func TestAuthLoginSuccess(t *testing.T) {
 	if err := json.NewDecoder(res.Body).Decode(&got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if got["token_type"] != "bearer" || got["role"] != "owner" || got["username"] != "admin" {
+	if got["token_type"] != "bearer" || got["role"] != "admin" || got["username"] != "admin" {
 		t.Errorf("envelope = %v", got)
 	}
 	if v, ok := got["refresh_token"]; !ok || v != nil {
@@ -115,7 +115,7 @@ func TestAuthLoginWrongPassword(t *testing.T) {
 }
 
 // TestAuthLoginUnknownNonOwnerNeverAuthenticates: only the is_owner row is a
-func TestAuthLoginUnknownNonOwner(t *testing.T) {
+func TestAuthLoginSecondAdmin(t *testing.T) {
 	conn, dir := newTestDB(t)
 	seedOwner(t, conn, "admin", bcryptHash)
 	if _, err := conn.Exec(`INSERT INTO Admin (username, password, is_owner) VALUES ('second', ?, 0)`, bcryptHash); err != nil {
@@ -124,8 +124,13 @@ func TestAuthLoginUnknownNonOwner(t *testing.T) {
 	srv := newServer(t, conn, dir)
 	res := postForm(t, srv.URL, "/api/login", url.Values{"username": {"second"}, "password": {knownPassword}})
 	defer res.Body.Close()
-	if res.StatusCode != http.StatusUnauthorized {
-		t.Fatalf("non-owner login status = %d, want 401", res.StatusCode)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("second admin login status = %d, want 200", res.StatusCode)
+	}
+	var got map[string]any
+	_ = json.NewDecoder(res.Body).Decode(&got)
+	if got["role"] != "admin" {
+		t.Fatalf("second admin role = %v", got["role"])
 	}
 }
 
@@ -223,7 +228,7 @@ func TestAuthLogoutRevokes(t *testing.T) {
 	}
 }
 
-func TestAuthRequireOwner403(t *testing.T) {
+func TestAuthAdminSessionsRemainValid(t *testing.T) {
 	conn, dir := newTestDB(t)
 	seedOwner(t, conn, "admin", bcryptHash)
 	svc := auth.NewService(conn, dir)
@@ -245,8 +250,8 @@ func TestAuthRequireOwner403(t *testing.T) {
 	}
 	res, _ = doJSON(t, http.MethodGet, srv+"/api/_owner", token, nil)
 	res.Body.Close()
-	if res.StatusCode != http.StatusUnauthorized {
-		t.Fatalf("stale admin role = %d, want 401", res.StatusCode)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("admin session = %d, want 200", res.StatusCode)
 	}
 }
 
@@ -288,7 +293,7 @@ func TestOwnerClaimFlow(t *testing.T) {
 	res, body = doJSON(t, http.MethodPost, srv.URL+"/api/owner-claim", "",
 		map[string]any{"claim_key": "claim-key-abc", "password": "supersecret1", "username": "root"})
 	res.Body.Close()
-	if res.StatusCode != 200 || body["role"] != "owner" || body["username"] != "root" {
+	if res.StatusCode != 200 || body["role"] != "admin" || body["username"] != "root" {
 		t.Fatalf("claim = %d %v", res.StatusCode, body)
 	}
 	if _, err := os.Stat(keyPath); !os.IsNotExist(err) {

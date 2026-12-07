@@ -338,8 +338,8 @@ const BackupSection = () => {
         <Field
           label={t('telegramBackup', 'Telegram copy')}
           hint={telegramBackupAvailable
-            ? t('telegramBackupHint', 'Send each scheduled backup to the configured owner chat.')
-            : t('telegramBackupUnavailable', 'Configure the Telegram bot token and owner chat before enabling Telegram backups.')}
+            ? t('telegramBackupHint', 'Send each scheduled backup to the configured primary chat.')
+            : t('telegramBackupUnavailable', 'Configure the Telegram bot token and primary chat before enabling Telegram backups.')}
           horizontal
           inputId="backup-telegram-enabled"
         >

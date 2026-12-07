@@ -201,7 +201,7 @@ func TestLogsGate(t *testing.T) {
 		t.Fatal("IssueSession returned no session cookie")
 	}
 	res, raw := rawReq(t, "GET", env.srv.URL+"/api/logs?lines=10", token, nil, "")
-	if res.StatusCode != http.StatusUnauthorized {
-		t.Fatalf("admin status = %d, want 401 (%s)", res.StatusCode, raw)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("admin status = %d, want 200 (%s)", res.StatusCode, raw)
 	}
 }

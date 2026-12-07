@@ -12,7 +12,7 @@ import './MyActivitySection.css';
 
 /* ═══════════════════════════════════════════════════════
    MY ACTIVITY — the caller's own audit trail. GET /activity/ is
-   already scoped by the backend: owner sees all, admin only their own.
+   already scoped by the backend: administrators see their own rows.
    ═══════════════════════════════════════════════════════ */
 
 const LIMIT = 20;

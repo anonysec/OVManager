@@ -42,11 +42,11 @@ const Logs = () => {
   const { t } = useTranslation();
   const { userRole } = useAuth();
   const { addToast } = useToast();
-  const isOwner = userRole === 'owner';
+  const isAdmin = Boolean(userRole);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tabParam = searchParams.get('tab');
-  const activeTab = tabParam === 'audit' && isOwner ? 'audit' : 'system';
+  const activeTab = tabParam === 'audit' && isAdmin ? 'audit' : 'system';
   const presetParam = searchParams.get('preset');
   const preset: LogPreset = presetParam === 'errors' || presetParam === 'warnings' ? presetParam : 'all';
   const query = searchParams.get('q') || '';
@@ -146,7 +146,7 @@ const Logs = () => {
 
   const saveMutes = async (next: string[], previous: string[]) => {
     setMuted(next);
-    if (!isOwner) return;
+    if (!isAdmin) return;
     try {
       await apiClient.put('/settings/bot', { log_muted_ips: JSON.stringify(next) });
     } catch {
@@ -204,7 +204,7 @@ const Logs = () => {
         }
       />
 
-      {isOwner && (
+      {isAdmin && (
         <div style={{ marginBottom: 'var(--space-4)' }}>
           <Tabs
             tabs={tabs}
@@ -292,7 +292,7 @@ const Logs = () => {
               {muted.map((ip) => (
                 <span key={ip} className="logs-chip logs-chip--muted">
                   {ip}
-                  {isOwner && (
+                  {isAdmin && (
                     <button
                       type="button"
                       aria-label={t('logsUnmute', 'Unmute {{ip}}', { ip })}
@@ -336,7 +336,7 @@ const Logs = () => {
                         ))}
                       </div>
                     </details>
-                    {item.group.ip && isOwner && (
+                    {item.group.ip && isAdmin && (
                       <button
                         type="button"
                         className="logs-chip-action log-mute"

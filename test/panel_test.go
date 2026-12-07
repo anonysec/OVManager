@@ -30,7 +30,7 @@ import (
 const panelSchema = `
 DROP TABLE IF EXISTS Admin;
 CREATE TABLE Admin (id INTEGER PRIMARY KEY, username VARCHAR UNIQUE, password VARCHAR,
-  is_owner BOOLEAN DEFAULT 0, telegram_id INTEGER);
+  is_owner BOOLEAN DEFAULT 0, role VARCHAR DEFAULT 'admin', telegram_id INTEGER);
 DROP TABLE IF EXISTS Session;
 CREATE TABLE Session (id INTEGER PRIMARY KEY, token_hash VARCHAR UNIQUE, username VARCHAR,
   role VARCHAR, created_at FLOAT, expires_at FLOAT, last_seen_at FLOAT,

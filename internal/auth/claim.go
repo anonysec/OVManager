@@ -107,7 +107,7 @@ func (s *Service) handleClaimOwner(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if problem := passwordProblem(req.Password); problem != "" {
-		writeValidation(w, "password", "Owner password "+problem)
+		writeValidation(w, "password", "Administrator password "+problem)
 		return
 	}
 	if s.claimRateLimited(r) {
@@ -149,7 +149,7 @@ func (s *Service) handleClaimOwner(w http.ResponseWriter, r *http.Request) {
 	}
 	hash, err := HashPassword(req.Password)
 	if err != nil {
-		writeDetail(w, http.StatusInternalServerError, "Could not create the owner account")
+		writeDetail(w, http.StatusInternalServerError, "Could not create the administrator account")
 		return
 	}
 	if rowErr == sql.ErrNoRows {
@@ -158,16 +158,16 @@ func (s *Service) handleClaimOwner(w http.ResponseWriter, r *http.Request) {
 		_, err = s.DB().Exec(`UPDATE Admin SET username = ?, password = ?, is_owner = 1 WHERE id = ?`, chosen, hash, ownerID)
 	}
 	if err != nil {
-		writeDetail(w, http.StatusInternalServerError, "Could not create the owner account")
+		writeDetail(w, http.StatusInternalServerError, "Could not create the administrator account")
 		return
 	}
 	_ = os.Remove(s.claimKeyPath())
 	audit.Record(s.DB(), chosen, "Auth.Claim", "warning",
 		"Panel claimed.", map[string]any{"target": chosen})
-	s.IssueSession(w, r, chosen, "owner")
+	s.IssueSession(w, r, chosen, "admin")
 }
 
-// recoverOwner resets owner credentials with a fresh setup key (ovmanager auth
+// recoverOwner resets the primary administrator credentials with a fresh setup key (ovmanager auth
 // reset); same key validation as a first claim.
 func (s *Service) recoverOwner(w http.ResponseWriter, r *http.Request, req claimRequest) {
 	key, err := s.readClaimKey()
@@ -187,7 +187,7 @@ func (s *Service) recoverOwner(w http.ResponseWriter, r *http.Request, req claim
 	var ownerID int64
 	var ownerName string
 	if err := s.DB().QueryRow(`SELECT id, username FROM Admin WHERE is_owner = 1 LIMIT 1`).Scan(&ownerID, &ownerName); err != nil {
-		writeDetail(w, http.StatusConflict, "No owner row found. Sign in, or reinstall the panel.")
+		writeDetail(w, http.StatusConflict, "No administrator account found. Sign in, or reinstall the panel.")
 		return
 	}
 	chosen := strings.TrimSpace(req.Username)
@@ -201,11 +201,11 @@ func (s *Service) recoverOwner(w http.ResponseWriter, r *http.Request, req claim
 	}
 	hash, err := HashPassword(req.Password)
 	if err != nil {
-		writeDetail(w, http.StatusInternalServerError, "Could not reset the owner account")
+		writeDetail(w, http.StatusInternalServerError, "Could not reset the administrator account")
 		return
 	}
 	if _, err := s.DB().Exec(`UPDATE Admin SET username = ?, password = ?, is_owner = 1 WHERE id = ?`, chosen, hash, ownerID); err != nil {
-		writeDetail(w, http.StatusInternalServerError, "Could not reset the owner account")
+		writeDetail(w, http.StatusInternalServerError, "Could not reset the administrator account")
 		return
 	}
 	s.RevokeUserSessions(ownerName)
@@ -214,8 +214,8 @@ func (s *Service) recoverOwner(w http.ResponseWriter, r *http.Request, req claim
 	}
 	_ = os.Remove(s.claimKeyPath())
 	audit.Record(s.DB(), chosen, "Auth.Recover", "warning",
-		"Owner credentials reset with a fresh setup key.", map[string]any{"target": chosen})
-	s.IssueSession(w, r, chosen, "owner")
+		"Administrator credentials reset with a fresh setup key.", map[string]any{"target": chosen})
+	s.IssueSession(w, r, chosen, "admin")
 }
 
 // Claim rate limiting is intentionally in-memory: claim attempts are rare, and

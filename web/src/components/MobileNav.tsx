@@ -11,7 +11,7 @@ const MobileNav = () => {
   const items = [
     { to: '/', label: t('navHome', 'Home'), icon: FiGrid, end: true },
     { to: '/users', label: t('navUsers', 'Users'), icon: FiUsers },
-    ...(userRole === 'owner' ? [
+    ...(Boolean(userRole) ? [
       { to: '/nodes', label: t('navNodes', 'Nodes'), icon: FiServer },
     ] : []),
     { to: '/settings', label: t('navSettings', 'Settings'), icon: FiSettings },
