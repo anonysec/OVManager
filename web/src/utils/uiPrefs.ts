@@ -18,13 +18,26 @@ export const setUiPref = (key: string, value: unknown): void => {
 };
 
 
+const ACCENT_IDS = ['indigo', 'emerald'];
+const LEGACY_ACCENTS: Record<string, string> = {
+  '#2563eb': 'indigo',
+  '#3b5bdb': 'indigo',
+  '#2fd276': 'emerald',
+  '#0e9f85': 'emerald',
+  '#35d68a': 'emerald',
+};
+
 export const applyAccent = (): void => {
-  const accent = getUiPref('accent', '');
+  const raw = getUiPref('accent', '') || '';
+  const id = ACCENT_IDS.includes(raw) ? raw : LEGACY_ACCENTS[raw.toLowerCase()] || '';
   const root = document.documentElement;
-  const safe = /^#[0-9a-f]{3,8}$/i.test(accent || '') || /^(rgb|rgba|hsl|hsla)\([\d\s,%.]+\)$/i.test(accent || '');
-  if (accent && safe) {
-    root.style.setProperty('--accent-color', accent);
-  } else {
-    root.style.removeProperty('--accent-color');
-  }
+  if (id) root.dataset.accent = id;
+  else delete root.dataset.accent;
+  root.style.removeProperty('--accent-color');
+  if (raw !== id) setUiPref('accent', id);
+};
+
+export const applyReduceMotion = (): void => {
+  const on = getUiPref('reduceMotion', 'false') === 'true';
+  document.documentElement.dataset.reduceMotion = on ? 'true' : 'false';
 };

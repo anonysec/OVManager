@@ -442,7 +442,7 @@
   "results": "results",
   "actions": "Actions",
   "settingsAppearance": "Appearance",
-  "settingsAppearanceDesc": "Theme and interface language",
+  "settingsAppearanceDesc": "Theme, accent, language and motion",
   "settingsAlerts": "Alerts",
   "settingsAlertsDesc": "Which alerts to show and how often to refresh",
   "notifyTelegramCard": "Telegram alerts",
@@ -916,5 +916,9 @@
   "telegramChatIds": "Chat IDs",
   "telegramChatIdsHint": "Comma-separated numeric Telegram user IDs for the same administrator. The first ID receives alerts; every ID has the same access.",
   "invalidChatIds": "Chat IDs must be numbers separated by commas.",
-  "logsSecuritySubtitle": "Authentication, TLS and policy events by node."
+  "logsSecuritySubtitle": "Authentication, TLS and policy events by node.",
+  "accessibilityCard": "Accessibility",
+  "reduceMotion": "Reduce motion",
+  "reduceMotionDesc": "Turns off interface animations and smooth scrolling.",
+  "resetAppearance": "Reset appearance"
 }

@@ -358,6 +358,72 @@ html[data-theme="light"] {
   --shadow-xs: 0 1px 2px rgba(20, 30, 50, 0.08);
 }
 
+/* Theme-preview swatches are fixed samples of each theme, not tokens that
+   follow the active theme. */
+:root {
+  --theme-preview-light-bg: #eef1f6;
+  --theme-preview-light-side: #ffffff;
+  --theme-preview-light-line: #cfd7e2;
+  --theme-preview-light-border: #d7dde7;
+  --theme-preview-dark-bg: #0e1116;
+  --theme-preview-dark-side: #131722;
+  --theme-preview-dark-line: #2f343f;
+  --theme-preview-dark-border: #2f343f;
+  --theme-preview-system-border: #b9c2cf;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ACCENT PALETTES
+
+   Optional per-browser accents. The attribute is set by applyAccent() from
+   uiPrefs; the default orange needs no attribute. Each palette overrides the
+   same tokens as the theme blocks, so buttons, links, focus rings and sidebar
+   states all follow the choice in either theme.
+═══════════════════════════════════════════════════════════════════════════ */
+html[data-accent="indigo"] {
+  --accent: #6d8dff;
+  --accent-hover: #8aa5ff;
+  --accent-soft: rgba(109, 141, 255, 0.16);
+  --accent-border: rgba(109, 141, 255, 0.38);
+  --accent-text: #8aa5ff;
+  --accent-contrast: #15110a;
+  --accent-active: #5a78e6;
+  --sidebar-active-bg: rgba(109, 141, 255, 0.16);
+}
+
+html[data-theme="light"][data-accent="indigo"] {
+  --accent: #3b5bdb;
+  --accent-hover: #2f4bc4;
+  --accent-soft: rgba(59, 91, 219, 0.12);
+  --accent-border: rgba(59, 91, 219, 0.38);
+  --accent-text: #2f4bc4;
+  --accent-contrast: #ffffff;
+  --accent-active: #2a43b0;
+  --sidebar-active-bg: rgba(59, 91, 219, 0.14);
+}
+
+html[data-accent="emerald"] {
+  --accent: #35d68a;
+  --accent-hover: #55e3a0;
+  --accent-soft: rgba(53, 214, 138, 0.16);
+  --accent-border: rgba(53, 214, 138, 0.38);
+  --accent-text: #55e3a0;
+  --accent-contrast: #15110a;
+  --accent-active: #27b874;
+  --sidebar-active-bg: rgba(53, 214, 138, 0.16);
+}
+
+html[data-theme="light"][data-accent="emerald"] {
+  --accent: #0a7561;
+  --accent-hover: #08634f;
+  --accent-soft: rgba(10, 117, 97, 0.12);
+  --accent-border: rgba(10, 117, 97, 0.38);
+  --accent-text: #0a7561;
+  --accent-contrast: #ffffff;
+  --accent-active: #075445;
+  --sidebar-active-bg: rgba(10, 117, 97, 0.14);
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    Theme transition — applied briefly by ThemeContext during a theme flip,
    then removed. Colour properties only, so component layout/motion keeps
@@ -392,4 +458,15 @@ html.theme-transition *::after {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* User-selected reduced motion. Kept separate from the OS media query so the
+   preference works even when the operating system is not configured for it. */
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }

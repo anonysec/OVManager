@@ -10,10 +10,10 @@ import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import ErrorBoundary from './components/ErrorBoundary';
-import { applyAccent } from './utils/uiPrefs';
+import { applyAccent, applyReduceMotion } from './utils/uiPrefs';
 import './i18n';
 
-try { applyAccent(); } catch { /* noop */ }
+try { applyAccent(); applyReduceMotion(); } catch { /* noop */ }
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* optional */ });

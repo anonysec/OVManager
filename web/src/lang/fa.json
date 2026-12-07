@@ -440,7 +440,7 @@
   "results": "نتیجه",
   "actions": "عملیات",
   "settingsAppearance": "ظاهر",
-  "settingsAppearanceDesc": "پوسته و زبان رابط",
+  "settingsAppearanceDesc": "پوسته، رنگ تأکید، زبان و حرکت",
   "settingsAlerts": "هشدارها",
   "settingsAlertsDesc": "کدام هشدارها نمایش داده شوند و چند وقت یک‌بار به‌روزرسانی شود",
   "notifyTelegramCard": "هشدارهای تلگرام",
@@ -793,8 +793,8 @@
   "policy": "Policy",
   "dismissAll": "Dismiss all",
   "accent_orange": "Orange",
-  "accent_emerald": "Emerald",
-  "accent_indigo": "Indigo",
+  "accent_emerald": "زمردی",
+  "accent_indigo": "نیلی",
   "accent_rose": "Rose",
   "accent_cyan": "Cyan",
   "accent_amber": "Amber",
@@ -916,5 +916,9 @@
   "telegramChatIds": "شناسه‌های چت",
   "telegramChatIdsHint": "شناسه‌های عددی تلگرام یک مدیر، جدا شده با کاما. شناسه اول هشدارها را دریافت می‌کند؛ همه شناسه‌ها دسترسی یکسانی دارند.",
   "invalidChatIds": "شناسه‌های چت باید اعداد جداشده با کاما باشند.",
-  "logsSecuritySubtitle": "رویدادهای احراز هویت، TLS و سیاست به تفکیک نود."
+  "logsSecuritySubtitle": "رویدادهای احراز هویت، TLS و سیاست به تفکیک نود.",
+  "accessibilityCard": "دسترس‌پذیری",
+  "reduceMotion": "کاهش حرکت",
+  "reduceMotionDesc": "انیمیشن‌های رابط و اسکرول نرم را غیرفعال می‌کند.",
+  "resetAppearance": "بازنشانی ظاهر"
 }

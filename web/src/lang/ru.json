@@ -440,7 +440,7 @@
   "results": "результаты",
   "actions": "Действия",
   "settingsAppearance": "Внешний вид",
-  "settingsAppearanceDesc": "Тема и язык интерфейса",
+  "settingsAppearanceDesc": "Тема, акцент, язык и движение",
   "settingsAlerts": "Оповещения",
   "settingsAlertsDesc": "Какие оповещения показывать и как часто обновлять",
   "notifyTelegramCard": "Оповещения в Telegram",
@@ -793,8 +793,8 @@
   "policy": "Policy",
   "dismissAll": "Dismiss all",
   "accent_orange": "Orange",
-  "accent_emerald": "Emerald",
-  "accent_indigo": "Indigo",
+  "accent_emerald": "Изумрудный",
+  "accent_indigo": "Индиго",
   "accent_rose": "Rose",
   "accent_cyan": "Cyan",
   "accent_amber": "Amber",
@@ -916,5 +916,9 @@
   "telegramChatIds": "ID чатов",
   "telegramChatIdsHint": "Числовые Telegram user ID одного администратора через запятую. Первый ID получает оповещения; у всех ID одинаковый доступ.",
   "invalidChatIds": "ID чатов должны быть числами через запятую.",
-  "logsSecuritySubtitle": "События аутентификации, TLS и политики по нодам."
+  "logsSecuritySubtitle": "События аутентификации, TLS и политики по нодам.",
+  "accessibilityCard": "Доступность",
+  "reduceMotion": "Уменьшить движение",
+  "reduceMotionDesc": "Отключает анимацию интерфейса и плавную прокрутку.",
+  "resetAppearance": "Сбросить оформление"
 }

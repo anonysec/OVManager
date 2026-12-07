@@ -440,7 +440,7 @@
   "results": "结果",
   "actions": "操作",
   "settingsAppearance": "外观",
-  "settingsAppearanceDesc": "主题和界面语言",
+  "settingsAppearanceDesc": "主题、强调色、语言和动态效果",
   "settingsAlerts": "警报",
   "settingsAlertsDesc": "显示哪些警报以及刷新频率",
   "notifyTelegramCard": "Telegram 通知",
@@ -793,8 +793,8 @@
   "policy": "Policy",
   "dismissAll": "Dismiss all",
   "accent_orange": "Orange",
-  "accent_emerald": "Emerald",
-  "accent_indigo": "Indigo",
+  "accent_emerald": "翡翠绿",
+  "accent_indigo": "靛蓝",
   "accent_rose": "Rose",
   "accent_cyan": "Cyan",
   "accent_amber": "Amber",
@@ -916,5 +916,9 @@
   "telegramChatIds": "Chat ID 列表",
   "telegramChatIdsHint": "同一管理员的多个数字 Telegram 用户 ID，用逗号分隔。第一个 ID 接收警报；所有 ID 权限相同。",
   "invalidChatIds": "Chat ID 必须是逗号分隔的数字。",
-  "logsSecuritySubtitle": "按节点显示认证、TLS 和策略事件。"
+  "logsSecuritySubtitle": "按节点显示认证、TLS 和策略事件。",
+  "accessibilityCard": "无障碍",
+  "reduceMotion": "减少动态效果",
+  "reduceMotionDesc": "关闭界面动画和平滑滚动。",
+  "resetAppearance": "重置外观"
 }
