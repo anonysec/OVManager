@@ -1005,3 +1005,20 @@ input[type="checkbox"]:indeterminate::after {
   font-weight: var(--font-weight-normal, 400);
   white-space: nowrap;
 }
+
+.extend-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.extend-summary strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}

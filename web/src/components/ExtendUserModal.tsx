@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import Modal from './Modal';
 import LoadingButton from './LoadingButton';
 import { errorMessageOf } from '../utils/errorMessage';
+import { fmtDate } from '../utils/time';
+import { formatBytes } from '../utils/format';
 
 const ExtendUserModal = ({ user, isOpen, onClose, onExtend }: { user?: any; isOpen?: any; onClose?: any; onExtend?: any }) => {
   const { t } = useTranslation();
@@ -55,6 +57,10 @@ const ExtendUserModal = ({ user, isOpen, onClose, onExtend }: { user?: any; isOp
   return (
     <Modal isOpen={isOpen} onClose={busy ? undefined : onClose} title={`${t('extend', 'Extend')} — ${user.name}`} size="small">
       <form onSubmit={handleSubmit} className="modal-form">
+        <div className="extend-summary">
+          <span>{t('th_expiryDate', 'Expiry Date')}: <strong>{user.expiry_date ? fmtDate(user.expiry_date) : t('never', 'Never')}</strong></span>
+          <span>{t('quotaLabel', 'Quota')}: <strong>{Number(user.total) > 0 ? formatBytes(user.total) : t('unlimited', 'Unlimited')}</strong></span>
+        </div>
         <div className="input-group">
           <label htmlFor="extend-days">{t('extendDays', 'Add days')}</label>
           <input

@@ -920,5 +920,6 @@
   "kpiActive": "{{count}} active",
   "checking": "Checking…",
   "logsPause": "Pause",
-  "auditEventDetail": "Event detail"
+  "auditEventDetail": "Event detail",
+  "back": "Back"
 }

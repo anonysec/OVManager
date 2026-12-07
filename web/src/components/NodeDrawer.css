@@ -288,3 +288,10 @@
 .nd-log--warning { border-color: color-mix(in srgb, var(--warning, var(--accent-color)) 40%, transparent); }
 .nd-log-time { font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
 .nd-log-msg { overflow-wrap: anywhere; color: var(--text-primary); }
+
+@media (max-width: 599.98px) {
+  .node-drawer {
+    width: 100vw;
+    border-inline-start: 0;
+  }
+}

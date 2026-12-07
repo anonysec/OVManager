@@ -920,5 +920,6 @@
   "kpiActive": "{{count}} فعال",
   "checking": "در حال بررسی…",
   "logsPause": "توقف",
-  "auditEventDetail": "جزئیات رویداد"
+  "auditEventDetail": "جزئیات رویداد",
+  "back": "بازگشت"
 }

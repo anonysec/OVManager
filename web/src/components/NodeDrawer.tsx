@@ -393,7 +393,7 @@ const NodeDrawer = ({
           {tab === 'overview' && (
             <div className="nd-stack">
               <div className="nd-grid">
-                <div className="nd-cell"><FiActivity /><span>{t('status', 'Status')}</span><b className={reachable ? 'ok' : 'bad'}>{reachable ? t('statusOnline', 'Online') : t('statusOffline', 'Offline')}</b></div>
+                <div className="nd-cell"><FiActivity /><span>{t('status', 'Status')}</span><b className={reachable === true ? 'ok' : reachable === false ? 'bad' : ''}>{reachable === true ? t('statusOnline', 'Online') : reachable === false ? t('statusOffline', 'Offline') : t('checking', 'Checking…')}</b></div>
                 <div className="nd-cell"><FiZap /><span>{t('nodeVersion', 'Version')}</span><b>{info?.version || '—'}</b></div>
                 <div className="nd-cell"><FiCpu /><span>{t('th_cpu', 'CPU%')}</span><b>{Number.isFinite(cpu) ? `${cpu.toFixed(0)}%` : '—'}</b></div>
                 <div className="nd-cell"><FiActivity /><span>{t('kv_memory', 'Memory')}</span><b>{Number.isFinite(mem) ? `${mem.toFixed(0)}%` : '—'}</b></div>

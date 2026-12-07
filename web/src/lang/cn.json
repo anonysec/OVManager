@@ -920,5 +920,6 @@
   "kpiActive": "{{count}} 个活跃",
   "checking": "检查中…",
   "logsPause": "暂停",
-  "auditEventDetail": "事件详情"
+  "auditEventDetail": "事件详情",
+  "back": "返回"
 }

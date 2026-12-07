@@ -97,3 +97,25 @@
   .modal-window { max-height: 94vh; }
   .modal-grid { grid-template-columns: 1fr; }
 }
+
+/* Shared action row for modals that use the legacy footer class. */
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 560px) {
+  .modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .modal-footer .btn,
+  .modal-footer .ui-btn {
+    width: 100%;
+  }
+}

@@ -162,12 +162,13 @@ const AuthPage = () => {
               <input type="text" value={username} onChange={(e) => { setUsername(e.target.value); clearError(); }} autoComplete="username" placeholder={t('usernamePlaceholder', 'admin')} required />
             </Field>
             <PasswordInput label={t('claimPassword', 'Owner password')} value={password} onChange={(e: any) => { setPassword(e.target.value); clearError(); }} autoComplete="new-password" placeholder={t('passwordPlaceholder', '••••••••')} minLength={8} required />
+            <p className="ui-field-hint">{t('minPasswordHint', 'Minimum 8 characters')}</p>
             <PasswordInput label={t('confirmPassword', 'Confirm password')} value={confirmPassword} onChange={(e: any) => { setConfirmPassword(e.target.value); clearError(); }} autoComplete="new-password" placeholder={t('passwordPlaceholder', '••••••••')} minLength={8} required />
             {confirmPassword && password !== confirmPassword && (
               <p className="ui-field-hint" style={{ color: 'var(--danger-text)' }}>{t('passwordsDoNotMatch', 'Passwords do not match.')}</p>
             )}
             <Button type="submit" variant="primary" size="lg" block loading={loading}>{t('claimButton', 'Create owner account')}</Button>
-            <button type="button" className="login-claim-link" onClick={() => { setStep('verify'); setView('login'); }}>{t('backToLogin', 'Back to login')}</button>
+            <button type="button" className="login-claim-link" onClick={() => setStep('verify')}>{t('back', 'Back')}</button>
           </form>
         )}
       </main>
