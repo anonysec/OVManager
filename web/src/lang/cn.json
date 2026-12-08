@@ -952,5 +952,6 @@
   "cleanupNoMatches": "没有用户符合此筛选条件。",
   "cleanupDeleteBtn": "删除匹配用户",
   "roleAdministrator": "管理员",
-  "settingsLogsDesc": "系统、审计和安全事件"
+  "settingsLogsDesc": "系统、审计和安全事件",
+  "liveUsersOnline": "{{count}} 位用户在线（实时）"
 }

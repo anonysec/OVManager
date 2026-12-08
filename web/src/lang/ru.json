@@ -952,5 +952,6 @@
   "cleanupNoMatches": "Нет пользователей по этому фильтру.",
   "cleanupDeleteBtn": "Удалить найденных пользователей",
   "roleAdministrator": "Администратор",
-  "settingsLogsDesc": "Системные, аудиторские и security-события"
+  "settingsLogsDesc": "Системные, аудиторские и security-события",
+  "liveUsersOnline": "{{count}} пользователей онлайн (live)"
 }

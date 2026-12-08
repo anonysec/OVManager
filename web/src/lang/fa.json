@@ -952,5 +952,6 @@
   "cleanupNoMatches": "کاربری با این فیلتر مطابقت ندارد.",
   "cleanupDeleteBtn": "حذف کاربران مطابق",
   "roleAdministrator": "مدیر",
-  "settingsLogsDesc": "رویدادهای سیستم، حسابرسی و امنیت"
+  "settingsLogsDesc": "رویدادهای سیستم، حسابرسی و امنیت",
+  "liveUsersOnline": "{{count}} کاربر آنلاین (زنده)"
 }

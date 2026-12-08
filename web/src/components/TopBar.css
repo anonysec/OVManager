@@ -5,6 +5,20 @@
 .ops-userbar .icon-btn:not(.lang-option):not(.profile-trigger):not(.topbar-search-trigger) { width: 36px; height: 36px; display: grid; place-items: center; background: transparent; color: var(--muted); border: 0; cursor: pointer; font-size: 20px; border-radius: 9px; transition: color .15s ease, background .15s ease; }
 .ops-userbar button:not(.lang-option):hover { color: var(--text-primary); background: var(--surface-hover); }
 
+/* Live status sits outside the control capsule; the capsule only holds the
+   search and utility icons. */
+.ops-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+
+.ops-topbar-right .ops-userbar {
+  margin-inline-start: 0;
+}
+
 /* ===== USER CORNER (right side of topbar) ===== */
 .ops-userbar {
   display: flex;
@@ -281,6 +295,10 @@ html[data-theme="light"] .topbar-search-trigger kbd {
     height: 28px;
   }
 
+  .ops-topbar-minimal .ops-topbar-right {
+    gap: 6px;
+  }
+
   .ops-topbar-minimal .ops-userbar {
     gap: 0;
     padding: 2px;
@@ -291,7 +309,7 @@ html[data-theme="light"] .topbar-search-trigger kbd {
 
   .ops-topbar-minimal .ops-live-stat {
     gap: 4px;
-    padding: 0 5px;
+    padding: 0 2px;
     border: 0;
     background: transparent;
     font-size: var(--font-size-2xs);

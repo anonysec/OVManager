@@ -36,28 +36,22 @@ const SETUP_CONFIG_DONE_KEY = 'ovmanager-setup-config-done';
 const LiveOnlineStat = () => {
   const { t } = useTranslation();
   const { subscribe } = useLive();
-  const [online, setOnline] = useState<{ users: number; sessions: number } | null>(null);
+  const [online, setOnline] = useState<number | null>(null);
   useEffect(() => subscribe('users.live', (data: any) => {
     const map = data?.online;
     if (!map || typeof map !== 'object') return;
     let users = 0;
-    let sessions = 0;
     Object.values(map).forEach((count: any) => {
-      const n = Number(count) || 0;
-      sessions += n;
-      if (n > 0) users += 1;
+      if ((Number(count) || 0) > 0) users += 1;
     });
-    setOnline({ users, sessions });
+    setOnline(users);
   }), [subscribe]);
-  if (online === null || online.users === 0) return null;
-  const label = t('liveUsersOnlineDetail', '{{users}} users, {{sessions}} connections online (live)', {
-    users: online.users,
-    sessions: online.sessions,
-  });
+  if (!online) return null;
+  const label = t('liveUsersOnline', '{{count}} users online (live)', { count: online });
   return (
     <span className="ops-live-stat" title={label} aria-label={label}>
       <span className="ops-live-dot" aria-hidden="true" />
-      {online.users}
+      {online}
     </span>
   );
 };
@@ -414,8 +408,9 @@ const DashboardLayout = () => {
                   <li className="ops-current-page" aria-current="page">{getPageTitle(location.pathname)}</li>
                 </ol>
               </nav>
-              <div className="ops-userbar">
+              <div className="ops-topbar-right">
                 <LiveOnlineStat />
+                <div className="ops-userbar">
                 <button
                   type="button"
                   className="topbar-search-trigger"
@@ -501,6 +496,7 @@ const DashboardLayout = () => {
                     )}
                   </div>
                 </div>
+              </div>
               </div>
             </header>
 

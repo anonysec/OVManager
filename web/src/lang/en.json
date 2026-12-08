@@ -952,5 +952,6 @@
   "cleanupNoMatches": "No users match this filter.",
   "cleanupDeleteBtn": "Delete matched users",
   "roleAdministrator": "Administrator",
-  "settingsLogsDesc": "System, audit and security events"
+  "settingsLogsDesc": "System, audit and security events",
+  "liveUsersOnline": "{{count}} users online (live)"
 }
