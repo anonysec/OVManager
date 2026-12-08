@@ -420,15 +420,21 @@ func sessionDiagnosticsMap(db *sql.DB, nodeName string, s *SessionsResponse) map
 		out := make([]map[string]any, 0, len(entries))
 		for _, e := range entries {
 			out = append(out, map[string]any{
-				"common_name": e.CommonName,
-				"username":    resolved(names, e.CommonName, nodeName, known),
-				"cn":          e.CN,
-				"peer":        e.Peer,
-				"ts":          e.TS,
-				"action":      e.Action,
-				"severity":    e.Severity,
-				"reason":      e.Reason,
-				"ongoing":     e.Ongoing,
+				"common_name":     e.CommonName,
+				"username":        resolved(names, e.CommonName, nodeName, known),
+				"cn":              e.CN,
+				"peer":            e.Peer,
+				"client_id":       e.ClientID,
+				"trusted_ip":      e.TrustedIP,
+				"trusted_port":    e.TrustedPort,
+				"virtual_address": e.VirtualAddress,
+				"bytes_received":  e.BytesReceived,
+				"bytes_sent":      e.BytesSent,
+				"ts":              e.TS,
+				"action":          e.Action,
+				"severity":        e.Severity,
+				"reason":          e.Reason,
+				"ongoing":         e.Ongoing,
 			})
 		}
 		return out

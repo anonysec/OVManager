@@ -84,11 +84,13 @@ var Contract = []ContractRow{
 			"warn_rejects", "events", "last_error",
 		},
 		ResponseItems: []string{
-			"common_name",                                                 // a live_sessions or stale_markers entry
+			"common_name", "client_id", "trusted_ip", "trusted_port", "virtual_address",
+			"bytes_received", "bytes_sent",                               // a live_sessions entry
 			"cn", "peer", "ts", "action", "severity", "reason", "ongoing", // an events entry
 		},
 		ResponseAt: []string{
 			"internal/node/diagnostics.go:sess",
+			"internal/node/management.go:sessionDiagnosticsMap:e",
 			"internal/node/sync.go:cleanNodeSessions:data",
 			"internal/panel/security.go:sess",
 			"internal/panel/security.go:legacyEvents:s",

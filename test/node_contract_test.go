@@ -289,6 +289,18 @@ func structTagJSONKey(field string) string {
 		return "last_error"
 	case "CommonName":
 		return "common_name"
+	case "ClientID":
+		return "client_id"
+	case "TrustedIP":
+		return "trusted_ip"
+	case "TrustedPort":
+		return "trusted_port"
+	case "VirtualAddress":
+		return "virtual_address"
+	case "BytesReceived":
+		return "bytes_received"
+	case "BytesSent":
+		return "bytes_sent"
 	case "CN":
 		return "cn"
 	case "Peer":

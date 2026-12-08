@@ -154,7 +154,13 @@ func filterUserCN(list []SessionEntry, username, nodeName string, names map[stri
 	out := []map[string]any{}
 	for _, s := range list {
 		if resolved(names, s.CommonName, nodeName, known) == username {
-			m := map[string]any{"common_name": s.CommonName, "username": username, "cn": s.CN, "peer": s.Peer, "ts": s.TS, "action": s.Action, "severity": s.Severity, "reason": s.Reason, "ongoing": s.Ongoing}
+			m := map[string]any{
+				"common_name": s.CommonName, "username": username, "cn": s.CN, "peer": s.Peer,
+				"client_id": s.ClientID, "trusted_ip": s.TrustedIP, "trusted_port": s.TrustedPort,
+				"virtual_address": s.VirtualAddress, "bytes_received": s.BytesReceived,
+				"bytes_sent": s.BytesSent, "ts": s.TS, "action": s.Action,
+				"severity": s.Severity, "reason": s.Reason, "ongoing": s.Ongoing,
+			}
 			out = append(out, m)
 		}
 	}

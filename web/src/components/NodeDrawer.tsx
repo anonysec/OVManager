@@ -5,6 +5,7 @@ import {
   FiSave, FiTrash2, FiX, FiZap, FiAlertTriangle, FiInfo,
 } from 'react-icons/fi';
 import apiClient from '../services/api';
+import { formatBytes } from '../utils/format';
 import { errorMessageOf } from '../utils/errorMessage';
 import { fmtDate } from '../utils/time';
 import { downloadBlob } from '../utils/downloadBlob';
@@ -19,6 +20,14 @@ const FOCUSABLE = [
   'select:not([disabled])',
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
+
+const sessionName = (s: any) => s?.username || s?.common_name || '—';
+const sessionID = (s: any) => (s?.username && s?.common_name && s.username !== s.common_name ? `#${s.common_name}` : '');
+const sessionAddress = (s: any) => (
+  s?.trusted_ip
+    ? `${s.trusted_ip}${s.trusted_port ? `:${s.trusted_port}` : ''}`
+    : (s?.peer || '')
+);
 
 const versionAtLeast = (version: string, minimum: string) => {
   const current = String(version).replace(/^v/, '').split('-')[0].split('.').map(Number);
@@ -412,10 +421,10 @@ const NodeDrawer = ({
                   {liveList.map((s: any, i: number) => (
                     <div key={`${s.common_name || i}-${i}`} className="nd-row">
                       <span className="nd-row-dot" />
-                      <span className="nd-row-main">{s.username || s.common_name}</span>
-                      <span className="nd-row-sub">
-                        {s.username && s.common_name && s.username !== s.common_name ? `#${s.common_name}` : ''}
-                        {s.peer ? `${s.username && s.common_name && s.username !== s.common_name ? ' · ' : ''}${s.peer}` : ''}
+                      <span className="nd-row-main">{sessionName(s)}</span>
+                      <span className="nd-row-sub">{[sessionID(s), sessionAddress(s)].filter(Boolean).join(' · ')}</span>
+                      <span className="nd-row-meta" title={`↓ ${formatBytes(s.bytes_received || 0)} · ↑ ${formatBytes(s.bytes_sent || 0)}`}>
+                        {formatBytes((s.bytes_received || 0) + (s.bytes_sent || 0))}
                       </span>
                     </div>
                   ))}

@@ -492,14 +492,20 @@ type usageResponse struct {
 }
 
 type SessionEntry struct {
-	CommonName string `json:"common_name"`
-	CN         string `json:"cn"`
-	Peer       string `json:"peer"`
-	TS         string `json:"ts"`
-	Action     string `json:"action"`
-	Severity   string `json:"severity"`
-	Reason     string `json:"reason"`
-	Ongoing    bool   `json:"ongoing"`
+	CommonName     string `json:"common_name"`
+	CN             string `json:"cn"`
+	Peer           string `json:"peer"`
+	ClientID       string `json:"client_id"`
+	TrustedIP      string `json:"trusted_ip"`
+	TrustedPort    string `json:"trusted_port"`
+	VirtualAddress string `json:"virtual_address"`
+	BytesReceived  int64  `json:"bytes_received"`
+	BytesSent      int64  `json:"bytes_sent"`
+	TS             string `json:"ts"`
+	Action         string `json:"action"`
+	Severity       string `json:"severity"`
+	Reason         string `json:"reason"`
+	Ongoing        bool   `json:"ongoing"`
 }
 
 type EventEntry struct {
