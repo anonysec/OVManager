@@ -737,7 +737,7 @@ func parseTelegramAdminIDs(raw string) ([]int64, error) {
 	for _, f := range fields {
 		id, err := strconv.ParseInt(strings.TrimSpace(f), 10, 64)
 		if err != nil || id <= 0 {
-			return nil, fmt.Errorf("Telegram chat IDs must be positive numeric IDs")
+			return nil, fmt.Errorf("telegram chat IDs must be positive numeric IDs")
 		}
 		if !seen[id] {
 			seen[id] = true
