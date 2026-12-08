@@ -249,13 +249,6 @@
   border-top: 1px solid var(--border);
 }
 
-.uf-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
 .uf-section-title {
   margin: 0;
   color: var(--text-secondary);
@@ -329,61 +322,51 @@
   overflow: hidden;
 }
 
-.uf-expiry-modes {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-}
-
-.uf-expiry-mode {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: calc(var(--radius-md) - 2px);
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--font-size-xs);
-  cursor: pointer;
-}
-
-.uf-expiry-mode:hover {
-  color: var(--text-primary);
-}
-
-.uf-expiry-mode.is-active {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.uf-expiry-mode:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring-shadow);
-}
-
-.uf-expiry-row {
+.uf-date-row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 8px;
   min-width: 0;
 }
 
-.uf-expiry-row .ui-input {
+.uf-date-row .ui-input {
   flex: 1;
   min-width: 0;
 }
 
-.uf-expiry-suffix {
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-  white-space: nowrap;
+.uf-date-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.uf-date-clear:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.uf-date-clear:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-shadow);
 }
 
 .uf-expiry-warn {
   color: var(--warning-text);
+}
+
+.uf-expiry-preview {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .uf-devices {

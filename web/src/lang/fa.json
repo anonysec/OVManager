@@ -833,7 +833,7 @@
   "expiryNever": "هرگز",
   "expiryPickDate": "انتخاب تاریخ",
   "expiryHintDays": "برای بدون انقضا خالی بگذارید.",
-  "expiryHintDate": "برای بدون انقضا خالی بگذارید یا YYYY-MM-DD بنویسید.",
+  "expiryHintDate": "یک تاریخ انتخاب کنید یا برای بدون انقضا خالی بگذارید.",
   "expiryPastDate": "این تاریخ در گذشته است.",
   "expiryDaysInvalid": "یک عدد صحیح از روز وارد کنید یا برای بدون انقضا خالی بگذارید.",
   "modal_expiryMode": "قالب انقضا",

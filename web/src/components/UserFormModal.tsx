@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import apiClient from '../services/api';
 import { useTranslation } from 'react-i18next';
-import { FiCheck, FiCheckCircle, FiCopy, FiPlus } from 'react-icons/fi';
+import { FiCheck, FiCheckCircle, FiCopy, FiPlus, FiX } from 'react-icons/fi';
 import Modal from './Modal';
 import { Button, Field } from './ui';
 import { copyText } from '../utils/clipboard';
 import { userApiPath } from '../utils/userIdentifier';
+import { daysUntil } from '../utils/time';
 
 const bytesFromGB = (value: any) => {
   const cleaned = value?.toString().trim();
@@ -42,15 +43,7 @@ const addDaysLocal = (days: number) => {
   return localDate(date);
 };
 
-const daysUntilLocal = (value: string) => {
-  if (!value) return '';
-  const [year, month, day] = value.split('-').map(Number);
-  if (!year || !month || !day) return '';
-  const target = new Date(year, month - 1, day);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return String(Math.max(0, Math.ceil((target.getTime() - today.getTime()) / 86400000)));
-};
+
 
 const DATE_SHORTCUTS: [string, number][] = [['1d', 1], ['7d', 7], ['30d', 30], ['90d', 90]];
 
@@ -59,8 +52,6 @@ const UserFormModal = ({ user, isOpen, onClose, onSaved, defaults, linkForUser }
   const days = Number(defaults?.days) || 0;
   const defaultLogins = String(defaults?.maxLogins ?? 0);
   const [name, setName] = useState('');
-  const [expiryMode, setExpiryMode] = useState<'days' | 'date'>('days');
-  const [expiryDays, setExpiryDays] = useState(days > 0 ? String(days) : '');
   const [expiryDate, setExpiryDate] = useState(days > 0 ? addDaysLocal(days) : '');
   const [totalTraffic, setTotalTraffic] = useState('');
   const [maxLogins, setMaxLogins] = useState(defaultLogins);
@@ -74,15 +65,11 @@ const UserFormModal = ({ user, isOpen, onClose, onSaved, defaults, linkForUser }
     if (isEdit && user) {
       const date = (user.expiry_date || '').slice(0, 10);
       setExpiryDate(date);
-      setExpiryDays(date ? daysUntilLocal(date) : '');
-      setExpiryMode(date ? 'date' : 'days');
       setTotalTraffic(gbFromBytes(user.total));
       setMaxLogins(user.max_logins === null || user.max_logins === undefined ? '0' : user.max_logins.toString());
       setError('');
     } else if (!isEdit && isOpen) {
       setName('');
-      setExpiryMode('days');
-      setExpiryDays(days > 0 ? String(days) : '');
       setExpiryDate(days > 0 ? addDaysLocal(days) : '');
       setTotalTraffic('');
       setMaxLogins(defaultLogins);
@@ -94,25 +81,12 @@ const UserFormModal = ({ user, isOpen, onClose, onSaved, defaults, linkForUser }
 
   const reset = () => {
     setName('');
-    setExpiryMode('days');
-    setExpiryDays(days > 0 ? String(days) : '');
     setExpiryDate(days > 0 ? addDaysLocal(days) : '');
     setTotalTraffic('');
     setMaxLogins(defaultLogins);
     setError('');
     setCreatedUser(null);
     setCopied(false);
-  };
-
-  const switchExpiryMode = (mode: 'days' | 'date') => {
-    if (mode === expiryMode) return;
-    if (mode === 'date') {
-      const fromDays = expiryDays.trim() !== '' && Number(expiryDays) > 0 ? addDaysLocal(Number(expiryDays)) : expiryDate;
-      setExpiryDate(fromDays);
-    } else {
-      setExpiryDays(daysUntilLocal(expiryDate));
-    }
-    setExpiryMode(mode);
   };
 
   const handleClose = () => {
@@ -125,15 +99,7 @@ const UserFormModal = ({ user, isOpen, onClose, onSaved, defaults, linkForUser }
     setError('');
     setIsLoading(true);
     try {
-      let resolvedExpiry = expiryDate;
-      if (expiryMode === 'days') {
-        const daysValue = expiryDays.trim() === '' ? 0 : Number(expiryDays);
-        if (!Number.isInteger(daysValue) || daysValue < 0) {
-          setError(t('expiryDaysInvalid', 'Enter a whole number of days, or leave it empty for no expiry.'));
-          return;
-        }
-        resolvedExpiry = daysValue > 0 ? addDaysLocal(daysValue) : '';
-      }
+      const resolvedExpiry = expiryDate;
       const parsedLogins = parseInt(maxLogins, 10);
       const payload = {
         name: isEdit ? user.name : name,
@@ -168,8 +134,8 @@ const UserFormModal = ({ user, isOpen, onClose, onSaved, defaults, linkForUser }
   };
 
   const createdLink = createdUser && linkForUser ? linkForUser(createdUser) : '';
-  const pastDate = expiryMode === 'date' && expiryDate !== '' && expiryDate < localDate();
-  const neverExpires = expiryMode === 'days' ? expiryDays.trim() === '' : expiryDate === '';
+  const pastDate = expiryDate !== '' && expiryDate < localDate();
+  const neverExpires = expiryDate === '';
 
   const handleCopyLink = async () => {
     const ok = createdLink ? await copyText(createdLink) : false;
@@ -235,87 +201,56 @@ const UserFormModal = ({ user, isOpen, onClose, onSaved, defaults, linkForUser }
         </div>
 
         <section className="uf-section">
-          <div className="uf-section-head">
-            <h3 className="uf-section-title">{t('modal_expiryDate')}</h3>
-            <div className="uf-expiry-modes" role="group" aria-label={t('modal_expiryMode', 'Expiry format')}>
+          <h3 className="uf-section-title">{t('modal_expiryDate')}</h3>
+          <div className="uf-date-row">
+            <label className="sr-only" htmlFor="uf-expiry-date">{t('modal_expiryDate')}</label>
+            <input
+              id="uf-expiry-date"
+              className="ui-input"
+              type="date"
+              value={expiryDate}
+              onChange={(e) => setExpiryDate(e.target.value)}
+            />
+            {expiryDate !== '' && (
               <button
                 type="button"
-                className={`uf-expiry-mode${expiryMode === 'days' ? ' is-active' : ''}`}
-                aria-pressed={expiryMode === 'days'}
-                onClick={() => switchExpiryMode('days')}
+                className="uf-date-clear"
+                onClick={() => setExpiryDate('')}
+                aria-label={t('expiryNever', 'Never')}
+                title={t('expiryNever', 'Never')}
               >
-                {t('expiryDaysMode', 'Days')}
+                <FiX size={16} aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                className={`uf-expiry-mode${expiryMode === 'date' ? ' is-active' : ''}`}
-                aria-pressed={expiryMode === 'date'}
-                onClick={() => switchExpiryMode('date')}
-              >
-                {t('expiryDateMode', 'Date')}
-              </button>
-            </div>
-          </div>
-          <label className="sr-only" htmlFor={expiryMode === 'days' ? 'uf-expiry-days' : 'uf-expiry-date'}>{t('modal_expiryDate')}</label>
-          <div className="uf-expiry-row">
-            {expiryMode === 'days' ? (
-              <>
-                <input
-                  id="uf-expiry-days"
-                  className="ui-input"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={expiryDays}
-                  onChange={(e) => setExpiryDays(e.target.value)}
-                  placeholder={t('expiryDaysPlaceholder', 'e.g. 30')}
-                />
-                <span className="uf-expiry-suffix">{t('expiryDaysSuffix', 'days')}</span>
-              </>
-            ) : (
-              <input
-                id="uf-expiry-date"
-                className="ui-input"
-                type="date"
-                value={expiryDate}
-                onChange={(e) => setExpiryDate(e.target.value)}
-              />
             )}
           </div>
           <div className="uf-quickrow" role="group" aria-label={t('modal_expiryShortcuts', 'Expiry shortcuts')}>
-            {DATE_SHORTCUTS.map(([label, count]) => (
-              <button
-                key={label}
-                type="button"
-                className={`uf-quick${expiryMode === 'days' && expiryDays === String(count) ? ' is-active' : ''}`}
-                aria-pressed={expiryMode === 'days' && expiryDays === String(count)}
-                onClick={() => {
-                  setExpiryMode('days');
-                  setExpiryDays(String(count));
-                  setExpiryDate('');
-                }}
-              >
-                +{label}
-              </button>
-            ))}
+            {DATE_SHORTCUTS.map(([label, count]) => {
+              const target = addDaysLocal(count);
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  className={`uf-quick${expiryDate === target ? ' is-active' : ''}`}
+                  aria-pressed={expiryDate === target}
+                  onClick={() => setExpiryDate(target)}
+                >
+                  +{label}
+                </button>
+              );
+            })}
             <button
               type="button"
               className={`uf-quick${neverExpires ? ' is-active' : ''}`}
               aria-pressed={neverExpires}
-              onClick={() => {
-                setExpiryMode('days');
-                setExpiryDays('');
-                setExpiryDate('');
-              }}
+              onClick={() => setExpiryDate('')}
             >
               {t('expiryNever', 'Never')}
             </button>
           </div>
-          <p className="ui-field-hint">
-            {expiryMode === 'days'
-              ? t('expiryHintDays', 'Leave empty for no expiry.')
-              : t('expiryHintDate', 'Leave empty for no expiry, or type YYYY-MM-DD.')}
-          </p>
+          <p className="ui-field-hint">{t('expiryHintDate', 'Pick a date, or leave empty for no expiry.')}</p>
+          {expiryDate !== '' && !pastDate && Number.isFinite(daysUntil(expiryDate)) && (
+            <p className="uf-expiry-preview">{t('expiresIn', 'Expires in {{days}} days', { days: daysUntil(expiryDate) })}</p>
+          )}
           {pastDate && <p className="ui-field-hint uf-expiry-warn">{t('expiryPastDate', 'That date is in the past.')}</p>}
         </section>
 

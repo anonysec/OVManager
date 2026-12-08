@@ -833,7 +833,7 @@
   "expiryNever": "永不过期",
   "expiryPickDate": "选择日期",
   "expiryHintDays": "留空表示不过期。",
-  "expiryHintDate": "留空表示不过期，或输入 YYYY-MM-DD。",
+  "expiryHintDate": "选择日期，留空表示不过期。",
   "expiryPastDate": "该日期已过去。",
   "expiryDaysInvalid": "输入整数天数，或留空表示不过期。",
   "modal_expiryMode": "到期格式",

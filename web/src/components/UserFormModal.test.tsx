@@ -62,16 +62,15 @@ describe('UserFormModal', () => {
     expect(payload.max_logins).toBe(0);
   });
 
-  it('converts a day count to a local date', async () => {
+  it('sets the date from a quick expiry chip', async () => {
     renderCreate();
-    fireEvent.change(document.querySelector('#uf-expiry-days') as HTMLInputElement, { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: '+30d' }));
     const payload = await submit();
     expect(payload.expiry_date).toBe(addDaysLocal(30));
   });
 
   it('submits a picked date unchanged', async () => {
     renderCreate();
-    fireEvent.click(screen.getByRole('button', { name: 'Date' }));
     fireEvent.change(document.querySelector('#uf-expiry-date') as HTMLInputElement, { target: { value: '2099-01-01' } });
     const payload = await submit();
     expect(payload.expiry_date).toBe('2099-01-01');

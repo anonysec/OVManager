@@ -833,7 +833,7 @@
   "expiryNever": "Never",
   "expiryPickDate": "Pick a date",
   "expiryHintDays": "Leave empty for no expiry.",
-  "expiryHintDate": "Leave empty for no expiry, or type YYYY-MM-DD.",
+  "expiryHintDate": "Pick a date, or leave empty for no expiry.",
   "expiryPastDate": "That date is in the past.",
   "expiryDaysInvalid": "Enter a whole number of days, or leave it empty for no expiry.",
   "modal_expiryMode": "Expiry format",
