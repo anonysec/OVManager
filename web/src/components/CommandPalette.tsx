@@ -13,7 +13,7 @@ const PAGES = (t: any, isAdmin: any): any[] => [
   { label: t('settingsTabNotifications', 'Settings · Notifications'), path: '/settings?tab=notifications', icon: FiSettings, group: t('navGroupPages', 'Pages') },
   { label: t('settingsTabMaintenance', 'Settings · Backup & system'), path: '/settings?tab=maintenance', icon: FiSettings, group: t('navGroupPages', 'Pages') },
   { label: t('settingsTabInterface', 'Settings · Interface'), path: '/settings?tab=interface', icon: FiSettings, group: t('navGroupPages', 'Pages') },
-  { label: t('navLogs', 'Logs'), path: '/logs', icon: FiFileText, group: t('navGroupPages', 'Pages') },
+  { label: t('navLogs', 'Logs'), path: '/settings?tab=logs', icon: FiFileText, group: t('navGroupPages', 'Pages') },
   { label: t('addNewUser', 'Add user'), path: '/users?add=1', icon: FiPlus, group: t('navGroupPages', 'Pages') },
   ...(isAdmin ? [
     { label: t('navNodes', 'Nodes'), path: '/nodes', icon: FiServer, group: t('navGroupPages', 'Pages') },

@@ -13,7 +13,6 @@ const loadServerStats = () => import('./pages/ServerStats');
 const loadUsers = () => import('./pages/UserManagement');
 const loadNodes = () => import('./pages/NodeManagement');
 const loadSettings = () => import('./pages/Settings');
-const loadLogs = () => import('./pages/Logs');
 const loadSetup = () => import('./pages/SetupWizard');
 
 const loadAuth = () => import('./pages/AuthPage');
@@ -23,7 +22,6 @@ const ServerStats = lazy(loadServerStats);
 const UserManagement = lazy(loadUsers);
 const NodeManagement = lazy(loadNodes);
 const Settings = lazy(loadSettings);
-const Logs = lazy(loadLogs);
 const SetupWizard = lazy(loadSetup);
 
 const link = document.createElement('link');
@@ -81,6 +79,16 @@ const Page = ({ name, children }: { name: string; children: React.ReactNode }) =
     <Suspense fallback={<PageLoader />}>{children}</Suspense>
   </SectionBoundary>
 );
+
+function LegacyLogsRedirect() {
+  const location = useLocation();
+  const current = new URLSearchParams(location.search);
+  const next = new URLSearchParams({ tab: 'logs' });
+  if (current.get('tab')) next.set('logtab', current.get('tab')!);
+  if (current.get('preset')) next.set('logpreset', current.get('preset')!);
+  if (current.get('q')) next.set('logq', current.get('q')!);
+  return <Navigate to={`/settings?${next.toString()}`} replace />;
+}
 
 function App({ onReady }: { onReady?: () => void }) {
   const { isAuthenticated, userRole, claimable, claimPending } = useAuth();
@@ -148,7 +156,7 @@ function App({ onReady }: { onReady?: () => void }) {
             <Route path="users" element={<Page name="users"><UserManagement /></Page>} />
             {Boolean(userRole) && <Route path="nodes" element={<Page name="nodes"><NodeManagement /></Page>} />}
             <Route path="settings" element={<Page name="settings"><Settings /></Page>} />
-            <Route path="logs" element={<Page name="logs"><Logs /></Page>} />
+            <Route path="logs" element={<LegacyLogsRedirect />} />
           </Route>
           <Route path="*" element={firstRun ?? <Navigate to={isAuthenticated ? "/" : "/login"} />} />
         </Routes>

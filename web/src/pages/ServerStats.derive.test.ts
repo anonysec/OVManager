@@ -29,7 +29,7 @@ describe('deriveNotifications TLS burst', () => {
     });
     const alert = out.find((n) => n.id.startsWith('tls-'));
     expect(alert).toBeTruthy();
-    expect(alert?.link).toContain('/logs?preset=errors');
+    expect(alert?.link).toContain('/settings?tab=logs&logpreset=errors');
     expect(alert?.title).toContain('91.133.136.85');
   });
 

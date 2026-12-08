@@ -181,9 +181,6 @@
   --z-nav: 70;             /* sidebar rail (desktop) */
   --z-mobile-nav: 95;      /* bottom tab bar (phone) */
   --z-topbar: 110;         /* sticky topbar */
-  --z-mobile-overlay: 118; /* phone nav backdrop */
-  --z-mobile-drawer: 119;  /* phone off-canvas sidebar */
-  --z-hamburger: 120;      /* hamburger stays above the open phone drawer */
   --z-drawer: 130;         /* node drawer panel + backdrop */
   --z-modal: 200;          /* dialogs */
   --z-popover: 300;        /* dropdowns, row menus */

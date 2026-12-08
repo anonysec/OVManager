@@ -116,7 +116,7 @@ export const deriveNotifications = ({ users, nodes, nodeStatus, serverNotifs, pr
     out.push({
       id: `tls-${topTLSSource.ip}`,
       level: 'warning',
-      link: `/logs?preset=errors&q=${encodeURIComponent(topTLSSource.ip)}`,
+      link: `/settings?tab=logs&logpreset=errors&logq=${encodeURIComponent(topTLSSource.ip)}`,
       title: t('notifTlsBurst', '{{count}} TLS handshake failures from {{ip}}', { count: topTLSSource.count, ip: topTLSSource.ip }),
     });
   }

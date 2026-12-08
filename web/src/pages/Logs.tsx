@@ -39,18 +39,21 @@ const toneClass = (level: string) => level === 'error'
     ? ' log-line--warn'
     : '';
 
-const Logs = () => {
+const Logs = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const { t } = useTranslation();
   const { userRole } = useAuth();
   const { addToast } = useToast();
   const isAdmin = Boolean(userRole);
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const tabParam = searchParams.get('tab');
+  const logTabKey = embedded ? 'logtab' : 'tab';
+  const logPresetKey = embedded ? 'logpreset' : 'preset';
+  const logQueryKey = embedded ? 'logq' : 'q';
+  const tabParam = searchParams.get(logTabKey);
   const activeTab = (tabParam === 'audit' || tabParam === 'security') && isAdmin ? tabParam : 'system';
-  const presetParam = searchParams.get('preset');
+  const presetParam = searchParams.get(logPresetKey);
   const preset: LogPreset = presetParam === 'errors' || presetParam === 'warnings' ? presetParam : 'all';
-  const query = searchParams.get('q') || '';
+  const query = searchParams.get(logQueryKey) || '';
 
   const patchParams = useCallback((mutate: (p: URLSearchParams) => void) => {
     const next = new URLSearchParams(searchParams);
@@ -73,7 +76,7 @@ const Logs = () => {
   });
   const [muted, setMuted] = useState<string[]>(readLegacyMuted);
 
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => { try { localStorage.setItem(LINES_KEY, String(lines)); } catch { /* blocked storage */ } }, [lines]);
   useEffect(() => { try { localStorage.setItem(HIDE_PROBES_KEY, String(hideProbes)); } catch { /* blocked storage */ } }, [hideProbes]);
@@ -127,9 +130,12 @@ const Logs = () => {
     };
   }, [follow, fetchLogs, activeTab]);
 
-  // Keep the tail in view.
+  // Keep the tail in view without scrolling the page (important when Logs is
+  // embedded inside Settings).
   useEffect(() => {
-    if (follow && activeTab === 'system' && bottomRef.current) bottomRef.current.scrollIntoView({ block: 'end' });
+    if (follow && activeTab === 'system' && viewRef.current) {
+      viewRef.current.scrollTop = viewRef.current.scrollHeight;
+    }
   }, [output, follow, activeTab]);
 
   const parsed = useMemo(() => parseLogLines(output), [output]);
@@ -177,6 +183,7 @@ const Logs = () => {
   return (
     <div className="logs-page">
       <PageHeader
+        headingLevel={embedded ? 'h2' : 'h1'}
         title={t('navLogs', 'Logs')}
         subtitle={
           activeTab === 'system'
@@ -214,7 +221,12 @@ const Logs = () => {
             tabs={tabs}
             value={activeTab}
             onChange={(nextTab: string) => {
-              setSearchParams(nextTab === 'system' ? {} : { tab: nextTab });
+              patchParams((p) => {
+                if (nextTab === 'system') p.delete(logTabKey);
+                else p.set(logTabKey, nextTab);
+                p.delete(logPresetKey);
+                p.delete(logQueryKey);
+              });
             }}
             ariaLabel={t('navLogs', 'Logs')}
           />
@@ -237,8 +249,8 @@ const Logs = () => {
               <select
                 value={preset}
                 onChange={(e) => patchParams((p) => {
-                  if (e.target.value === 'all') p.delete('preset');
-                  else p.set('preset', e.target.value);
+                  if (e.target.value === 'all') p.delete(logPresetKey);
+                  else p.set(logPresetKey, e.target.value);
                 })}
               >
                 <option value="all">{t('logsLevelAll', 'All levels')}</option>
@@ -310,7 +322,7 @@ const Logs = () => {
             </div>
           )}
 
-          <div className={`logs-view${error ? ' logs-view--error' : ''}`}>
+          <div ref={viewRef} className={`logs-view${error ? ' logs-view--error' : ''}`}>
             {error ? (
               <div className="logs-error" role="alert">
                 <span>{error}</span>
@@ -361,7 +373,6 @@ const Logs = () => {
             ) : (
               <div className="log-rows-empty" aria-live="polite">{t('logsEmpty', 'No log output')}</div>
             )}
-            <div ref={bottomRef} />
           </div>
         </>
       ) : (

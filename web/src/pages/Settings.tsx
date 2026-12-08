@@ -19,16 +19,32 @@ import GeneralSection from './settings/GeneralSection';
 import SystemSection from './settings/SystemSection';
 import BackupSection from './settings/BackupSection';
 import TelegramSection from './settings/TelegramSection';
+import Logs from './Logs';
 import './Settings.css';
 import './SettingsPage.css';
 
-/* Four tabs, ordered by how often a VPN admin reaches for them:
+/* Five tabs, ordered by how often a VPN admin reaches for them:
    1. Panel          — how the panel and subscriptions are reached. The options
                        you set once and come back to when onboarding.
    2. Notifications  — Telegram bot and which alerts fire.
    3. Backup & system — backups, updates and maintenance.
-   4. Interface      — theme, accent, language, motion and display. */
-const SECTIONS = [
+   4. Interface      — theme, accent, language, motion and display.
+   5. Logs           — system journal, audit and security events. */
+type SettingsSection = {
+  id: string;
+  tab: string;
+  labelKey: string;
+  label: string;
+  descKey: string;
+  desc: string;
+  Component: any;
+  shared?: boolean;
+  bare?: boolean;
+};
+
+const LogsSettings = () => <Logs embedded />;
+
+const SECTIONS: SettingsSection[] = [
   { id: 'general',    tab: 'panel',         labelKey: 'settingsGeneral',    label: 'General',    descKey: 'settingsGeneralDesc',    desc: 'Panel URL path and subscription link prefix', Component: GeneralSection, shared: true },
   { id: 'telegram',   tab: 'notifications', labelKey: 'settingsTelegram',   label: 'Telegram',   descKey: 'settingsTelegramDesc',   desc: 'Bot token, primary chat and admin IDs', Component: TelegramSection, shared: true },
   { id: 'alerts',     tab: 'notifications', labelKey: 'settingsAlerts',     label: 'Alerts',     descKey: 'settingsAlertsDesc',     desc: 'Which alerts to show and how often to refresh', Component: AlertsSection },
@@ -36,6 +52,7 @@ const SECTIONS = [
   { id: 'system',     tab: 'maintenance',   labelKey: 'settingsSystem',     label: 'System',     descKey: 'settingsSystemDesc',     desc: 'Server info and maintenance actions', Component: SystemSection, shared: true },
   { id: 'appearance', tab: 'interface',     labelKey: 'settingsAppearance', label: 'Appearance', descKey: 'settingsAppearanceDesc', desc: 'Theme, accent, language and motion', Component: AppearanceSection },
   { id: 'display',    tab: 'interface',     labelKey: 'settingsDisplay',    label: 'Display',    descKey: 'settingsDisplayDesc',    desc: 'Timezone used for all date and time displays', Component: DisplaySection, shared: true },
+  { id: 'logs',       tab: 'logs',          labelKey: 'navLogs',            label: 'Logs',       descKey: 'settingsLogsDesc',       desc: 'System, audit and security events', Component: LogsSettings, bare: true },
 ];
 
 const TABS = [
@@ -43,6 +60,7 @@ const TABS = [
   { id: 'notifications', labelKey: 'settingsTabNotifications', label: 'Notifications' },
   { id: 'maintenance',   labelKey: 'settingsTabMaintenance',   label: 'Backup & system' },
   { id: 'interface',     labelKey: 'settingsTabInterface',     label: 'Interface' },
+  { id: 'logs',          labelKey: 'navLogs',                  label: 'Logs' },
 ] as const;
 
 const Settings = () => {
@@ -130,14 +148,21 @@ const Settings = () => {
             key={s.id}
             id={`sp-section-${s.id}`}
             className="sp-block"
-            aria-labelledby={`sp-heading-${s.id}`}
+            aria-labelledby={s.bare ? undefined : `sp-heading-${s.id}`}
+            aria-label={s.bare ? t(s.labelKey, s.label) : undefined}
           >
-            <SectionHeader
-              headingId={`sp-heading-${s.id}`}
-              label={t(s.labelKey, s.label)}
-              description={t(s.descKey, s.desc)}
-            />
-            <s.Component {...(s.shared ? { shared: sharedWithReload, onEditingChange: setEditing } : {})} />
+            {s.bare ? (
+              <s.Component />
+            ) : (
+              <>
+                <SectionHeader
+                  headingId={`sp-heading-${s.id}`}
+                  label={t(s.labelKey, s.label)}
+                  description={t(s.descKey, s.desc)}
+                />
+                <s.Component {...(s.shared ? { shared: sharedWithReload, onEditingChange: setEditing } : {})} />
+              </>
+            )}
           </section>
         ))}
       </div>

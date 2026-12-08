@@ -1,11 +1,11 @@
 import './Sidebar.css';
 import { NavLink, useLocation } from 'react-router-dom';
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { IconType } from 'react-icons';
 import { useTranslation } from 'react-i18next';
 import {
   FiHome, FiUsers, FiServer, FiSettings, FiLogOut,
-  FiMenu, FiBarChart2, FiFileText,
+  FiBarChart2,
 } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import { useLive } from '../context/LiveContext';
@@ -28,10 +28,7 @@ const Sidebar = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const { subscribe } = useLive();
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [stats, setStats] = useState({ totalUsers: 0, totalUsage: 0 });
-  const hamburgerRef = useRef<HTMLButtonElement | null>(null);
-  const drawerRef = useRef<HTMLElement | null>(null);
 
   const [logoutOpen, setLogoutOpen] = useState(false);
 
@@ -39,28 +36,6 @@ const Sidebar = () => {
     try { return localStorage.getItem('username') || ''; }
     catch { return ''; }
   }, []);
-
-  useEffect(() => {
-    const onResize = () => {
-      if (window.innerWidth >= 768) setMobileOpen(false);
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  useEffect(() => {
-    if (!mobileOpen) return undefined;
-    drawerRef.current?.querySelector<HTMLElement>('a, button')?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    const trigger = hamburgerRef.current;
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      trigger?.focus();
-    };
-  }, [mobileOpen]);
 
   const fetchStatsWork = useCallback(async () => {
     try {
@@ -107,7 +82,6 @@ const Sidebar = () => {
       { to: '/nodes',   label: t('navNodes',    'Nodes'),    icon: FiServer,             group: t('navGroupManage',   'Manage')   },
     ] : []),
     { to: '/settings',  label: t('navSettings', 'Settings'), icon: FiSettings,           group: t('navGroupSystem',   'System')   },
-    { to: '/logs',      label: t('navLogs',     'Logs'),        icon: FiFileText,       group: t('navGroupSystem',   'System')   },
   ];
 
   const renderNavItem = (item: NavItem, index: number) => (
@@ -119,7 +93,6 @@ const Sidebar = () => {
         to={item.to}
         end={item.end}
         className={isActiveClass(item)}
-        onClick={() => mobileOpen && setMobileOpen(false)}
         aria-label={item.label}
       >
         <item.icon className="sidebar-nav-icon" aria-hidden="true" />
@@ -139,29 +112,9 @@ const Sidebar = () => {
 
   return (
     <>
-      <button
-        ref={hamburgerRef}
-        className="sidebar-hamburger"
-        onClick={() => setMobileOpen(true)}
-        aria-label={t('openNavigation', 'Open navigation')}
-        aria-expanded={mobileOpen}
-        aria-controls="ops-sidebar"
-      >
-        <FiMenu aria-hidden="true" />
-      </button>
-
-      {mobileOpen && (
-        <div className="sidebar-mobile-overlay" onClick={() => setMobileOpen(false)} aria-hidden="true" role="presentation" />
-      )}
-
       {/* Sidebar — full height: the brand lives here, so the top-left corner
           is never an empty notch beside the topbar. */}
-      <aside
-        ref={drawerRef}
-        id="ops-sidebar"
-        className={`ops-sidebar ${mobileOpen ? 'ops-sidebar--mobile ops-sidebar--open' : ''}`}
-        aria-label={t('mainNavigation', 'Main navigation')}
-      >
+      <aside id="ops-sidebar" className="ops-sidebar" aria-label={t('mainNavigation', 'Main navigation')}>
         <div className="sidebar-brand">
           <Logo size={30} />
           <span className="sidebar-brand-text">OV<span className="brand-accent">Manager</span></span>

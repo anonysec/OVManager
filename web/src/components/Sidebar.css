@@ -188,58 +188,11 @@
 
 
 
-/* Drawer layering is global, not Settings-page-specific: the sidebar exists
-   on every route and must sit above the phone bottom nav. */
-.sidebar-mobile-overlay {
-  z-index: var(--z-mobile-overlay);
-}
-
-.ops-sidebar--mobile {
-  z-index: var(--z-mobile-drawer);
-}
-
-.sidebar-hamburger {
-  z-index: var(--z-hamburger);
-}
-
-html[dir="rtl"] .ops-sidebar--mobile {
-  transform: translateX(100%);
-}
-
-html[dir="rtl"] .ops-sidebar--mobile.ops-sidebar--open {
-  transform: translateX(0);
-}
-
-/* No RTL overrides needed for the main column or topbar: logical properties
-   (margin-inline-start / inset-inline-start) flip with dir automatically. The
-   physical versions that used to live here also carried a stale 60px rail. */
-
-/* ── Phone: off-canvas sidebar + hamburger (no overlap) ────────────────
-   767.98px matches the JS threshold (innerWidth < 768); the old 900px value
-   hid the rail while JS still laid out a desktop gutter. */
+/* Phone: the desktop rail is removed entirely; navigation lives in the
+   bottom bar. */
 @media (max-width: 767.98px) {
-  .ops-topbar-minimal.ops-topbar-minimal {
-    inset-inline: 0;
-  }
-
-  .ops-main-container.ops-main-container {
-    margin-inline: 0;
-  }
-
-  .ops-sidebar:not(.ops-sidebar--mobile) {
-    transform: translateX(-100%);
-  }
-
-  html[dir="rtl"] .ops-sidebar:not(.ops-sidebar--mobile) {
-    transform: translateX(100%);
-  }
-
-  .sidebar-hamburger {
-    min-width: 44px;
-    min-height: 44px;
-    width: 44px;
-    height: 44px;
-    display: flex;
+  .ops-sidebar {
+    display: none;
   }
 }
 

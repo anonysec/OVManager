@@ -720,44 +720,6 @@
 /* translateX has no logical form, so the off-screen direction is spelled out:
    the drawer lives on the inline-end, which is the left in RTL. */
 
-.sidebar-hamburger {
-  display: none;
-  position: fixed;
-  top: 12px;
-  inset-inline-start: 12px;
-  z-index: var(--z-hamburger);
-  width: 44px;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-2, var(--background-secondary));
-  border: 1px solid var(--line, var(--border-color));
-  border-radius: 10px;
-  color: var(--text, var(--text-primary));
-  cursor: pointer;
-}
-
-.sidebar-hamburger:hover {
-  background: var(--accent-color-transparent, rgba(255, 122, 30, 0.12));
-  border-color: var(--accent-color, var(--orange));
-}
-
-.sidebar-hamburger svg {
-  width: 24px;
-  height: 24px;
-}
-
-.sidebar-mobile-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: var(--z-mobile-overlay);
-}
-
-
-
-
-
 .sidebar-footer {
   display: flex;
   flex-direction: column;
@@ -891,16 +853,7 @@
   height: var(--topbar-h);
 }
 
-/* Sidebar starts below the topbar on mobile too */
 @media (max-width: 767.98px) {
-  .ops-sidebar {
-    top: var(--topbar-h);
-  }
-  .sidebar-hamburger {
-    top: 10px;
-    inset-inline-start: 10px;
-    z-index: 105; /* above sidebar, below topbar */
-  }
   .ops-main-content,
   .ops-main-content--mobile {
     margin-inline: 0;
@@ -1351,25 +1304,12 @@ input[type="checkbox"]:focus-visible,
   /* The dashboard node table is too wide for a phone panel — make it scroll
      inside its own box instead of blowing up the whole page width. */
 
-  /* One-row topbar on phones: [hamburger][brand][…userbar…]. The brand keeps
-     a visible wordmark and a small inline-start padding (logical, so it
-     mirrors in RTL) so search/lang/theme/bell all fit on the same line. */
+  /* One-row topbar on phones: [brand][…userbar…]. The brand keeps a visible
+     wordmark and inline-start padding so search/lang/theme/bell fit. */
   .ops-topbar-minimal {
     min-height: 60px;
-    padding-inline: 56px 12px;
+    padding-inline: 12px;
     padding-block: 9px;
-  }
-
-  .sidebar-hamburger {
-    top: 10px;
-    inset-inline-start: 8px;
-    width: 40px;
-    height: 40px;
-  }
-
-  html[dir="rtl"] .sidebar-hamburger {
-    left: auto;
-    right: 8px;
   }
 
   .ops-topbar-minimal .ops-userbar {

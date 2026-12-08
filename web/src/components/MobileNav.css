@@ -29,6 +29,10 @@
     justify-content: center;
     min-width: 0;
     min-height: 50px;
+    background: transparent;
+    appearance: none;
+    font-family: inherit;
+    cursor: pointer;
     flex-direction: column;
     gap: 4px;
     padding: 5px 3px;

@@ -162,14 +162,12 @@ const DashboardLayout = () => {
       '/nodes': t('navNodes', 'Nodes'),
       '/admins': t('navAdmins', 'Admins'),
       '/settings': t('navSettings', 'Settings'),
-      '/logs': t('navLogs', 'Logs'),
       '/setup': t('setupTitle', 'Setup wizard'),
     };
     if (map[pathname]) return map[pathname];
     if (pathname.startsWith('/users')) return t('navUsers', 'Users');
     if (pathname.startsWith('/nodes')) return t('navNodes', 'Nodes');
     if (pathname.startsWith('/admins')) return t('navAdmins', 'Admins');
-    if (pathname.startsWith('/logs')) return t('navLogs', 'Logs');
     if (pathname.startsWith('/settings')) return t('navSettings', 'Settings');
     if (pathname.startsWith('/setup')) return t('setupTitle', 'Setup wizard');
     return t('navHome', 'Home');
@@ -398,7 +396,7 @@ const DashboardLayout = () => {
           <RouteProgress />
           <a href="#main-content" className="skip-link" onClick={skipToContent}>{t('skipToContent', 'Skip to content')}</a>
 
-          <Sidebar />
+          {!isMobile && <Sidebar />}
 
           <div className={`ops-main-container${isMobile ? ' ops-main-container--mobile' : ''}`}>
             <header className="ops-topbar-minimal" role="banner">
@@ -481,7 +479,7 @@ const DashboardLayout = () => {
                       )
                     ) : (
                       activeNotifications.map((n, i) => {
-                        let href = '/logs';
+                        let href = '/settings?tab=logs';
                         if (n.id?.startsWith('node-')) {
                           href = `/nodes?node=${n.id.replace('node-', '')}`;
                         } else if (n.id === 'quota-over') {
@@ -491,7 +489,7 @@ const DashboardLayout = () => {
                         } else if (n.id?.startsWith('exp-') || n.id?.startsWith('inact-') || n.id?.startsWith('quota-')) {
                           href = `/users?user=${n.id.replace(/^(exp|inact|quota)-/, '')}`;
                         } else if (n.id === 'auth') {
-                          href = '/logs?tab=audit';
+                          href = '/settings?tab=logs&logtab=audit';
                         }
                         return (
                           <Link key={n.id ?? i} to={href} className={`notification-item ${levelClass(n.level)}`} onClick={() => setNotifOpen(false)}>

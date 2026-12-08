@@ -17,11 +17,10 @@ describe('responsive breakpoints', () => {
     expect(Number(m![1])).toBe(Math.ceil(PHONE_MAX));
   });
 
-  it('Sidebar closes its drawer at the same threshold', () => {
+  it('Sidebar has no phone drawer to close', () => {
     const src = read('components/Sidebar.tsx');
-    const m = /window\.innerWidth\s*>=\s*(\d+)/.exec(src);
-    expect(m, 'expected an `innerWidth >= N` reset').toBeTruthy();
-    expect(Number(m![1])).toBe(Math.ceil(PHONE_MAX));
+    expect(src).not.toContain('sidebar-hamburger');
+    expect(src).not.toContain('sidebar-mobile-overlay');
   });
 
   it('no stylesheet keeps a stale phone breakpoint', () => {

@@ -951,5 +951,6 @@
   "cleanupOlderThanHint": "0 = no age limit.",
   "cleanupNoMatches": "No users match this filter.",
   "cleanupDeleteBtn": "Delete matched users",
-  "roleAdministrator": "Administrator"
+  "roleAdministrator": "Administrator",
+  "settingsLogsDesc": "System, audit and security events"
 }
