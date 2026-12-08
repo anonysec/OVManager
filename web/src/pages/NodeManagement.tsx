@@ -13,7 +13,6 @@ import apiClient from '../services/api';
 import { asList } from '../utils/apiData';
 import { downloadBlob } from '../utils/downloadBlob';
 import { DATA_REFRESH_SEC } from '../utils/notifPrefs';
-import { nodeMeta } from '../utils/geo';
 import { errorMessageOf } from '../utils/errorMessage';
 import { createQueuedRefresh } from '../utils/queuedRefresh';
 import {
@@ -162,8 +161,7 @@ const NodeManagement = () => {
     return nodes.filter((n) => {
       if (statusFilter !== 'all' && healthOf(n) !== statusFilter) return false;
       if (!term) return true;
-      const meta = nodeMeta(n);
-      const hay = `${n.name || ''} ${n.address || ''} ${n.protocol || ''} ${meta.name || ''} ${n.country_code || ''}`.toLowerCase();
+      const hay = `${n.name || ''} ${n.address || ''} ${n.protocol || ''}`.toLowerCase();
       return hay.includes(term);
     });
   }, [nodes, searchTerm, statusFilter, healthOf]);
@@ -354,7 +352,6 @@ const NodeManagement = () => {
             const live = Number(info?.session_diagnostics?.live_count ?? info?.live_count ?? 0);
             const version = info?.node_info?.version;
             const tls = tlsMeta(info?.tls_mode, t);
-            const meta = nodeMeta(node);
             // Health mapping per MASTER: ok → success, unreachable-but-enabled →
             // warning, disabled/off → danger (three states stay distinct).
             const liveUp = liveOnline[node.name];
@@ -390,10 +387,7 @@ const NodeManagement = () => {
                         {node.name}
                       </button>
                     </span>
-                    <span className="nm-sub">
-                      {nodeEndpoint(node)}
-                      {meta.name ? ` · ${meta.name}` : ''}
-                    </span>
+                    <span className="nm-sub">{nodeEndpoint(node)}</span>
                   </div>
                   <div className="nm-chips">
                     <Badge tone="neutral">{transport} · {node.ovpn_port ?? '—'}</Badge>

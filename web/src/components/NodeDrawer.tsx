@@ -6,7 +6,6 @@ import {
 } from 'react-icons/fi';
 import apiClient from '../services/api';
 import { formatBytes } from '../utils/format';
-import { CODES } from '../utils/geo';
 import { errorMessageOf } from '../utils/errorMessage';
 import { fmtDate } from '../utils/time';
 import { downloadBlob } from '../utils/downloadBlob';
@@ -86,7 +85,6 @@ const NodeDrawer = ({
     ovpn_port: node?.ovpn_port || 1194,
     protocol: node?.protocol || 'udp',
     tunnel_address: node?.tunnel_address || '',
-    country_code: node?.country_code || '',
     key: '',
     cert: '',
   });
@@ -111,7 +109,6 @@ const NodeDrawer = ({
         ovpn_port: node.ovpn_port || 1194,
         protocol: node.protocol || 'udp',
         tunnel_address: node.tunnel_address || '',
-        country_code: node.country_code || '',
         key: '',
         cert: '',
       });
@@ -204,7 +201,6 @@ const NodeDrawer = ({
       ovpn_port: Number(formData.ovpn_port),
       protocol: formData.protocol || 'udp',
       tunnel_address: formData.tunnel_address.trim() || null,
-      country_code: formData.country_code || null,
       status: enabled,
     };
     if (formData.key.trim()) payload.key = formData.key.trim();
@@ -464,17 +460,6 @@ const NodeDrawer = ({
                   </Field>
                   <Field label={t('ovpnPort', 'OpenVPN port')}>
                     <input type="number" name="ovpn_port" value={formData.ovpn_port} onChange={handleFormChange} min="1" max="65535" />
-                  </Field>
-                </div>
-
-                <div style={{ marginTop: '8px' }}>
-                  <Field label={t('nodeCountry', 'Country')}>
-                    <select name="country_code" value={formData.country_code} onChange={handleFormChange}>
-                      <option value="">{t('nodeCountryAuto', 'Auto-detect from IP')}</option>
-                      {Object.entries(CODES).map(([code, entry]) => (
-                        <option key={code} value={code}>{entry.name}</option>
-                      ))}
-                    </select>
                   </Field>
                 </div>
 

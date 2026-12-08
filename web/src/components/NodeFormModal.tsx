@@ -4,13 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { FiPlus, FiWifi } from 'react-icons/fi';
 import Modal from './Modal';
 import { Button, Field } from './ui';
-import { CODES } from '../utils/geo';
 import './NodeFormModal.css';
 
 const BLANK = {
   name: '', address: '', tunnel_address: '', protocol: 'udp',
   ovpn_port: 1194, port: 2083, key: '', cert: '', status: true,
-  country_code: '',
 };
 
 const errorText = (err: any, fallback: any) => {
@@ -40,7 +38,6 @@ const NodeFormModal = ({ node, isOpen, onClose, onSaved }: { node?: any; isOpen?
         name: node.name || '', address: node.address || '', tunnel_address: node.tunnel_address || '',
         protocol: node.protocol || 'udp', ovpn_port: node.ovpn_port || 1194, port: node.port || 2083,
         key: '', cert: '', status: node.status === 'active' || node.status === true,
-        country_code: node.country_code || '',
       });
     } else if (!isEdit && !isOpen) {
       setFormData(BLANK);
@@ -82,7 +79,6 @@ const NodeFormModal = ({ node, isOpen, onClose, onSaved }: { node?: any; isOpen?
       protocol: formData.protocol || 'udp',
       ovpn_port: Number(formData.ovpn_port),
       port: Number(formData.port),
-      country_code: (formData.country_code || '').trim() || null,
     };
     if (isEdit) {
       payload.status = Boolean(formData.status);
@@ -202,18 +198,6 @@ const NodeFormModal = ({ node, isOpen, onClose, onSaved }: { node?: any; isOpen?
             </Field>
           </div>
           {!isEdit && <p className="nf-note">{t('nodeDefaultsNote', 'New nodes default to UDP — change it if the installer used TCP.')}</p>}
-        </fieldset>
-
-        <fieldset className="nf-section">
-          <legend className="nf-legend">{t('nodeSectionLocation', 'Location')}</legend>
-          <Field label={t('nodeCountry', 'Country')} hint={t('nodeCountryHint', 'Leave on auto-detect unless the lookup is wrong — a manual pick always wins.')}>
-            <select name="country_code" value={formData.country_code} onChange={handleChange}>
-              <option value="">{t('nodeCountryAuto', 'Auto-detect from IP')}</option>
-              {Object.entries(CODES).map(([code, entry]) => (
-                <option key={code} value={code}>{entry.name}</option>
-              ))}
-            </select>
-          </Field>
         </fieldset>
 
         <fieldset className="nf-section">
