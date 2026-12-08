@@ -281,12 +281,21 @@ html[data-theme="light"] .topbar-search-trigger kbd {
     height: 28px;
   }
 
-  .ops-userbar {
+  .ops-topbar-minimal .ops-userbar {
     gap: 0;
     padding: 2px;
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--surface-2);
+  }
+
+  .ops-topbar-minimal .ops-live-stat {
+    gap: 4px;
+    padding: 0 5px;
+    border: 0;
+    background: transparent;
+    font-size: var(--font-size-2xs);
+    font-weight: 700;
   }
 
   .ops-topbar-minimal .ops-userbar .icon-btn,
@@ -323,7 +332,7 @@ html[data-theme="light"] .topbar-search-trigger kbd {
   }
 }
 
-@media (max-width: 359.98px) {
+@media (max-width: 389.98px) {
   .ops-topbar-minimal {
     gap: 6px;
     padding-inline: 10px;
@@ -349,5 +358,15 @@ html[data-theme="light"] .topbar-search-trigger kbd {
     min-width: 40px;
     height: 40px;
     min-height: 40px;
+  }
+}
+
+@media (max-width: 349.98px) {
+  .topbar-brand span {
+    display: none;
+  }
+
+  .topbar-brand {
+    gap: 0;
   }
 }

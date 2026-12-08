@@ -36,21 +36,14 @@
 .ops-live-stat {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
+  gap: 5px;
+  padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   color: var(--text-secondary);
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
 }
-.ops-live-sub {
-  margin-inline-start: 1px;
-  color: var(--text-muted);
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-semibold);
-}
-
 .ops-live-dot {
   inline-size: 7px;
   block-size: 7px;

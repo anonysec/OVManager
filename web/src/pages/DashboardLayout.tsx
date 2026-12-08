@@ -49,7 +49,7 @@ const LiveOnlineStat = () => {
     });
     setOnline({ users, sessions });
   }), [subscribe]);
-  if (online === null) return null;
+  if (online === null || online.users === 0) return null;
   const label = t('liveUsersOnlineDetail', '{{users}} users, {{sessions}} connections online (live)', {
     users: online.users,
     sessions: online.sessions,
@@ -58,9 +58,6 @@ const LiveOnlineStat = () => {
     <span className="ops-live-stat" title={label} aria-label={label}>
       <span className="ops-live-dot" aria-hidden="true" />
       {online.users}
-      {online.sessions !== online.users && (
-        <span className="ops-live-sub">({online.sessions})</span>
-      )}
     </span>
   );
 };
