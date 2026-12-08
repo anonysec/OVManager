@@ -408,13 +408,6 @@
   font-weight: 600;
 }
 
-.modal-form-quickrow {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-
 @media (max-width: 767.98px) {
   .dt-hide-mobile {
     display: none;

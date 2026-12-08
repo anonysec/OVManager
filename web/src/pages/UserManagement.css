@@ -373,6 +373,7 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  grid-column: 1 / -1;
 }
 
 /* Device-count presets (1 / 2 / ∞) as three equal cards. */
@@ -433,6 +434,16 @@
   gap: var(--space-2);
 }
 
+.uf-form .uf-footer {
+  position: sticky;
+  bottom: -22px;
+  z-index: 2;
+  margin: 2px -22px -22px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-1);
+}
+
 /* ── Responsive ──────────────────────────────────────────────────── */
 @media (max-width: 900px) {
   .um-stats {
@@ -461,11 +472,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .uf-footer {
-    flex-direction: column-reverse;
+  .uf-form .uf-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 
-  .uf-footer .ui-btn {
+  .uf-form .uf-footer .ui-btn {
     width: 100%;
   }
 }
@@ -730,39 +742,6 @@ input[type="checkbox"]:indeterminate::after {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal, 400);
   white-space: nowrap;
-}
-
-.extend-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.extend-summary strong {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-/* Phone: session diagnostics have four short columns; let them fit the modal
-   instead of forcing the legacy 720px table width. */
-.list-table.sessions-table {
-  min-width: 0;
-}
-
-@media (max-width: 599.98px) {
-  .list-table.sessions-table th,
-  .list-table.sessions-table td {
-    padding: 7px 6px;
-    font-size: var(--font-size-xs);
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
 }
 
 /* The avatar doubles as the row selector in the table and the phone cards. */

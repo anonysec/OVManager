@@ -1,41 +1,140 @@
-/* On top of the existing .node-pick-* skin in styles.css. */
+/* Node picker — download one user's .ovpn from a node. */
 
-.node-pick-item:focus-visible {
-  outline: none;
-  border-color: var(--focus-ring);
-  box-shadow: var(--focus-ring-shadow);
+.np-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.node-pick-item:disabled {
+.np-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.np-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.np-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.np-item:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.np-item.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.np-item:disabled {
   cursor: not-allowed;
   opacity: 0.65;
 }
 
-.npi-chip {
-  flex: 0 0 auto;
+.np-item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-shadow);
 }
 
-.npi-body {
+.np-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+}
+
+.np-item.is-active .np-icon {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.np-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
   min-width: 0;
 }
 
-@media (max-width: 599.98px) {
-  .npi-chip {
-    display: none;
-  }
+.np-name {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+.np-addr {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--font-size-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-/* ---- Node picker (the subscription/download "sub page") ---- */
-.node-pick { display: flex; flex-direction: column; gap: 14px; }
-.node-pick-hint { color: var(--muted); font-size: var(--font-size-sm); margin: 0; }
-.node-pick-loading, .node-pick-empty { padding: 14px; border: 1px dashed var(--line); border-radius: 12px; text-align: center; color: var(--muted); }
-.node-pick-list { display: flex; flex-direction: column; gap: 10px; }
-.node-pick-item { display: flex; align-items: center; gap: 12px; text-align: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(125,135,150,.06); color: var(--text); cursor: pointer; transition: all .12s ease; }
-.node-pick-item:hover { border-color: var(--orange); }
-.node-pick-item.active { border-color: var(--orange); background: rgba(255,122,30,.10); }
-.npi-ico { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: rgba(17,211,233,.14); color: var(--cyan); }
-.npi-body { display: flex; flex-direction: column; flex: 1; }
-.npi-name { font-weight: 700; }
-.npi-addr { font-size: 12px; color: var(--muted); }
-.npi-check { color: var(--orange); display: grid; place-items: center; }
+.np-check {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--accent-text);
+}
+
+.np-state {
+  padding: 18px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+.np-error {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-size: var(--font-size-xs);
+}
+
+.np-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: 2px -22px -22px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-1);
+}
+
+@media (max-width: 599.98px) {
+  .np-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .np-actions .ui-btn {
+    width: 100%;
+  }
+}

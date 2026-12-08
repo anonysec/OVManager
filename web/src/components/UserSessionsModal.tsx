@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import Modal from './Modal';
+import { Button } from './ui';
+import './UserSessionsModal.css';
 
 type UserSessionsModalProps = {
   isOpen: boolean;
@@ -47,30 +49,41 @@ const UserSessionsModal = ({ isOpen, user, data, loading, disconnecting = false,
   const active = Number(data?.active_connections ?? data?.totals?.live_count ?? 0);
   const maxLogins = Number(data?.max_logins ?? 0);
   const max = data?.max_logins === 0 ? '∞' : (data?.max_logins ?? '—');
-  // Same rule as the users table: an extra row is a session the node has not
-  // reaped yet (failed/expired), not an admitted device over the limit.
   const pending = maxLogins > 0 && active > maxLogins ? active - maxLogins : 0;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`${t('sessionsTitle', 'Login Diagnostics')} — ${user?.name || ''}`} size="large">
-      {error && <div className="error-message" role="alert">{error}</div>}
-      {loading ? <p>{t('loading', 'Loading...')}</p> : (
+    <Modal isOpen={isOpen} onClose={onClose} title={`${t('sessionsTitle', 'User sessions')} — ${user?.name || ''}`} size="large">
+      {error && <div className="us-error" role="alert">{error}</div>}
+      {loading ? (
+        <p className="us-empty">{t('loading', 'Loading...')}</p>
+      ) : (
         <>
-          <div className="diagnostic-summary">
-            <span className="status-active">
-              {t('activeMax', 'Active / Max')}: {pending > 0 ? `${maxLogins}/${maxLogins}` : `${active}/${max}`}
+          <div className="us-summary">
+            <div className="us-fact">
+              <span className="us-label">{t('activeMax', 'Active / Max')}</span>
+              <strong>{pending > 0 ? `${maxLogins}/${maxLogins}` : `${active}/${max}`}</strong>
               {pending > 0 && (
-                <span className="sessions-pending" title={t('limitPendingHint', '{{count}} extra session(s) are still registered by the node (failed or expired connections). They are released automatically; new connections are admitted up to the limit.', { count: pending })}>
-                  {' '}{t('limitPendingCount', '+{{count}} pending', { count: pending })}
-                </span>
+                <small className="us-pending" title={t('limitPendingHint', '{{count}} extra session(s) are still registered by the node (failed or expired connections). They are released automatically; new connections are admitted up to the limit.', { count: pending })}>
+                  {t('limitPendingCount', '+{{count}} pending', { count: pending })}
+                </small>
               )}
-            </span>
-            <span>{t('mode', 'Mode')}: {data?.mode || '-'}</span>
-            <span>{t('policy', 'Policy')}: {policy || '-'}</span>
-            <span>{t('registry', 'Registry')}: {registryUnavailable ? t('unavailable', 'Unavailable') : fmt(registry.length)}</span>
+            </div>
+            <div className="us-fact">
+              <span className="us-label">{t('mode', 'Mode')}</span>
+              <strong>{data?.mode || '—'}</strong>
+            </div>
+            <div className="us-fact">
+              <span className="us-label">{t('policy', 'Policy')}</span>
+              <strong>{policy || '—'}</strong>
+            </div>
+            <div className="us-fact">
+              <span className="us-label">{t('registry', 'Registry')}</span>
+              <strong>{registryUnavailable ? t('unavailable', 'Unavailable') : fmt(registry.length)}</strong>
+            </div>
           </div>
+
           {hasPartialDiagnostics && (
-            <p className="diagnostic-partial" role="status">
+            <p className="us-alert" role="status">
               {unavailableNodeCount > 0
                 ? t('nodeDiagnosticsPartial', '{{unavailable}} of {{total}} nodes could not provide diagnostics; counts include reachable nodes only.', {
                   unavailable: unavailableNodeCount,
@@ -79,64 +92,64 @@ const UserSessionsModal = ({ isOpen, user, data, loading, disconnecting = false,
                 : t('nodeDiagnosticsIncomplete', 'Node diagnostics are incomplete; counts may be partial.')}
             </p>
           )}
-          {showRecommendation && <p className="diagnostic-recommendation">{recommendation}</p>}
+          {showRecommendation && <p className="us-note">{recommendation}</p>}
 
-          <h4>{t('node', 'Node')} sessions</h4>
-          <div className="table-container" style={{ maxHeight: 340, overflow: 'auto' }}>
-            <table className="list-table sessions-table">
-              <thead>
-                <tr>
-                  <th>{t('node', 'Node')}</th>
-                  <th>{t('commonName', 'Common name')}</th>
-                  <th>{t('liveSessions', 'Live')}</th>
-                  <th>{t('authErrors', 'Auth events')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {nodeRows.length ? nodeRows.map((n: any, i: number) => (
-                  <tr key={`${n.node}-${i}`}>
-                    <td>{n.node}</td>
-                    <td>{n.common_name}</td>
-                    <td>{fmt(n.live_count)}</td>
-                    <td>{fmt(n.auth_events)}</td>
-                  </tr>
-                )) : <tr><td colSpan={4} style={{ textAlign: 'center', color: 'var(--muted)' }}>{t('noNodeSessions', 'No node sessions.')}</td></tr>}
-              </tbody>
-            </table>
-          </div>
-
-          <h4>{t('registry', 'Global registry')}</h4>
-          {registryUnavailable ? (
-            <p style={{ textAlign: 'center', color: 'var(--muted)' }}>
-              {t('registryUnavailable', 'The panel does not currently collect global registry data.')}
-            </p>
-          ) : (
-            <div className="table-container" style={{ maxHeight: 280, overflow: 'auto' }}>
-              <table className="list-table sessions-table">
-                <thead>
-                  <tr>
-                    <th>{t('commonName', 'Common name')}</th>
-                    <th>{t('lastSeen', 'Last seen')}</th>
-                    <th>{t('node', 'Node')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {registry.length ? registry.map((r: any, i: number) => (
-                    <tr key={`${r.common_name}-${r.updated_at || r.created_at_utc}-${i}`}>
-                      <td>{r.common_name}</td>
-                      <td>{r.updated_at ? new Date(r.updated_at * 1000).toLocaleString() : (r.created_at_utc ? new Date(r.created_at_utc).toLocaleString() : '—')}</td>
-                      <td>{r.node_name || r.node || '-'}</td>
-                    </tr>
-                  )) : <tr><td colSpan={3} style={{ textAlign: 'center', color: 'var(--muted)' }}>{t('noRegistryEntries', 'No registry entries.')}</td></tr>}
-                </tbody>
-              </table>
+          <section className="us-section">
+            <div className="us-section-head">
+              <h3>{t('node', 'Node')} sessions</h3>
+              <span className="us-count">{nodeRows.length}</span>
             </div>
-          )}
+            {nodeRows.length ? (
+              <div className="us-rows">
+                {nodeRows.map((n: any, i: number) => (
+                  <div className="us-node" key={`${n.node}-${i}`}>
+                    <span className="us-node-name">{n.node}</span>
+                    <span className="us-node-user" title={n.common_name}>{n.common_name}</span>
+                    <span className="us-node-stat">
+                      <b>{fmt(n.live_count)}</b>
+                      <small>{t('liveSessions', 'Live')}</small>
+                    </span>
+                    <span className="us-node-stat">
+                      <b>{fmt(n.auth_events)}</b>
+                      <small>{t('authErrors', 'Auth events')}</small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="us-empty">{t('noNodeSessions', 'No node sessions.')}</p>
+            )}
+          </section>
+
+          <section className="us-section">
+            <div className="us-section-head">
+              <h3>{t('registry', 'Global registry')}</h3>
+              {!registryUnavailable && <span className="us-count">{registry.length}</span>}
+            </div>
+            {registryUnavailable ? (
+              <p className="us-empty">{t('registryUnavailable', 'The panel does not currently collect global registry data.')}</p>
+            ) : registry.length ? (
+              <div className="us-rows">
+                {registry.map((r: any, i: number) => (
+                  <div className="us-registry-row" key={`${r.common_name}-${r.updated_at || r.created_at_utc}-${i}`}>
+                    <span className="us-registry-name">{r.common_name}</span>
+                    <span className="us-registry-node">{r.node_name || r.node || '—'}</span>
+                    <span className="us-registry-time">
+                      {r.updated_at ? new Date(r.updated_at * 1000).toLocaleString() : (r.created_at_utc ? new Date(r.created_at_utc).toLocaleString() : '—')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="us-empty">{t('noRegistryEntries', 'No registry entries.')}</p>
+            )}
+          </section>
         </>
       )}
-      <div className="modal-footer">
-        <button type="button" className="btn btn-secondary" onClick={onRefresh} disabled={loading || disconnecting}>{t('refresh', 'Refresh')}</button>
-        <button type="button" className="btn btn-danger" onClick={onDisconnect} disabled={loading || disconnecting || active === 0}>{t('disconnect', 'Disconnect sessions')}</button>
+
+      <div className="us-actions">
+        <Button variant="ghost" onClick={onRefresh} disabled={loading || disconnecting}>{t('refresh', 'Refresh')}</Button>
+        <Button variant="danger" onClick={onDisconnect} disabled={loading || disconnecting || active === 0}>{t('disconnect', 'Disconnect sessions')}</Button>
       </div>
     </Modal>
   );

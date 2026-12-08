@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import apiClient from '../services/api';
 import { useTranslation } from 'react-i18next';
-import LoadingButton from './LoadingButton';
 import Modal from './Modal';
-import { Badge } from './ui';
+import { Badge, Button } from './ui';
 import { FiServer, FiDownload, FiCheck } from 'react-icons/fi';
 import './SelectNodeForDownloadModal.css';
 import { userIdentifierSegment } from '../utils/userIdentifier';
@@ -92,8 +91,8 @@ const SelectNodeForDownloadModal = ({ user, isOpen, onClose }: { user?: any; isO
         try {
           const errorData = JSON.parse(text);
           const friendly = new Error(errorData.detail || errorData.msg || t('downloadJsonInstead', 'Server returned JSON instead of an OVPN profile.'));
-            (friendly as any).isFriendly = true;
-            throw friendly;
+          (friendly as any).isFriendly = true;
+          throw friendly;
         } catch (jsonError: any) {
           if (jsonError?.isFriendly) throw jsonError;
           throw new Error(t('downloadJsonInstead', 'Server returned JSON instead of an OVPN profile.'), { cause: jsonError });
@@ -113,51 +112,53 @@ const SelectNodeForDownloadModal = ({ user, isOpen, onClose }: { user?: any; isO
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`${t('downloadConfigFromNode')} — ${user?.name || ''}`} size="medium">
-      <div className="node-pick" aria-busy={isLoadingNodes}>
-        <p className="node-pick-hint">{t('downloadSourceHint', 'Choose a node to pull the OpenVPN profile from.')}</p>
+    <Modal isOpen={isOpen} onClose={onClose} title={`${t('downloadConfig', 'Get Config')} — ${user?.name || ''}`} size="medium">
+      <div className="np-page" aria-busy={isLoadingNodes}>
+        <p className="np-hint">{t('downloadSourceHint', 'Choose a node to pull the OpenVPN profile from.')}</p>
 
         {isLoadingNodes ? (
-          <div className="node-pick-loading" role="status">{t('loadingNodesDots', 'Loading nodes...')}</div>
+          <div className="np-state" role="status">{t('loadingNodesDots', 'Loading nodes...')}</div>
         ) : nodes.length === 0 ? (
-          <div className="node-pick-empty">{t('noNodesAvailable', 'No active nodes available for download.')}</div>
+          <div className="np-state">{t('noNodesAvailable', 'No active nodes available for download.')}</div>
         ) : (
-          <div className="node-pick-list" aria-busy={isDownloading}>
+          <div className="np-list">
             {nodes.map((node) => {
               const active = String(selectedNodeId) === String(node.id);
               return (
                 <button
                   type="button"
                   key={node.id}
-                  className={`node-pick-item${active ? ' active' : ''}`}
+                  className={`np-item${active ? ' is-active' : ''}`}
                   onClick={() => setSelectedNodeId(String(node.id))}
                   disabled={isDownloading}
                   aria-pressed={active}
                 >
-                  <span className="npi-ico"><FiServer /></span>
-                  <span className="npi-body">
-                    <span className="npi-name">{node.name}</span>
-                    <span className="npi-addr">{node.address} · {t('port', 'Port')} {node.ovpn_port || 1194}</span>
+                  <span className="np-icon"><FiServer aria-hidden="true" /></span>
+                  <span className="np-body">
+                    <span className="np-name">{node.name}</span>
+                    <span className="np-addr">{node.address} · {t('port', 'Port')} {node.ovpn_port || 1194}</span>
                   </span>
-                  <span className="npi-chip">
-                    <Badge tone="neutral">
-                      {(node.protocol || 'udp').toUpperCase()} · {node.ovpn_port ?? '—'}
-                    </Badge>
-                  </span>
-                  {active && <span className="npi-check"><FiCheck /></span>}
+                  <Badge tone="neutral">{(node.protocol || 'udp').toUpperCase()} · {node.ovpn_port ?? '—'}</Badge>
+                  {active && <span className="np-check"><FiCheck aria-hidden="true" /></span>}
                 </button>
               );
             })}
           </div>
         )}
 
-        {error && <p className="error-message" role="alert">{error}</p>}
+        {error && <p className="np-error" role="alert">{error}</p>}
 
-        <div className="modal-footer">
-          <button type="button" onClick={onClose} className="btn btn-secondary">{t('cancelButton')}</button>
-          <LoadingButton isLoading={isDownloading} type="submit" className="btn btn-success" disabled={isLoadingNodes || nodes.length === 0} onClick={handleDownload}>
-            <FiDownload /> {t('downloadButton', 'Download')}
-          </LoadingButton>
+        <div className="np-actions">
+          <Button variant="ghost" onClick={onClose}>{t('cancelButton')}</Button>
+          <Button
+            variant="primary"
+            icon={<FiDownload size={14} aria-hidden="true" />}
+            loading={isDownloading}
+            disabled={isLoadingNodes || nodes.length === 0}
+            onClick={handleDownload}
+          >
+            {t('downloadButton', 'Download')}
+          </Button>
         </div>
       </div>
     </Modal>

@@ -1,0 +1,114 @@
+/* Extend user modal — summary, two fields, quick extends. */
+
+.xu-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.xu-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.xu-fact {
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--surface-1);
+}
+
+.xu-label {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.xu-fact strong {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xu-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.xu-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.xu-chip {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.xu-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.xu-chip.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.xu-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-shadow);
+}
+
+.xu-error {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.xu-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: 4px -22px -22px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-1);
+}
+
+@media (max-width: 599.98px) {
+  .xu-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .xu-footer .ui-btn {
+    width: 100%;
+  }
+}

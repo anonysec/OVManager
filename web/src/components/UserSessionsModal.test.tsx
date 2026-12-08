@@ -32,7 +32,8 @@ describe('UserSessionsModal diagnostics states', () => {
       global_registry_error: 'The panel does not currently collect global registry data.',
     });
 
-    expect(screen.getByText('Registry: Unavailable')).toBeTruthy();
+    expect(screen.getAllByText('Registry').length).toBeGreaterThan(0);
+    expect(screen.getByText('Unavailable')).toBeTruthy();
     expect(screen.getByText('The panel does not currently collect global registry data.')).toBeTruthy();
     expect(screen.queryByText('No registry entries.')).toBeNull();
   });
@@ -40,7 +41,8 @@ describe('UserSessionsModal diagnostics states', () => {
   it('shows zero entries when registry data is available and empty', () => {
     renderModal({ nodes: [], global_registry: [] });
 
-    expect(screen.getByText('Registry: 0')).toBeTruthy();
+    const registryFact = screen.getAllByText('Registry')[0].closest('.us-fact') as HTMLElement;
+    expect(within(registryFact).getByText('0')).toBeTruthy();
     expect(screen.getByText('No registry entries.')).toBeTruthy();
     expect(screen.queryByText('The panel does not currently collect global registry data.')).toBeNull();
   });
@@ -61,8 +63,8 @@ describe('UserSessionsModal diagnostics states', () => {
     });
 
     expect(screen.getByText('1 of 2 nodes could not provide diagnostics; counts include reachable nodes only.')).toBeTruthy();
-    const nodeTable = screen.getAllByRole('table')[0];
-    const unavailableRow = within(nodeTable).getByRole('row', { name: /nodeB/ });
+    const unavailableRow = screen.getByText('nodeB').closest('.us-node') as HTMLElement;
+    expect(unavailableRow).toBeTruthy();
     expect(within(unavailableRow).getByText('Unavailable')).toBeTruthy();
     expect(within(unavailableRow).getAllByText('—')).toHaveLength(2);
   });

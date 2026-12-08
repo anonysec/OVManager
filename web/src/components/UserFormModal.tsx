@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect } from 'react';
 import apiClient from '../services/api';
 import { useTranslation } from 'react-i18next';
-import { FiCalendar, FiCheckCircle, FiCopy, FiPlus } from 'react-icons/fi';
+import { FiCalendar, FiCheck, FiCheckCircle, FiCopy, FiPlus } from 'react-icons/fi';
 import Modal from './Modal';
 import { Button, Field } from './ui';
 import { copyText } from '../utils/clipboard';
@@ -378,7 +378,7 @@ const UserFormModal = ({ user, isOpen, onClose, onSaved, defaults, linkForUser }
 
         <div className="uf-footer">
           <Button variant="ghost" onClick={handleClose}>{t('cancelButton')}</Button>
-          <Button type="submit" variant="primary" loading={isLoading} icon={<FiPlus size={14} aria-hidden="true" />}>
+          <Button type="submit" variant="primary" loading={isLoading} icon={isEdit ? <FiCheck size={14} aria-hidden="true" /> : <FiPlus size={14} aria-hidden="true" />}>
             {isEdit ? t('updateUserButton', 'Update User') : t('createUserButton')}
           </Button>
         </div>

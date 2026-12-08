@@ -1042,10 +1042,6 @@ html[data-theme="light"] .list-table th { background: var(--surface-2); color: v
 .notification-item .n-time { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .settings-list.small p { font-size: 12px; color: var(--muted); line-height: 1.35; }
 .health-table-wrap .list-table { min-width: 720px; }
-.diagnostic-summary { display:flex; gap:10px; flex-wrap:wrap; margin-bottom: 10px; }
-.diagnostic-summary span { border:1px solid var(--line); background: rgba(255,255,255,.035); border-radius:999px; padding:7px 10px; color: var(--text); }
-.diagnostic-partial { margin: 8px 0 12px; border: 1px solid color-mix(in srgb, var(--warning-text) 42%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--warning-text) 8%, var(--surface-1)); color: var(--warning-text); padding: 10px 12px; line-height: 1.45; }
-.diagnostic-recommendation { color: var(--orange); font-weight:800; margin: 8px 0 16px; }
 .modal-content h4 { margin: 14px 0 8px; }
 
 body, .ops-nav-link, .input-group label, .btn { font-family: var(--font-family); }
@@ -1060,14 +1056,6 @@ body, .ops-nav-link, .input-group label, .btn { font-family: var(--font-family);
 
 /* ---- SEARCH BAR ---- */
 /* ---- Date input with shortcuts ---- */
-
-.date-chip {
-  padding: 3px 10px; border-radius: 6px; font-size: var(--font-size-xs); font-weight: 700;
-  border: none; background: rgba(255,255,255,.06); color: var(--muted);
-  cursor: pointer; transition: all .12s ease; letter-spacing: .02em;
-}
-.date-chip:hover { color: var(--orange); background: rgba(255,122,30,.10); }
-.date-chip.active { color: var(--accent-contrast); background: var(--accent); }
 /* ---- Login shortcut chips ---- */
 
 .shortcut-chip.active { color: var(--orange); background: rgba(255,122,30,.14); }
@@ -1127,7 +1115,6 @@ body, .ops-nav-link, .input-group label, .btn { font-family: var(--font-family);
 .palette-item:focus-visible,
 input[type="checkbox"]:focus-visible,
 .code-copy:focus-visible,
-.date-chip:focus-visible,
 .notif-refresh:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -1396,18 +1383,3 @@ html[dir="rtl"] .modal-window .modal-footer { display: flex; flex-direction: row
 
 
 .row-menu-item.danger:hover { background: var(--danger-soft); color: var(--danger-text); }
-
-/* Over-limit diagnostics: the extra row is a session awaiting keepalive
-   expiry, so the summary marks it as pending instead of showing 3/2. */
-.sessions-pending {
-  color: var(--text-muted);
-  font-weight: var(--font-weight-normal, 400);
-  font-size: var(--font-size-xs);
-}
-
-@media (pointer: coarse) {
-  .date-chip {
-    min-height: var(--control-h-lg);
-    padding: 6px 12px;
-  }
-}
