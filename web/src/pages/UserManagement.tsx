@@ -751,16 +751,20 @@ const UserManagement = () => {
     return (
       <article className={`um-mobile-card${selected.has(uuid) ? ' is-selected' : ''}`} key={uuid}>
         <div className="um-mobile-head">
-          <label className="um-mobile-check">
+          <label
+            className={`um-mobile-avatar-check${selected.has(uuid) ? ' is-selected' : ''}`}
+            title={t('selectUser', 'Select {{name}}', { name: u.name })}
+          >
             <input
               type="checkbox"
               checked={selected.has(uuid)}
               onChange={(e) => selectUser(uuid, e.target.checked)}
               aria-label={`${t('selectUser', 'Select {{name}}', { name: u.name })}`}
             />
+            <span className="dt-avatar" aria-hidden="true">{String(u.name || '?').slice(0, 1).toUpperCase()}</span>
+            <span className="um-mobile-checkmark" aria-hidden="true">✓</span>
           </label>
           <button type="button" className="um-mobile-id" onClick={() => handleUserClick(u)} title={`${u.name ?? ''} · ${u.uuid}`}>
-            <span className="dt-avatar" aria-hidden="true">{String(u.name || '?').slice(0, 1).toUpperCase()}</span>
             <span className="um-mobile-name-wrap">
               <span className="um-mobile-name">
                 {u.name}

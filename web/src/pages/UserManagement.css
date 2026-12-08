@@ -1135,19 +1135,56 @@ input[type="checkbox"]:indeterminate::after {
     min-width: 0;
   }
 
-  .um-mobile-check {
+  .um-mobile-avatar-check {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    min-width: 28px;
-    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    margin-inline-start: -7px;
+    border-radius: 50%;
+    cursor: pointer;
   }
 
-  .um-mobile-check input {
-    width: 18px;
-    height: 18px;
-    accent-color: var(--accent);
+  .um-mobile-avatar-check input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .um-mobile-avatar-check:has(input:focus-visible) .dt-avatar {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .um-mobile-avatar-check.is-selected .dt-avatar {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  .um-mobile-checkmark {
+    position: absolute;
+    inset-inline-end: 7px;
+    bottom: 7px;
+    display: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    font-size: 9px;
+    font-weight: var(--font-weight-bold);
+    line-height: 14px;
+    text-align: center;
+    box-shadow: 0 0 0 2px var(--surface-1);
+  }
+
+  .um-mobile-avatar-check.is-selected .um-mobile-checkmark {
+    display: block;
   }
 
   .um-mobile-id {
@@ -1189,26 +1226,6 @@ input[type="checkbox"]:indeterminate::after {
     font-variant-numeric: tabular-nums;
   }
 
-  .um-mobile-actions {
-    display: flex;
-    align-items: center;
-    flex: 0 0 auto;
-    gap: 0;
-  }
-
-  .um-mobile-actions .dt-icon-btn {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-  }
-
-  .um-mobile-status .user-status-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
   .um-mobile-summary {
     display: flex;
     flex-direction: column;
@@ -1220,13 +1237,6 @@ input[type="checkbox"]:indeterminate::after {
     color: inherit;
     text-align: start;
     cursor: pointer;
-  }
-
-  .um-mobile-usage {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    width: 100%;
   }
 
   .um-mobile-usage-row {
@@ -1243,16 +1253,6 @@ input[type="checkbox"]:indeterminate::after {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .um-mobile-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 4px var(--space-3);
-    color: var(--text-secondary);
-    font-size: var(--font-size-xs);
   }
 
   .um-mobile-meta-sub {
@@ -1282,14 +1282,6 @@ input[type="checkbox"]:indeterminate::after {
   }
 }
 
-@media (max-width: 359.98px) {
-  /* The card keeps its name readable; delete stays available in the detail
-     dialog on the narrowest phones. */
-  .um-mobile-actions .dt-icon-btn.is-danger {
-    display: none;
-  }
-}
-
 /* Compact phone cards: status is one small chip, usage/expiry share a row,
    and all secondary actions live in the More menu. */
 @media (max-width: 767.98px) {
@@ -1300,10 +1292,6 @@ input[type="checkbox"]:indeterminate::after {
 
   .um-mobile-head {
     gap: 6px;
-  }
-
-  .um-mobile-check {
-    min-width: 24px;
   }
 
   .um-mobile-id {
