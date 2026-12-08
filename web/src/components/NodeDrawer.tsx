@@ -448,9 +448,6 @@ const NodeDrawer = ({
                   <Field label={t('tunnelAddress', 'Tunnel address')}>
                     <input type="text" name="tunnel_address" value={formData.tunnel_address} onChange={handleFormChange} placeholder="e.g. 10.8.0.1" />
                   </Field>
-                </div>
-
-                <div className="nd-grid-2" style={{ marginTop: '8px' }}>
                   <Field label={t('th_protocol', 'Protocol')}>
                     <select name="protocol" value={formData.protocol} onChange={handleFormChange}>
                       <option value="udp">UDP</option>
@@ -463,17 +460,13 @@ const NodeDrawer = ({
                   </Field>
                 </div>
 
-                <div style={{ marginTop: '8px' }}>
-                  <Field label={t('key', 'API key')} hint={t('nodeKeyHint', 'Paste the API key from the node installer summary.')}>
-                    <input type="text" name="key" value={formData.key} onChange={handleFormChange} placeholder={t('keyKeepExistingHint', 'Leave blank to keep the current key')} autoComplete="off" />
-                  </Field>
-                </div>
+                <Field label={t('key', 'API key')} hint={t('nodeKeyHint', 'Paste the API key from the node installer summary.')}>
+                  <input type="text" name="key" value={formData.key} onChange={handleFormChange} placeholder={t('keyKeepExistingHint', 'Leave blank to keep the current key')} autoComplete="off" />
+                </Field>
 
-                <div style={{ marginTop: '8px' }}>
-                  <Field label={t('certFieldLabel', 'Certificate (PEM)')} hint={t('certFieldHint', 'Paste the full PEM from node install. Used for TLS verification.')}>
-                    <textarea name="cert" value={formData.cert} onChange={handleFormChange} rows={3} placeholder={t('certFieldPlaceholder', '-----BEGIN CERTIFICATE-----')} />
-                  </Field>
-                </div>
+                <Field label={t('certFieldLabel', 'Certificate (PEM)')} hint={t('certFieldHint', 'Paste the full PEM from node install. Used for TLS verification.')}>
+                  <textarea name="cert" value={formData.cert} onChange={handleFormChange} rows={3} placeholder={t('certFieldPlaceholder', '-----BEGIN CERTIFICATE-----')} />
+                </Field>
 
                 <div className="nd-section-foot">
                   <Button size="sm" variant="primary" loading={busy === 'edit'} disabled={Boolean(busy) && busy !== 'edit'} icon={<FiSave size={12} />} onClick={applyNodeEdit}>
@@ -539,7 +532,7 @@ const NodeDrawer = ({
                     </select>
                   </Field>
                 </div>
-                <div className="nd-stack" style={{ marginTop: '10px', gap: '6px' }}>
+                <div className="nd-checks">
                   <label className="nd-check">
                     <input type="checkbox" checked={ovpn.RedirectGateway}
                       onChange={(e) => setOvpnField('RedirectGateway', e.target.checked)} />

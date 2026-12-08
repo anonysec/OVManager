@@ -3,34 +3,35 @@
 .nf-form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: 18px;
 }
 
 .nf-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 10px;
   min-width: 0;
   margin: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .nf-legend {
-  padding: 0 var(--space-2);
-  color: var(--text-muted);
-  font-size: var(--font-size-2xs);
+  width: 100%;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-caps);
+  letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
 }
 
 .nf-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: 10px 12px;
 }
 
 .nf-inline {
@@ -99,10 +100,17 @@
 }
 
 .nf-footer {
+  position: sticky;
+  bottom: -22px;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
+  margin: 2px -22px -22px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-1);
 }
 
 @media (max-width: 599.98px) {
@@ -111,7 +119,14 @@
   }
 
   .nf-footer {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .nf-footer .nf-test {
+    grid-column: 1 / -1;
+    order: -1;
   }
 
   .nf-footer .ui-btn {

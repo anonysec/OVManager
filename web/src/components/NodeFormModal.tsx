@@ -159,7 +159,7 @@ const NodeFormModal = ({ node, isOpen, onClose, onSaved }: { node?: any; isOpen?
       isOpen={isOpen}
       onClose={onClose}
       title={isEdit ? `${t('modal_editNodeTitle', 'Edit Node')} — ${node?.name || ''}` : t('modal_createNodeTitle')}
-      size="medium"
+      size="large"
     >
       <form onSubmit={handleSubmit} className="nf-form" noValidate>
         <fieldset className="nf-section">
@@ -248,7 +248,7 @@ const NodeFormModal = ({ node, isOpen, onClose, onSaved }: { node?: any; isOpen?
         <div className="nf-footer">
           <Button variant="secondary" onClick={onClose}>{t('cancelButton')}</Button>
           {!isEdit && (
-            <Button variant="secondary" loading={isTesting} disabled={isLoading} icon={<FiWifi size={14} aria-hidden="true" />} onClick={handleTest}>
+            <Button className="nf-test" variant="secondary" loading={isTesting} disabled={isLoading} icon={<FiWifi size={14} aria-hidden="true" />} onClick={handleTest}>
               {t('nodeTestButton', 'Test connection')}
             </Button>
           )}
