@@ -767,7 +767,7 @@
   "telegramBackupHint": "هر بکاپ برنامه‌ریزی‌شده را به گفتگوی اصلی ارسال کن.",
   "telegramBackupUnavailable": "پیش از فعال‌سازی بکاپ تلگرام، توکن ربات و گفتگوی اصلی را تنظیم کن.",
   "toggle": "تغییر وضعیت",
-  "topUsersCard": "بیشترین ترافیک — ۷ روز گذشته",
+  "topUsersCard": "بیشترین ترافیک — ۳۰ روز گذشته",
   "topUsersEmpty": "هنوز ترافیکی ثبت نشده",
   "topUsersEmptyDesc": "پس از اتصال کاربران، پرمصرف‌ترین‌ها اینجا نمایش داده می‌شوند.",
   "update": "به‌روزرسانی",
@@ -956,5 +956,9 @@
   "liveUsersOnline": "{{count}} کاربر آنلاین (زنده)",
   "kpiUsedOf": "{{used}} از {{total}}",
   "kpiOffline": "{{count}} آفلاین",
-  "uptimeSub": "از آخرین راه‌اندازی پنل"
+  "uptimeSub": "از آخرین راه‌اندازی پنل",
+  "chartWindow30d": "۳۰ روز گذشته",
+  "chartWindowAll": "همه زمان‌ها",
+  "chartPeriod30d": "۳۰ روز",
+  "chartPeriodAll": "همه"
 }

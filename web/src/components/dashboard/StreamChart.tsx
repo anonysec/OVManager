@@ -23,15 +23,21 @@ import { fmtDateTime } from '../../utils/time';
 type RawPoint = { ts?: number | string | null; total_used?: number | null; active_connections?: number | null };
 type Bucket = { ts: number; traffic: number; conns: number };
 
-const N_BUCKETS = { '24h': 48, '7d': 56 } as const;
-const WINDOW_MS = { '24h': 24 * 3600e3, '7d': 7 * 24 * 3600e3 } as const;
+type Period = '24h' | '7d' | '30d' | 'all';
+const N_BUCKETS: Record<Period, number> = { '24h': 48, '7d': 56, '30d': 60, all: 60 };
+const WINDOW_MS: Record<Exclude<Period, 'all'>, number> = {
+  '24h': 24 * 3600e3,
+  '7d': 7 * 24 * 3600e3,
+  '30d': 30 * 24 * 3600e3,
+};
+const PERIOD_HOURS: Record<Period, number> = { '24h': 24, '7d': 168, '30d': 720, all: 0 };
 
 const tsMs = (ts: number | string | null | undefined) => {
   const n = Number(ts);
   return Number.isFinite(n) && n > 0 ? n * 1000 : null;
 };
 
-const buildBuckets = (raw: RawPoint[], period: '24h' | '7d'): Bucket[] => {
+const buildBuckets = (raw: RawPoint[], period: Period): Bucket[] => {
   const points = raw
     .map((p) => ({ ts: tsMs(p.ts), used: Number(p.total_used || 0), conns: Number(p.active_connections || 0) }))
     .filter((p) => p.ts != null)
@@ -39,8 +45,9 @@ const buildBuckets = (raw: RawPoint[], period: '24h' | '7d'): Bucket[] => {
   if (points.length < 2) return [];
   const n = N_BUCKETS[period];
   const end = points[points.length - 1].ts as number;
-  const start = end - WINDOW_MS[period];
-  const width = WINDOW_MS[period] / n;
+  const start = period === 'all' ? (points[0].ts as number) : end - WINDOW_MS[period];
+  if (start >= end) return [];
+  const width = (end - start) / n;
   const buckets: Bucket[] = Array.from({ length: n }, (_, i) => ({ ts: start + i * width, traffic: 0, conns: 0 }));
   const idxAt = (ts: number) => Math.min(n - 1, Math.max(0, Math.floor((ts - start) / width)));
   for (let i = 0; i < points.length; i++) {
@@ -75,9 +82,9 @@ const smoothPath = (pts: Array<{ x: number; y: number }>) => {
   return d;
 };
 
-export default function StreamChart({ period: initialPeriod = '24h' }: { period?: '24h' | '7d' }) {
+export default function StreamChart({ period: initialPeriod = '24h' }: { period?: Period }) {
   const { t } = useTranslation();
-  const [period, setPeriod] = useState<'24h' | '7d'>(initialPeriod);
+  const [period, setPeriod] = useState<Period>(initialPeriod);
   const [metric, setMetric] = useState<'traffic' | 'conns'>('traffic');
   const [series, setSeries] = useState<RawPoint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,7 +97,7 @@ export default function StreamChart({ period: initialPeriod = '24h' }: { period?
   const load = useCallback((quiet = false, isStale: () => boolean = () => false) => {
     if (!quiet) setLoading(true);
     setLoadError(false);
-    return apiClient.get(`/metrics/history?hours=${period === '7d' ? 168 : 24}`, { silent: true })
+    return apiClient.get(`/metrics/history?hours=${PERIOD_HOURS[period]}`, { silent: true })
       .then((r) => {
         if (isStale()) return;
         const data: RawPoint[] = r.data?.data?.traffic || [];
@@ -175,14 +182,24 @@ export default function StreamChart({ period: initialPeriod = '24h' }: { period?
     return [...new Set([0, Math.floor(buckets.length / 3), Math.floor((2 * buckets.length) / 3), buckets.length - 1])];
   }, [buckets.length]);
 
-  const tickFmt = (ts: number) =>
-    isTraffic
-      ? fmtDateTime(new Date(ts).toISOString(), { year: undefined, month: undefined, day: undefined })
-      : fmtDateTime(new Date(ts).toISOString(), { hour: undefined, minute: undefined });
+  const tickFmt = (ts: number) => {
+    const iso = new Date(ts).toISOString();
+    if (period === '24h') {
+      return fmtDateTime(iso, { year: undefined, month: undefined, day: undefined });
+    }
+    if (period === '7d') {
+      return fmtDateTime(iso, { year: undefined, month: undefined, day: undefined, weekday: 'short' });
+    }
+    return fmtDateTime(iso, { hour: undefined, minute: undefined });
+  };
 
-  const windowLabel = period === '7d'
-    ? t('chartWindow7d', 'Last 7 days')
-    : t('chartWindow24h', 'Last 24 hours');
+  const windowLabel = period === '30d'
+    ? t('chartWindow30d', 'Last 30 days')
+    : period === 'all'
+      ? t('chartWindowAll', 'All time')
+      : period === '7d'
+        ? t('chartWindow7d', 'Last 7 days')
+        : t('chartWindow24h', 'Last 24 hours');
   const isEmpty = loading || loadError || buckets.length < 2 || peak === 0;
 
   return (
@@ -212,6 +229,8 @@ export default function StreamChart({ period: initialPeriod = '24h' }: { period?
           <div className="ds-segmented" role="group" aria-label={t('trafficChartPeriod', 'Period')}>
             <button type="button" className={period === '24h' ? 'active' : ''} aria-pressed={period === '24h'} onClick={() => setPeriod('24h')}>{t('chartPeriod24h', '24h')}</button>
             <button type="button" className={period === '7d' ? 'active' : ''} aria-pressed={period === '7d'} onClick={() => setPeriod('7d')}>{t('chartPeriod7d', '7d')}</button>
+            <button type="button" className={period === '30d' ? 'active' : ''} aria-pressed={period === '30d'} onClick={() => setPeriod('30d')}>{t('chartPeriod30d', '30d')}</button>
+            <button type="button" className={period === 'all' ? 'active' : ''} aria-pressed={period === 'all'} onClick={() => setPeriod('all')}>{t('chartPeriodAll', 'All')}</button>
           </div>
         </div>
       </div>

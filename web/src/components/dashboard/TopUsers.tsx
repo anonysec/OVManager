@@ -4,7 +4,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { EmptyState, PanelSkeleton } from '../ui';
-import { Panel, PanelState } from './Panel';
+import { PanelState } from './Panel';
 import { formatBytes } from '../../utils/format';
 
 export default function TopUsers({ items, error, loading, onRetry }: { items?: any; error?: any; loading?: any; onRetry?: any }) {
@@ -12,8 +12,14 @@ export default function TopUsers({ items, error, loading, onRetry }: { items?: a
   const rows: any[] = (items || []).slice(0, 5);
   const max = Math.max(1, ...rows.map((r: any) => r.bytes || 0));
 
+  const title = t('topUsersCard', 'Top traffic — last 30 days');
+
   return (
-    <Panel title={t('topUsersCard', 'Top traffic — last 7 days')} icon={null} flush>
+    <section className="ds-traffic-side" aria-label={title}>
+      <div className="ds-traffic-side-head">
+        <h2>{title}</h2>
+      </div>
+      <div className="ds-traffic-side-body">
       <PanelState
         loading={loading}
         error={error}
@@ -44,6 +50,7 @@ export default function TopUsers({ items, error, loading, onRetry }: { items?: a
           </div>
         )}
       </PanelState>
-    </Panel>
+      </div>
+    </section>
   );
 }

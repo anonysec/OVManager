@@ -421,28 +421,29 @@ const ServerStats = () => {
         </div>
       ) : (
         <>
-          <section className="ds-traffic-section">
-            <Card className="ds-chart-card" padded={false}>
-              <StreamChart />
-              <ul className="ds-chart-legend">
-                <li>
-                  <span className="ds-chart-legend-glyph ds-chart-legend-glyph--bars" aria-hidden="true" />
-                  {t('chartLegendTraffic', 'Bars — traffic per bucket')}
-                </li>
-                <li>
-                  <span className="ds-chart-legend-glyph ds-chart-legend-glyph--line" aria-hidden="true" />
-                  {t('chartLegendSessions', 'Line — peak sessions per bucket')}
-                </li>
-              </ul>
-            </Card>
-
-            <TopUsers
-              items={topUsers}
-              error={errors.topUsers}
-              loading={loading}
-              onRetry={() => loadData()}
-            />
-          </section>
+          <Card className="ds-chart-card" padded={false}>
+            <div className="ds-traffic-card-grid">
+              <div className="ds-traffic-chart">
+                <StreamChart />
+                <ul className="ds-chart-legend">
+                  <li>
+                    <span className="ds-chart-legend-glyph ds-chart-legend-glyph--bars" aria-hidden="true" />
+                    {t('chartLegendTraffic', 'Bars — traffic per bucket')}
+                  </li>
+                  <li>
+                    <span className="ds-chart-legend-glyph ds-chart-legend-glyph--line" aria-hidden="true" />
+                    {t('chartLegendSessions', 'Line — peak sessions per bucket')}
+                  </li>
+                </ul>
+              </div>
+              <TopUsers
+                items={topUsers}
+                error={errors.topUsers}
+                loading={loading}
+                onRetry={() => loadData()}
+              />
+            </div>
+          </Card>
         </>
       )}
     </div>

@@ -211,8 +211,12 @@ func (h *Handler) metricsHistory(w http.ResponseWriter, r *http.Request) {
 
 func history(db *sql.DB, hours int) map[string]any {
 	EnsureExtraTables(db)
-	hours = max(1, min(hours, 24*30))
-	cutoff := nowSecs() - float64(hours)*3600
+	// hours <= 0 means all history. The UI uses it for the Total chart.
+	cutoff := 0.0
+	if hours > 0 {
+		hours = min(hours, 24*30)
+		cutoff = nowSecs() - float64(hours)*3600
+	}
 
 	traffic := []map[string]any{}
 	if rows, err := db.Query(`SELECT ts, total_used, active_connections FROM TrafficStat WHERE ts >= ? ORDER BY ts ASC`, cutoff); err == nil {

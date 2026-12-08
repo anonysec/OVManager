@@ -1126,11 +1126,38 @@ button.ds-kpi:hover {
   border-bottom: 1px solid var(--border);
 }
 
-.ds-traffic-section {
+.ds-traffic-card-grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-  gap: var(--space-4);
-  align-items: start;
+}
+
+.ds-traffic-chart {
+  min-width: 0;
+}
+
+.ds-traffic-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-inline-start: 1px solid var(--border);
+}
+
+.ds-traffic-side-head {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.ds-traffic-side-head h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.ds-traffic-side-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
 }
 
 .ds-chart-inline-stats {
@@ -1261,7 +1288,8 @@ button.ds-kpi:hover {
 /* ── Responsive ──────────────────────────────────────────────────── */
 @media (max-width: 1100px) {
   .ds-grid-2 { grid-template-columns: 1fr; }
-  .ds-traffic-section { grid-template-columns: 1fr; }
+  .ds-traffic-card-grid { grid-template-columns: 1fr; }
+  .ds-traffic-side { border-inline-start: 0; border-top: 1px solid var(--border); }
 }
 
 @media (max-width: 767.98px) {

@@ -767,7 +767,7 @@
   "telegramBackupHint": "Send each scheduled backup to the configured primary chat.",
   "telegramBackupUnavailable": "Configure the Telegram bot token and primary chat before enabling Telegram backups.",
   "toggle": "Toggle",
-  "topUsersCard": "Top traffic — last 7 days",
+  "topUsersCard": "Top traffic — last 30 days",
   "topUsersEmpty": "No traffic recorded yet",
   "topUsersEmptyDesc": "Once users start connecting, the heaviest will show up here.",
   "update": "Update",
@@ -956,5 +956,9 @@
   "liveUsersOnline": "{{count}} users online (live)",
   "kpiUsedOf": "{{used}} of {{total}}",
   "kpiOffline": "{{count}} offline",
-  "uptimeSub": "Since last panel start"
+  "uptimeSub": "Since last panel start",
+  "chartWindow30d": "Last 30 days",
+  "chartWindowAll": "All time",
+  "chartPeriod30d": "30d",
+  "chartPeriodAll": "All"
 }

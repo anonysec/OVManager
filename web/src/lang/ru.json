@@ -767,7 +767,7 @@
   "telegramBackupHint": "Отправлять каждую запланированную резервную копию в основной чат.",
   "telegramBackupUnavailable": "Настройте токен бота Telegram и основной чат перед включением резервных копий в Telegram.",
   "toggle": "Переключить",
-  "topUsersCard": "Топ трафика — последние 7 дней",
+  "topUsersCard": "Топ трафика — последние 30 дней",
   "topUsersEmpty": "Трафик ещё не записан",
   "topUsersEmptyDesc": "После подключения пользователей здесь появятся самые активные.",
   "update": "Обновить",
@@ -956,5 +956,9 @@
   "liveUsersOnline": "{{count}} пользователей онлайн (live)",
   "kpiUsedOf": "{{used}} из {{total}}",
   "kpiOffline": "{{count}} офлайн",
-  "uptimeSub": "С последнего запуска панели"
+  "uptimeSub": "С последнего запуска панели",
+  "chartWindow30d": "Последние 30 дней",
+  "chartWindowAll": "За всё время",
+  "chartPeriod30d": "30д",
+  "chartPeriodAll": "Все"
 }
