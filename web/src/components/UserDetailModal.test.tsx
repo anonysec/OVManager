@@ -80,9 +80,8 @@ describe('UserDetailModal null fields', () => {
 describe('UserDetailModal Telegram invite', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('creates a one-time invite link and shows it once', async () => {
+  it('points activation links to the bot instead of creating them in the panel', async () => {
     (apiClient.get as any).mockResolvedValue(ok({ days: [] }));
-    (apiClient.post as any).mockResolvedValue(ok({ token: 'abc123', link: 'https://t.me/SManagerBot?start=abc123' }));
     render(
       <UserDetailModal
         user={{ id: 7, uuid: 'u-7', name: 'tguser', used: 0, total: GIB, is_active: true, max_logins: 1, telegram_linked: false, invite_pending: false }}
@@ -91,10 +90,9 @@ describe('UserDetailModal Telegram invite', () => {
       />
     );
     await screen.findByText(/Not linked to Telegram/);
-    fireEvent.click(screen.getByRole('button', { name: 'Create invite link' }));
-    expect(await screen.findByText('https://t.me/SManagerBot?start=abc123')).toBeTruthy();
-    expect(apiClient.post).toHaveBeenCalledWith('/users/u-7/activation', {});
-    expect(screen.getByText(/shown only once/)).toBeTruthy();
+    expect(screen.getByText(/Use \/invite in the bot/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Create invite link' })).toBeNull();
+    expect(apiClient.post).not.toHaveBeenCalled();
   });
 
   it('does not offer an invite when the chat is already linked', async () => {

@@ -886,17 +886,6 @@
   "telegramLinked": "Привязан к Telegram",
   "telegramLinkedHint": "Пользователь получает напоминания об окончании срока в боте.",
   "telegramNotLinked": "Не привязан к Telegram.",
-  "telegramInviteHelp": "Создайте одноразовую ссылку для привязки Telegram-чата. У неё нет срока действия; она перестаёт работать после использования, отзыва или перевыпуска.",
-  "telegramCreateInvite": "Создать ссылку-приглашение",
-  "telegramReissueInvite": "Перевыпустить ссылку",
-  "telegramInvitePending": "Приглашение активно. Перевыпуск заменит его.",
-  "telegramInviteReady": "Одноразовая ссылка — скопируйте сейчас. Она показывается только один раз.",
-  "telegramRevokeInvite": "Отозвать приглашение",
-  "telegramRevoked": "Приглашение отозвано.",
-  "telegramInviteFailed": "Не удалось создать ссылку-приглашение.",
-  "telegramRevokeFailed": "Не удалось отозвать приглашение.",
-  "telegramCopyInvite": "Копировать ссылку-приглашение",
-  "telegramInviteNoLink": "Приглашение создано, но имя бота не удалось определить. Проверьте токен бота и перевыпустите ссылку.",
   "copySubscriptionLink": "Копировать ссылку подписки",
   "copyFailed": "Не удалось скопировать",
   "telegramBotCard": "Подключение бота",
@@ -964,5 +953,6 @@
   "selectUser": "Выбрать {{name}}",
   "selectPage": "Выбрать страницу",
   "userDetails": "Данные пользователя",
-  "more": "Ещё"
+  "more": "Ещё",
+  "telegramInviteViaBot": "Используйте /invite в боте, чтобы создать ссылку активации, и отправьте её пользователю."
 }

@@ -886,17 +886,6 @@
   "telegramLinked": "已关联 Telegram",
   "telegramLinkedHint": "该用户将在机器人中接收到期提醒。",
   "telegramNotLinked": "未关联 Telegram。",
-  "telegramInviteHelp": "创建一次性链接以绑定该用户的 Telegram 聊天。链接无到期日期，使用、撤销或重新签发后失效。",
-  "telegramCreateInvite": "创建邀请链接",
-  "telegramReissueInvite": "重新签发邀请链接",
-  "telegramInvitePending": "已有邀请链接生效。重新签发将替换旧链接。",
-  "telegramInviteReady": "一次性链接 — 请立即复制，仅显示一次。",
-  "telegramRevokeInvite": "撤销邀请",
-  "telegramRevoked": "邀请已撤销。",
-  "telegramInviteFailed": "无法创建邀请链接。",
-  "telegramRevokeFailed": "无法撤销邀请。",
-  "telegramCopyInvite": "复制邀请链接",
-  "telegramInviteNoLink": "邀请已创建，但无法解析机器人用户名。请检查机器人令牌后重新签发。",
   "copySubscriptionLink": "复制订阅链接",
   "copyFailed": "复制失败",
   "telegramBotCard": "机器人连接",
@@ -964,5 +953,6 @@
   "selectUser": "选择 {{name}}",
   "selectPage": "全选本页",
   "userDetails": "用户详情",
-  "more": "更多"
+  "more": "更多",
+  "telegramInviteViaBot": "在机器人中使用 /invite 生成激活链接，然后发送给用户。"
 }

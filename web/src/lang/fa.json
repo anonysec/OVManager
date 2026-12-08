@@ -886,17 +886,6 @@
   "telegramLinked": "متصل به تلگرام",
   "telegramLinkedHint": "این کاربر یادآوری انقضا را در ربات دریافت می‌کند.",
   "telegramNotLinked": "به تلگرام متصل نیست.",
-  "telegramInviteHelp": "یک لینک یک‌بارمصرف برای اتصال چت تلگرام این کاربر بسازید. تاریخ انقضا ندارد و پس از استفاده، لغو یا صدور مجدد از کار می‌افتد.",
-  "telegramCreateInvite": "ساخت لینک دعوت",
-  "telegramReissueInvite": "صدور مجدد لینک دعوت",
-  "telegramInvitePending": "یک دعوت فعال است. صدور مجدد آن را جایگزین می‌کند.",
-  "telegramInviteReady": "لینک یک‌بارمصرف — همین حالا کپی کنید. فقط یک بار نمایش داده می‌شود.",
-  "telegramRevokeInvite": "لغو دعوت",
-  "telegramRevoked": "دعوت لغو شد.",
-  "telegramInviteFailed": "ساخت لینک دعوت ناموفق بود.",
-  "telegramRevokeFailed": "لغو دعوت ناموفق بود.",
-  "telegramCopyInvite": "کپی لینک دعوت",
-  "telegramInviteNoLink": "دعوت ساخته شد، اما نام کاربری ربات پیدا نشد. توکن ربات را بررسی و مجدداً صادر کنید.",
   "copySubscriptionLink": "کپی لینک اشتراک",
   "copyFailed": "کپی ناموفق بود",
   "telegramBotCard": "اتصال ربات",
@@ -964,5 +953,6 @@
   "selectUser": "انتخاب {{name}}",
   "selectPage": "انتخاب صفحه",
   "userDetails": "جزئیات کاربر",
-  "more": "بیشتر"
+  "more": "بیشتر",
+  "telegramInviteViaBot": "برای ساخت لینک فعال‌سازی از /invite در ربات استفاده کنید و آن را برای کاربر بفرستید."
 }

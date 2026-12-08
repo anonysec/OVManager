@@ -886,17 +886,6 @@
   "telegramLinked": "Linked to Telegram",
   "telegramLinkedHint": "This user receives expiry reminders in the bot.",
   "telegramNotLinked": "Not linked to Telegram.",
-  "telegramInviteHelp": "Create a one-time link to bind this user's Telegram chat. It has no date expiry and stops working after use, revoke, or a reissue.",
-  "telegramCreateInvite": "Create invite link",
-  "telegramReissueInvite": "Reissue invite link",
-  "telegramInvitePending": "An invite is active. Reissuing replaces it.",
-  "telegramInviteReady": "One-time link — copy it now. It is shown only once.",
-  "telegramRevokeInvite": "Revoke invite",
-  "telegramRevoked": "Invite revoked.",
-  "telegramInviteFailed": "Could not create an invite link.",
-  "telegramRevokeFailed": "Could not revoke the invite.",
-  "telegramCopyInvite": "Copy invite link",
-  "telegramInviteNoLink": "Invite created, but the bot username could not be resolved. Check the bot token and reissue.",
   "copySubscriptionLink": "Copy subscription link",
   "copyFailed": "Copy failed",
   "telegramBotCard": "Bot connection",
@@ -964,5 +953,6 @@
   "selectUser": "Select {{name}}",
   "selectPage": "Select page",
   "userDetails": "User details",
-  "more": "More"
+  "more": "More",
+  "telegramInviteViaBot": "Use /invite in the bot to create an activation link, then send it to the user."
 }

@@ -42,12 +42,6 @@ const TrafficHistory = ({ days, loading, t }: { days?: any; loading?: boolean; t
 const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSessions, onDownload, onToggleStatus, onDelete, onExtend, onResetUsage }: { user?: any; isOpen?: any; onClose?: any; subscriptionLink?: any; onEdit?: any; onSessions?: any; onDownload?: any; onToggleStatus?: any; onDelete?: any; onExtend?: any; onResetUsage?: any }) => {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
-  const [inviteLink, setInviteLink] = useState('');
-  const [invitePending, setInvitePending] = useState(false);
-  const [inviteBusy, setInviteBusy] = useState(false);
-  const [inviteCopied, setInviteCopied] = useState(false);
-  const [inviteError, setInviteError] = useState('');
-  const [inviteNotice, setInviteNotice] = useState('');
   const [qr, setQr] = useState('');
   const [showQr, setShowQr] = useState(false);
   const [history, setHistory] = useState<any>(null);
@@ -90,20 +84,9 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
     if (!isOpen) {
       setQr('');
       setShowQr(false);
-      setInviteLink('');
-      setInviteCopied(false);
-      setInviteError('');
-      setInviteNotice('');
       setActionsOpen(false);
     }
   }, [isOpen]);
-
-  useEffect(() => {
-    setInvitePending(Boolean(user?.invite_pending));
-    setInviteLink('');
-    setInviteError('');
-    setInviteNotice('');
-  }, [user?.uuid, user?.invite_pending]);
 
   useEffect(() => {
     if (!actionsOpen) return undefined;
@@ -134,50 +117,6 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
       const ok = await copyText(subscriptionLink);
       setCopied(ok);
       const timer = setTimeout(() => setCopied(false), 1600);
-      void timer;
-    } catch { /* ignore */ }
-  };
-
-  const createInvite = async () => {
-    if (!user?.uuid) return;
-    setInviteBusy(true);
-    setInviteError('');
-    setInviteNotice('');
-    try {
-      const r = await apiClient.post(`/users/${user.uuid}/activation`, {});
-      const link = r.data?.data?.link || '';
-      setInvitePending(true);
-      if (link) setInviteLink(link);
-      else setInviteError(t('telegramInviteNoLink', 'Invite created, but the bot username could not be resolved. Check the bot token and reissue.'));
-    } catch {
-      setInviteError(t('telegramInviteFailed', 'Could not create an invite link.'));
-    } finally {
-      setInviteBusy(false);
-    }
-  };
-
-  const revokeInvite = async () => {
-    if (!user?.uuid) return;
-    setInviteBusy(true);
-    setInviteError('');
-    setInviteNotice('');
-    try {
-      await apiClient.post(`/users/${user.uuid}/activation/revoke`);
-      setInvitePending(false);
-      setInviteLink('');
-      setInviteNotice(t('telegramRevoked', 'Invite revoked.'));
-    } catch {
-      setInviteError(t('telegramRevokeFailed', 'Could not revoke the invite.'));
-    } finally {
-      setInviteBusy(false);
-    }
-  };
-
-  const copyInvite = async () => {
-    if (!inviteLink) return;
-    try {
-      setInviteCopied(await copyText(inviteLink));
-      const timer = setTimeout(() => setInviteCopied(false), 1600);
       void timer;
     } catch { /* ignore */ }
   };
@@ -320,50 +259,10 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
           {user.telegram_linked ? (
             <p className="ud-hint">{t('telegramLinkedHint', 'This user receives expiry reminders in the bot.')}</p>
           ) : (
-            <>
-              <p className="ud-hint">
-                {t('telegramNotLinked', 'Not linked to Telegram.')}{' '}
-                {t('telegramInviteHelp', "Create a one-time link to bind this user's Telegram chat. It has no date expiry and stops working after use, revoke, or a reissue.")}
-              </p>
-              {inviteLink ? (
-                <>
-                  <div className="ud-linkrow">
-                    <code className="ud-link">{inviteLink}</code>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={copyInvite}
-                      icon={inviteCopied ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
-                      aria-label={t('telegramCopyInvite', 'Copy invite link')}
-                    />
-                  </div>
-                  <p className="ud-hint">{t('telegramInviteReady', 'One-time link — copy it now. It is shown only once.')}</p>
-                  <div className="ud-tg-actions">
-                    <Button size="sm" variant="danger" onClick={revokeInvite} disabled={inviteBusy}>
-                      {t('telegramRevokeInvite', 'Revoke invite')}
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="ud-tg-actions">
-                    <Button size="sm" icon={<FiSend aria-hidden="true" />} onClick={createInvite} disabled={inviteBusy}>
-                      {invitePending
-                        ? t('telegramReissueInvite', 'Reissue invite link')
-                        : t('telegramCreateInvite', 'Create invite link')}
-                    </Button>
-                    {invitePending && (
-                      <Button size="sm" variant="danger" onClick={revokeInvite} disabled={inviteBusy}>
-                        {t('telegramRevokeInvite', 'Revoke invite')}
-                      </Button>
-                    )}
-                  </div>
-                  {invitePending && <p className="ud-hint">{t('telegramInvitePending', 'An invite is active. Reissuing replaces it.')}</p>}
-                </>
-              )}
-              {inviteError && <p className="ud-alert" role="alert">{inviteError}</p>}
-              {inviteNotice && <p className="ud-ok" role="status">{inviteNotice}</p>}
-            </>
+            <p className="ud-hint">
+              {t('telegramNotLinked', 'Not linked to Telegram.')}{' '}
+              {t('telegramInviteViaBot', 'Use /invite in the bot to create an activation link, then send it to the user.')}
+            </p>
           )}
         </section>
       </div>
