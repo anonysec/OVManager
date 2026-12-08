@@ -793,16 +793,16 @@ const UserManagement = () => {
             <span className="um-mobile-usage-numbers">
               {formatBytesCompact(used)}{total ? ` / ${formatBytesCompact(total)}` : <>{' / '}<span className="um-data-total">∞</span></>}
             </span>
-            <span className="um-mobile-last" title={`${t('th_lastOnline', 'Last online')}: ${lastSeen}`}>
-              <span className={`um-live-dot${isOnline ? ' is-on' : ''}`} aria-hidden="true" />
-              {lastSeen}
-            </span>
             <span className={`um-mobile-expiry${d >= 0 && d <= 7 ? ' expiry-soon' : ''}`} title={fmtDate(u.expiry_date)}>
               {d === Infinity
                 ? t('unlimited', 'Unlimited')
                 : d < 0
                   ? t('expiredAgoShort', '{{days}}d ago', { days: Math.abs(d) })
                   : t('expiresInShort', '{{days}}d left', { days: d })}
+            </span>
+            <span className="um-mobile-last" title={`${t('th_lastOnline', 'Last online')}: ${lastSeen}`}>
+              <span className={`um-live-dot${isOnline ? ' is-on' : ''}`} aria-hidden="true" />
+              {lastSeen}
             </span>
           </span>
         </button>
