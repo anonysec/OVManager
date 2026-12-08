@@ -395,7 +395,7 @@ func GetNodeStatus(db *sql.DB, nodeID int64) map[string]any {
 		},
 		"node_info":           orEmpty(res.info),
 		"version_compat":      nodeVersionCompat2(orEmpty(res.info)),
-		"session_diagnostics": sessionDiagnosticsMap(res.sessions),
+		"session_diagnostics": sessionDiagnosticsMap(db, n.Name, res.sessions),
 		"latency_ms":          latency,
 		"reachable":           len(res.info) > 0,
 		"tls_verified":        tlsVerified,
@@ -411,11 +411,29 @@ func orEmpty(m map[string]any) map[string]any {
 	return m
 }
 
-func sessionDiagnosticsMap(s *SessionsResponse) map[string]any {
+func sessionDiagnosticsMap(db *sql.DB, nodeName string, s *SessionsResponse) map[string]any {
 	if s == nil {
 		return map[string]any{}
 	}
-	return map[string]any{"live_sessions": s.LiveSessions, "stale_markers": s.StaleMarkers, "live_count": s.LiveCount, "stale_marker_count": s.StaleMarkerCount, "auth_errors": s.AuthErrors, "auth_errors_by_cn": s.AuthErrorsByCN, "rejects": s.Rejects, "policy_rejects": s.PolicyRejects, "warn_rejects": s.WarnRejects, "events": s.Events, "last_error": s.LastError}
+	names, known := diagUserNameMaps(db)
+	resolve := func(entries []SessionEntry) []map[string]any {
+		out := make([]map[string]any, 0, len(entries))
+		for _, e := range entries {
+			out = append(out, map[string]any{
+				"common_name": e.CommonName,
+				"username":    resolved(names, e.CommonName, nodeName, known),
+				"cn":          e.CN,
+				"peer":        e.Peer,
+				"ts":          e.TS,
+				"action":      e.Action,
+				"severity":    e.Severity,
+				"reason":      e.Reason,
+				"ongoing":     e.Ongoing,
+			})
+		}
+		return out
+	}
+	return map[string]any{"live_sessions": resolve(s.LiveSessions), "stale_markers": resolve(s.StaleMarkers), "live_count": s.LiveCount, "stale_marker_count": s.StaleMarkerCount, "auth_errors": s.AuthErrors, "auth_errors_by_cn": s.AuthErrorsByCN, "rejects": s.Rejects, "policy_rejects": s.PolicyRejects, "warn_rejects": s.WarnRejects, "events": s.Events, "last_error": s.LastError}
 }
 
 // --- handlers request bodies ---

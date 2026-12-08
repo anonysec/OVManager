@@ -5,7 +5,6 @@ import {
   FiSave, FiTrash2, FiX, FiZap, FiAlertTriangle, FiInfo,
 } from 'react-icons/fi';
 import apiClient from '../services/api';
-import { formatBytes } from '../utils/format';
 import { errorMessageOf } from '../utils/errorMessage';
 import { fmtDate } from '../utils/time';
 import { downloadBlob } from '../utils/downloadBlob';
@@ -413,9 +412,11 @@ const NodeDrawer = ({
                   {liveList.map((s: any, i: number) => (
                     <div key={`${s.common_name || i}-${i}`} className="nd-row">
                       <span className="nd-row-dot" />
-                      <span className="nd-row-main">{s.common_name}</span>
-                      <span className="nd-row-sub">{s.trusted_ip || ''}</span>
-                      <span className="nd-row-meta">{formatBytes((s.bytes_received || 0) + (s.bytes_sent || 0))}</span>
+                      <span className="nd-row-main">{s.username || s.common_name}</span>
+                      <span className="nd-row-sub">
+                        {s.username && s.common_name && s.username !== s.common_name ? `#${s.common_name}` : ''}
+                        {s.peer ? `${s.username && s.common_name && s.username !== s.common_name ? ' · ' : ''}${s.peer}` : ''}
+                      </span>
                     </div>
                   ))}
                 </div>

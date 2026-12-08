@@ -187,6 +187,51 @@ func TestNodeConflictEnvelope(t *testing.T) {
 	}
 }
 
+// TestNodeStatusResolvesSessionUsername maps a session CN that is a user id
+// to the display name while keeping the raw CN available.
+func TestNodeStatusResolvesSessionUsername(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/sync/status", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"success":true,"msg":"ok","data":{"version":"1.6.0","contract_version":5}}`))
+	})
+	mux.HandleFunc("/sync/sessions", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"success":true,"data":{"live_sessions":[{"common_name":"42","peer":"203.0.113.7"},{"common_name":"amy","peer":"203.0.113.8"}],"stale_markers":[],"auth_errors":0}}`))
+	})
+	srv := httptest.NewTLSServer(mux)
+	defer srv.Close()
+	host, port := hostPort(t, srv.URL)
+
+	conn := newNodeDB(t)
+	if _, err := conn.Exec(`INSERT INTO User (id, uuid, name, total, used, max_logins, is_active) VALUES (42, 'u-42', 'alice', 0, 0, 1, 1)`); err != nil {
+		t.Fatalf("insert user: %v", err)
+	}
+	if _, err := conn.Exec(`INSERT INTO User (id, uuid, name, total, used, max_logins, is_active) VALUES (7, 'u-7', 'amy', 0, 0, 1, 1)`); err != nil {
+		t.Fatalf("insert user: %v", err)
+	}
+	if _, err := conn.Exec(
+		`INSERT INTO Node (id, name, address, tunnel_address, protocol, ovpn_port, port, key, status, server_ca)
+		 VALUES (1, 'n1', ?, '', 'tcp', 1194, ?, 'k', 1, ?)`,
+		host, port, certPEM(t, srv),
+	); err != nil {
+		t.Fatalf("insert node: %v", err)
+	}
+
+	got := node.GetNodeStatus(conn, 1)
+	diag, _ := got["session_diagnostics"].(map[string]any)
+	live, _ := diag["live_sessions"].([]map[string]any)
+	if len(live) != 2 {
+		t.Fatalf("live sessions = %d, want 2", len(live))
+	}
+	if live[0]["username"] != "alice" || live[0]["common_name"] != "42" {
+		t.Errorf("id session = %#v, want alice / 42", live[0])
+	}
+	if live[1]["username"] != "amy" || live[1]["common_name"] != "amy" {
+		t.Errorf("name session = %#v, want amy / amy", live[1])
+	}
+}
+
 // TestNodeStatusShapeReachable checks the exact key set of get_node_status.
 func TestNodeStatusShapeReachable(t *testing.T) {
 	// The fake agent reports the panel's own version: a differing major is

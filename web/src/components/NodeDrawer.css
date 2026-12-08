@@ -260,7 +260,6 @@
 .nd-row-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success-color); flex: 0 0 auto; }
 .nd-row-main { font-weight: 700; }
 .nd-row-sub { color: var(--text-muted); font-size: var(--font-size-2xs); }
-.nd-row-meta { margin-inline-start: auto; color: var(--text-muted); font-size: var(--font-size-2xs); font-variant-numeric: tabular-nums; }
 .nd-empty {
   display: flex;
   flex-direction: column;

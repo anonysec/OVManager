@@ -28,7 +28,7 @@ const UserSessionsModal = ({ isOpen, user, data, loading, disconnecting = false,
   const registryUnavailable = Boolean(data?.global_registry_error) || !hasRegistryPayload;
   const nodeRows = nodes.map((node: any) => {
     const commonNames = [...new Set((Array.isArray(node.live_sessions) ? node.live_sessions : [])
-      .map((session: any) => String(session?.common_name ?? '').trim())
+      .map((session: any) => String(session?.username ?? session?.common_name ?? '').trim())
       .filter(Boolean))];
     const unavailable = node.reachable === false;
     return {
