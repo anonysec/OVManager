@@ -301,6 +301,10 @@ func structTagJSONKey(field string) string {
 		return "bytes_received"
 	case "BytesSent":
 		return "bytes_sent"
+	case "Platform":
+		return "platform"
+	case "Client":
+		return "client"
 	case "CN":
 		return "cn"
 	case "Peer":

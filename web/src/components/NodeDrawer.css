@@ -258,8 +258,11 @@
 .nd-list { display: flex; flex-direction: column; gap: 6px; }
 .nd-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 9px; font-size: 12px; }
 .nd-row-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success-color); flex: 0 0 auto; }
-.nd-row-main { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.nd-row-sub { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: var(--font-size-2xs); }
+.nd-row-body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.nd-row-main { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; }
+.nd-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nd-device-chip { flex: 0 0 auto; padding: 1px 6px; border-radius: var(--radius-pill); background: var(--surface-3); color: var(--text-secondary); font-size: 9px; font-weight: var(--font-weight-bold); }
+.nd-row-sub { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: var(--font-size-2xs); }
 .nd-row-meta { flex: 0 0 auto; margin-inline-start: auto; color: var(--text-muted); font-size: var(--font-size-2xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nd-empty {
   display: flex;

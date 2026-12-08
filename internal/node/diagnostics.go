@@ -158,7 +158,8 @@ func filterUserCN(list []SessionEntry, username, nodeName string, names map[stri
 				"common_name": s.CommonName, "username": username, "cn": s.CN, "peer": s.Peer,
 				"client_id": s.ClientID, "trusted_ip": s.TrustedIP, "trusted_port": s.TrustedPort,
 				"virtual_address": s.VirtualAddress, "bytes_received": s.BytesReceived,
-				"bytes_sent": s.BytesSent, "ts": s.TS, "action": s.Action,
+				"bytes_sent": s.BytesSent, "platform": s.Platform, "client": s.Client,
+				"ts": s.TS, "action": s.Action,
 				"severity": s.Severity, "reason": s.Reason, "ongoing": s.Ongoing,
 			}
 			out = append(out, m)

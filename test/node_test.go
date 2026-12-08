@@ -197,7 +197,7 @@ func TestNodeStatusResolvesSessionUsername(t *testing.T) {
 	})
 	mux.HandleFunc("/sync/sessions", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"success":true,"data":{"live_sessions":[{"common_name":"42","peer":"203.0.113.7","trusted_ip":"203.0.113.7","trusted_port":"63341","bytes_received":1000,"bytes_sent":2500},{"common_name":"amy","peer":"203.0.113.8","trusted_ip":"203.0.113.8","trusted_port":"63342","bytes_received":5,"bytes_sent":7}],"stale_markers":[],"auth_errors":0}}`))
+		_, _ = w.Write([]byte(`{"success":true,"data":{"live_sessions":[{"common_name":"42","peer":"203.0.113.7","trusted_ip":"203.0.113.7","trusted_port":"63341","bytes_received":1000,"bytes_sent":2500,"platform":"iOS","client":"OpenVPN Connect 3.7.4"},{"common_name":"amy","peer":"203.0.113.8","trusted_ip":"203.0.113.8","trusted_port":"63342","bytes_received":5,"bytes_sent":7}],"stale_markers":[],"auth_errors":0}}`))
 	})
 	srv := httptest.NewTLSServer(mux)
 	defer srv.Close()
@@ -232,6 +232,9 @@ func TestNodeStatusResolvesSessionUsername(t *testing.T) {
 	}
 	if live[0]["bytes_received"] != int64(1000) || live[0]["bytes_sent"] != int64(2500) {
 		t.Errorf("id session bytes = %#v", live[0])
+	}
+	if live[0]["platform"] != "iOS" || live[0]["client"] != "OpenVPN Connect 3.7.4" {
+		t.Errorf("id session device = %#v", live[0])
 	}
 	if live[1]["username"] != "amy" || live[1]["common_name"] != "amy" {
 		t.Errorf("name session = %#v, want amy / amy", live[1])

@@ -85,7 +85,7 @@ var Contract = []ContractRow{
 		},
 		ResponseItems: []string{
 			"common_name", "client_id", "trusted_ip", "trusted_port", "virtual_address",
-			"bytes_received", "bytes_sent",                               // a live_sessions entry
+			"bytes_received", "bytes_sent", "platform", "client",         // a live_sessions entry
 			"cn", "peer", "ts", "action", "severity", "reason", "ongoing", // an events entry
 		},
 		ResponseAt: []string{

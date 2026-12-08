@@ -501,6 +501,8 @@ type SessionEntry struct {
 	VirtualAddress string `json:"virtual_address"`
 	BytesReceived  int64  `json:"bytes_received"`
 	BytesSent      int64  `json:"bytes_sent"`
+	Platform       string `json:"platform"`
+	Client         string `json:"client"`
 	TS             string `json:"ts"`
 	Action         string `json:"action"`
 	Severity       string `json:"severity"`

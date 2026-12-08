@@ -430,6 +430,8 @@ func sessionDiagnosticsMap(db *sql.DB, nodeName string, s *SessionsResponse) map
 				"virtual_address": e.VirtualAddress,
 				"bytes_received":  e.BytesReceived,
 				"bytes_sent":      e.BytesSent,
+				"platform":        e.Platform,
+				"client":          e.Client,
 				"ts":              e.TS,
 				"action":          e.Action,
 				"severity":        e.Severity,

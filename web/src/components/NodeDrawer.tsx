@@ -28,6 +28,8 @@ const sessionAddress = (s: any) => (
     ? `${s.trusted_ip}${s.trusted_port ? `:${s.trusted_port}` : ''}`
     : (s?.peer || '')
 );
+const sessionPlatform = (s: any) => String(s?.platform || '').trim();
+const sessionClient = (s: any) => String(s?.client || '').trim();
 
 const versionAtLeast = (version: string, minimum: string) => {
   const current = String(version).replace(/^v/, '').split('-')[0].split('.').map(Number);
@@ -421,8 +423,17 @@ const NodeDrawer = ({
                   {liveList.map((s: any, i: number) => (
                     <div key={`${s.common_name || i}-${i}`} className="nd-row">
                       <span className="nd-row-dot" />
-                      <span className="nd-row-main">{sessionName(s)}</span>
-                      <span className="nd-row-sub">{[sessionID(s), sessionAddress(s)].filter(Boolean).join(' · ')}</span>
+                      <span className="nd-row-body">
+                        <span className="nd-row-main">
+                          <span className="nd-row-name">{sessionName(s)}</span>
+                          {sessionPlatform(s) && (
+                            <span className="nd-device-chip" title={sessionClient(s) || undefined}>{sessionPlatform(s)}</span>
+                          )}
+                        </span>
+                        <span className="nd-row-sub" title={[sessionID(s), sessionAddress(s), sessionClient(s)].filter(Boolean).join(' · ')}>
+                          {[sessionID(s), sessionAddress(s), sessionClient(s)].filter(Boolean).join(' · ')}
+                        </span>
+                      </span>
                       <span className="nd-row-meta" title={`↓ ${formatBytes(s.bytes_received || 0)} · ↑ ${formatBytes(s.bytes_sent || 0)}`}>
                         {formatBytes((s.bytes_received || 0) + (s.bytes_sent || 0))}
                       </span>
