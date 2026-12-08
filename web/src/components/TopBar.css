@@ -263,18 +263,91 @@ html[data-theme="light"] .topbar-search-trigger kbd {
   justify-content: flex-start;
 }
 
-/* Phone: the search control collapses to its icon so the brand, search and
-   theme/notifications fit on one row instead of overflowing the viewport. */
+/* Phone: one compact control cluster beside the brand. Search collapses to
+   its icon, and every control shares the same 44px hit target and surface. */
 @media (max-width: 767.98px) {
-  .topbar-search-trigger {
-    min-width: 38px;
-    width: 38px;
+  .ops-topbar-minimal {
+    gap: 10px;
+    padding: 8px 12px;
+  }
+
+  .topbar-brand {
+    gap: 7px;
+    font-size: 17px;
+  }
+
+  .topbar-brand .ops-logo-svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .ops-userbar {
+    gap: 0;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+  }
+
+  .ops-topbar-minimal .ops-userbar .icon-btn,
+  .ops-topbar-minimal .ops-userbar .topbar-search-trigger {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
     padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-secondary);
+  }
+
+  .ops-topbar-minimal .ops-userbar .topbar-search-trigger {
     justify-content: center;
+  }
+
+  .ops-topbar-minimal .ops-userbar .topbar-search-trigger > svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .ops-topbar-minimal .ops-userbar .icon-btn:hover,
+  .ops-topbar-minimal .ops-userbar .topbar-search-trigger:hover {
+    background: var(--surface-3);
+    color: var(--text-primary);
   }
 
   .topbar-search-trigger span,
   .topbar-search-trigger kbd {
     display: none;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .ops-topbar-minimal {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+
+  .topbar-brand {
+    gap: 5px;
+    font-size: 15px;
+  }
+
+  .topbar-brand .ops-logo-svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .ops-userbar {
+    padding: 1px;
+  }
+
+  .ops-topbar-minimal .ops-userbar .icon-btn,
+  .ops-topbar-minimal .ops-userbar .topbar-search-trigger {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
   }
 }
