@@ -1039,6 +1039,65 @@ input[type="checkbox"]:indeterminate::after {
   }
 }
 
+/* The avatar doubles as the row selector in the table and the phone cards. */
+.um-avatar-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.um-avatar-select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.um-avatar-select.is-selected .dt-avatar {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.um-avatar-checkmark {
+  position: absolute;
+  inset-inline-end: -1px;
+  bottom: -1px;
+  display: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 9px;
+  font-weight: var(--font-weight-bold);
+  line-height: 13px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--surface-1);
+}
+
+.um-avatar-select.is-selected .um-avatar-checkmark {
+  display: block;
+}
+
+.um-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.um-name-cell .dt-rowlink {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* ── Mobile user cards ──────────────────────────────────────────────
    The desktop table is intentionally hidden below the phone breakpoint;
    the card carries the same status, usage, expiry, online and actions. */
@@ -1135,56 +1194,18 @@ input[type="checkbox"]:indeterminate::after {
     min-width: 0;
   }
 
-  .um-mobile-avatar-check {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
+  .um-avatar-select {
     width: 44px;
     height: 44px;
     margin-inline-start: -7px;
-    border-radius: 50%;
-    cursor: pointer;
   }
 
-  .um-mobile-avatar-check input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .um-mobile-avatar-check:has(input:focus-visible) .dt-avatar {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
-  }
-
-  .um-mobile-avatar-check.is-selected .dt-avatar {
-    background: var(--accent);
-    color: var(--accent-contrast);
-  }
-
-  .um-mobile-checkmark {
-    position: absolute;
+  .um-avatar-checkmark {
     inset-inline-end: 7px;
     bottom: 7px;
-    display: none;
     width: 14px;
     height: 14px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--accent-contrast);
-    font-size: 9px;
-    font-weight: var(--font-weight-bold);
     line-height: 14px;
-    text-align: center;
-    box-shadow: 0 0 0 2px var(--surface-1);
-  }
-
-  .um-mobile-avatar-check.is-selected .um-mobile-checkmark {
-    display: block;
   }
 
   .um-mobile-id {

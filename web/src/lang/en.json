@@ -961,5 +961,6 @@
   "chartWindowAll": "All time",
   "chartPeriod30d": "30d",
   "chartPeriodAll": "All",
-  "selectUser": "Select {{name}}"
+  "selectUser": "Select {{name}}",
+  "selectPage": "Select page"
 }

@@ -34,6 +34,25 @@ const PAGE_SIZE_KEY = 'ovmanager-ui-users-pagesize';
 const SORT_KEY = 'ovmanager-ui-users-sort-v2';
 
 const isExpiredAccount = (u: any) => userSignals(u).account === 'expired';
+const AvatarSelect = ({ name, checked, onToggle }: { name: string; checked: boolean; onToggle: () => void }) => {
+  const { t } = useTranslation();
+  const label = t('selectUser', 'Select {{name}}', { name });
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={label}
+      title={label}
+      className={`um-avatar-select${checked ? ' is-selected' : ''}`}
+      onClick={onToggle}
+    >
+      <span className="dt-avatar" aria-hidden="true">{String(name || '?').slice(0, 1).toUpperCase()}</span>
+      <span className="um-avatar-checkmark" aria-hidden="true">✓</span>
+    </button>
+  );
+};
+
 
 const UserManagement = () => {
   const { t } = useTranslation();
@@ -575,19 +594,31 @@ const UserManagement = () => {
     };
   }, [rowMenu]);
 
+  const selectUser = useCallback((uuid: string, checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(uuid);
+      else next.delete(uuid);
+      return next;
+    });
+  }, []);
+
   const columns = useMemo(() => [
     {
       key: 'name', label: t('th_username', 'Username'), sortable: true,
-      render: (u: any) => (
-        <button
-          type="button"
-          className="dt-rowlink"
-          onClick={() => handleUserClick(u)}
-          title={`${u.name ?? ''} · ${u.uuid}`}
-        >
-          <span className="dt-cell-main">
-            <span className="dt-avatar" aria-hidden="true">{String(u.name || '?').slice(0, 1).toUpperCase()}</span>
-            <span className="um-cell-main-text">
+      render: (u: any) => {
+        const uuid = String(u.uuid);
+        return (
+          <span className="um-name-cell">
+            <AvatarSelect name={u.name} checked={selected.has(uuid)} onToggle={() => selectUser(uuid, !selected.has(uuid))} />
+            <button
+              type="button"
+              className="dt-rowlink"
+              onClick={() => handleUserClick(u)}
+              title={`${u.name ?? ''} · ${u.uuid}`}
+            >
+              <span className="dt-cell-main">
+                <span className="um-cell-main-text">
               <span className="dt-cell-title">
                 {u.name}
                 {u.telegram_linked && (
@@ -599,11 +630,13 @@ const UserManagement = () => {
                   />
                 )}
               </span>
-              <span className="dt-cell-sub um-cell-id">#{u.id}</span>
-            </span>
+                  <span className="dt-cell-sub um-cell-id">#{u.id}</span>
+                </span>
+              </span>
+            </button>
           </span>
-        </button>
-      ),
+        );
+      },
     },
     {
       key: 'status', label: t('th_status', 'Status'), sortable: true,
@@ -708,21 +741,11 @@ const UserManagement = () => {
         </span>
       ),
     },
-  ], [t, rowMenu, openRowMenu, handleUserClick, handleEdit, handleDelete, keepOneUser, liveUsers]);
+  ], [t, rowMenu, openRowMenu, handleUserClick, handleEdit, handleDelete, keepOneUser, liveUsers, selected, selectUser]);
 
   const allPageKeys = pagedUsers.map((u) => String(u.uuid));
   const allSelected = allPageKeys.length > 0 && allPageKeys.every((k) => selected.has(k));
-  const someSelected = allPageKeys.some((k) => selected.has(k));
   const totalPages = Math.max(1, Math.ceil(sortedUsers.length / pageSize));
-
-  const selectUser = (uuid: string, checked: boolean) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(uuid);
-      else next.delete(uuid);
-      return next;
-    });
-  };
 
   const renderMobileUser = (u: any) => {
     const used = Math.max(Number(u.used || 0), Number(liveUsers.usage[u.name] || 0));
@@ -751,19 +774,7 @@ const UserManagement = () => {
     return (
       <article className={`um-mobile-card${selected.has(uuid) ? ' is-selected' : ''}`} key={uuid}>
         <div className="um-mobile-head">
-          <label
-            className={`um-mobile-avatar-check${selected.has(uuid) ? ' is-selected' : ''}`}
-            title={t('selectUser', 'Select {{name}}', { name: u.name })}
-          >
-            <input
-              type="checkbox"
-              checked={selected.has(uuid)}
-              onChange={(e) => selectUser(uuid, e.target.checked)}
-              aria-label={`${t('selectUser', 'Select {{name}}', { name: u.name })}`}
-            />
-            <span className="dt-avatar" aria-hidden="true">{String(u.name || '?').slice(0, 1).toUpperCase()}</span>
-            <span className="um-mobile-checkmark" aria-hidden="true">✓</span>
-          </label>
+          <AvatarSelect name={u.name} checked={selected.has(uuid)} onToggle={() => selectUser(uuid, !selected.has(uuid))} />
           <button type="button" className="um-mobile-id" onClick={() => handleUserClick(u)} title={`${u.name ?? ''} · ${u.uuid}`}>
             <span className="um-mobile-name-wrap">
               <span className="um-mobile-name">
@@ -861,6 +872,19 @@ const UserManagement = () => {
               {t('clear', 'Clear')}
             </button>
           )}
+          {!isMobile && pagedUsers.length > 0 && !allSelected && (
+            <button
+              type="button"
+              className="um-clear um-select-page"
+              onClick={() => setSelected((prev) => {
+                const next = new Set(prev);
+                allPageKeys.forEach((k) => next.add(k));
+                return next;
+              })}
+            >
+              {t('selectPage', 'Select page')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -930,19 +954,7 @@ const UserManagement = () => {
               sortKey={sort.key}
               sortDir={sort.dir}
               onSort={onSort}
-              selectable
               selectedKeys={selected}
-              allSelected={allSelected}
-              someSelected={someSelected && !allSelected}
-              onSelectAll={(checked) => {
-                setSelected((prev) => {
-                  const next = new Set(prev);
-                  if (checked) allPageKeys.forEach((k) => next.add(k));
-                  else allPageKeys.forEach((k) => next.delete(k));
-                  return next;
-                });
-              }}
-              onSelectRow={(k, checked) => selectUser(String(k), checked)}
               onRowClick={(row) => handleUserClick(row)}
               page={page}
               pageSize={pageSize}

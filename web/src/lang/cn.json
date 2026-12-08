@@ -961,5 +961,6 @@
   "chartWindowAll": "全部时间",
   "chartPeriod30d": "30天",
   "chartPeriodAll": "全部",
-  "selectUser": "选择 {{name}}"
+  "selectUser": "选择 {{name}}",
+  "selectPage": "全选本页"
 }

@@ -114,7 +114,8 @@ describe('UserManagement bulk actions', () => {
     ];
     renderPage(expired);
 
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select all' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select exp1' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select exp2' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Enable' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enable' }));
@@ -142,7 +143,7 @@ describe('UserManagement row detail', () => {
 
   it('does not open the detail dialog from the row checkbox', async () => {
     renderPage(taggedUsers(1));
-    const checkbox = await screen.findByRole('checkbox', { name: 'Select row' });
+    const checkbox = await screen.findByRole('checkbox', { name: 'Select user1' });
     fireEvent.click(checkbox);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
