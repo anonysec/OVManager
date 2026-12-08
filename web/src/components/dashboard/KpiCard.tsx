@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -56,50 +56,7 @@ function Meter({ pct, label }: { pct: number | string; label?: string }) {
   );
 }
 
-function Sparkline({ values = [], tone = 'info' }: { values?: any[]; tone?: any }) {
-  const id = useId().replace(/:/g, '');
-  if (!values || values.length < 2) {
-    return <div className="ds-spark-empty" aria-hidden="true" />;
-  }
-
-  const series = values.map((v) => Math.max(0, Number(v) || 0));
-  const max = Math.max(...series, 1);
-  const w = 100;
-  const h = 100;
-  const pad = 2;
-
-  const points = series.map((v, i) => {
-    const x = pad + (i / (series.length - 1)) * (w - pad * 2);
-    const y = h - pad - (v / max) * (h - pad * 2);
-    return [x, y];
-  });
-
-  const linePath = points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
-  const areaPath = `${linePath} L${points[points.length - 1][0].toFixed(2)},${h} L${points[0][0].toFixed(2)},${h} Z`;
-
-  const gradId = `spark-${id}`;
-  const stroke = `var(--${tone}, var(--info))`;
-
-  return (
-    <svg
-      className="ds-spark"
-      viewBox={`0 0 ${w} ${h}`}
-      preserveAspectRatio="none"
-      role="presentation"
-    >
-      <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={stroke} stopOpacity="0.32" />
-          <stop offset="100%" stopColor={stroke} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={areaPath} fill={`url(#${gradId})`} />
-      <path d={linePath} fill="none" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-export default function KpiCard({ icon: Icon, label, sub, value, animate, format, tone, spark, ringPct, chip, to }: { icon?: any; label?: any; sub?: any; value?: any; animate?: any; format?: any; tone?: any; spark?: any; ringPct?: any; chip?: any; to?: any }) {
+export default function KpiCard({ icon: Icon, label, sub, value, animate, format, tone, ringPct, chip, to }: { icon?: any; label?: any; sub?: any; value?: any; animate?: any; format?: any; tone?: any; ringPct?: any; chip?: any; to?: any }) {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const anim: any = useCountUp(Number(animate ?? 0));
@@ -129,11 +86,6 @@ export default function KpiCard({ icon: Icon, label, sub, value, animate, format
       ) : null}
       {animated && !chip && <span className="sr-only"> ({String(t((TONE_SR as any)[tone] || '', tone as any))})</span>}
       {sub && <span className="ds-kpi-sub">{sub}</span>}
-      {spark && spark.length > 1 && (
-        <div className="ds-kpi-spark">
-          <Sparkline values={spark} tone={tone || 'info'} />
-        </div>
-      )}
     </>
   );
 

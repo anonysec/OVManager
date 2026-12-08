@@ -8,7 +8,7 @@ import apiClient from '../services/api';
 import { asList } from '../utils/apiData';
 import { FiActivity, FiServer, FiUsers, FiBarChart2, FiPlus, FiArrowRight, FiCpu, FiDatabase, FiHardDrive, FiClock, FiWifi } from 'react-icons/fi';
 import { formatBytes } from '../utils/format';
-import { daysUntil, fmtDateTime } from '../utils/time';
+import { daysUntil } from '../utils/time';
 import { DATA_REFRESH_SEC, deriveNotifications } from '../utils/notifPrefs';
 import { nodeMeta, FLAG_SVGS } from '../utils/geo';
 import { createQueuedRefresh } from '../utils/queuedRefresh';
@@ -23,11 +23,6 @@ import ActivityFeed from '../components/dashboard/ActivityFeed';
 import TopUsers from '../components/dashboard/TopUsers';
 import StreamChart from '../components/dashboard/StreamChart';
 import './Dashboard.css';
-
-const fmtUpdated = (date: Date | null) => {
-  if (!date) return '—';
-  return fmtDateTime(date.toISOString(), { second: '2-digit' });
-};
 
 /* KPI space is tight; minutes only matter below a day. */
 const formatUptimeKpi = (seconds: number | string | null | undefined) => {
@@ -64,11 +59,9 @@ const ServerStats = () => {
   const [topUsers, setTopUsers] = useState<any[] | null>(null);
   const [trafficSeries, setTrafficSeries] = useState<{ conns: number[]; bytes: number[] }>({ conns: [], bytes: [] });
   const [probesDone, setProbesDone] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [errors, setErrors] = useState<any>({});
-  const refreshStale = Object.keys(errors).length > 0;
 
   const probeGen = useRef(0);
   const usersRequestGen = useRef(0);
@@ -147,7 +140,6 @@ const ServerStats = () => {
       });
       return next;
     });
-    if (!background || Object.keys(nextErrors).length === 0) setLastUpdated(new Date());
     setLoading(false);
 
     try {
@@ -231,9 +223,6 @@ const ServerStats = () => {
       }
       return next;
     });
-    const secondaryDataOk = !includeSecondaryData
-      || (res.notifs?.ok && res.activity?.ok && res.topUsers?.ok);
-    if (res.users.ok && secondaryDataOk && res.metrics?.ok) setLastUpdated(new Date());
   }, []);
   const loadUsersForEvent = useMemo(() => createQueuedRefresh(loadUsersEventWork), [loadUsersEventWork]);
 
@@ -262,7 +251,6 @@ const ServerStats = () => {
       if (request !== nodesRequestGen.current || gen !== probeGen.current) return;
       setNodeStatus(Object.fromEntries(results));
       setProbesDone(true);
-      setLastUpdated(new Date());
     } catch (error) {
       if (request === nodesRequestGen.current) {
         setErrors((previous: any) => ({ ...previous, nodes: error }));
@@ -466,18 +454,6 @@ const ServerStats = () => {
       <PageHeader
         title={t('operationalOverview', 'Operations')}
         icon={<FiActivity />}
-        meta={(
-          <span className="ds-live">
-            <span className="ds-live-dot" aria-hidden="true" />
-            <span>{t('liveOperations', 'Live operations')}</span>
-            {lastUpdated ? (
-              <span className="ds-updated" aria-live="polite">
-                · {t('updatedAt', 'Updated')} {fmtUpdated(lastUpdated)}
-              </span>
-            ) : null}
-            {refreshStale && <span className="ds-updated-stale"> · {t('staleData', 'Stale data. Refresh failed')}</span>}
-          </span>
-        )}
         actions={(
           <>
             <Button variant="primary" size="sm" icon={<FiPlus size={12} aria-hidden="true" />} onClick={() => navigate('/users?add=1')}>
@@ -522,7 +498,6 @@ const ServerStats = () => {
             icon={FiBarChart2}
             label={t('trafficToday', 'Traffic 24h')}
             value={trafficToday === null ? '—' : formatBytes(trafficToday)}
-            spark={trafficSeries.bytes}
             sub={t('trafficTodaySub', 'Growth in the last 24 hours')}
           />
           <KpiCard

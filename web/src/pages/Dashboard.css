@@ -14,37 +14,13 @@
 .ds-page > .ui-page-header { margin-bottom: 0; }
 
 /* ── Header ──────────────────────────────────────────────────────── */
-.ds-live {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 6px 0 0;
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
 
-.ds-live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--success);
-  flex: none;
-}
 
-.ds-updated {
-  direction: ltr;
-  unicode-bidi: isolate;
-  text-transform: none;
-  letter-spacing: normal;
-  font-weight: 500;
-  color: var(--text-muted);
-}
 
-.ds-updated-stale {
-  color: var(--warning-text);
-  font-weight: 600;
-}
+
+
+
+
 
 @keyframes ds-pulse {
   0%, 100% { box-shadow: 0 0 0 4px var(--success-soft); }
@@ -81,9 +57,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 104px;
-  padding: var(--space-4) var(--space-4) var(--space-3);
+  gap: var(--space-2);
+  min-height: 94px;
+  padding: var(--space-3) var(--space-4);
   background: var(--surface-1);
   border: 0;
   border-radius: 0;
@@ -199,7 +175,7 @@ button.ds-kpi:hover {
 .ds-kpi-meter {
   display: block;
   height: 3px;
-  margin-top: var(--space-2);
+  margin-top: 0;
   background: var(--surface-3);
   overflow: hidden;
 }
@@ -214,20 +190,6 @@ button.ds-kpi:hover {
 .ds-kpi--ok .ds-kpi-meter-fill { background: var(--success); }
 .ds-kpi--warn .ds-kpi-meter-fill { background: var(--warning); }
 .ds-kpi--danger .ds-kpi-meter-fill { background: var(--danger); }
-
-.ds-kpi-spark {
-  height: 24px;
-  margin-top: 2px;
-}
-
-/* The svg carries only a viewBox, so it needs explicit box sizing or it
-   falls back to the replaced-element default (300x150) and the card's
-   overflow clip turns the area fill into a solid block. */
-.ds-spark {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 
 /* Static placeholder — a blinking block reads as a glitch, not a loader. */
 .ds-kpi--loading {
@@ -267,9 +229,9 @@ button.ds-kpi:hover {
   /* Compact phone cards: keep all four rows above the fixed bottom bar and
      leave room for the used-of-total subtext under memory/disk. */
   .ds-kpi {
-    min-height: 118px;
+    min-height: 106px;
     padding: var(--space-3);
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
 
   .ds-kpi-sub {
@@ -1322,7 +1284,6 @@ button.ds-kpi:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ds-live-dot,
   .ds-chart-badge--live,
   .ds-chart-live-dot::after {
     animation: none;
