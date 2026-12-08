@@ -129,9 +129,11 @@ const AuthPage = () => {
         <header className="login-card-header">
           <span className="login-brand-mark" aria-hidden="true"><Logo size={64} /></span>
           <h1 className="login-brand">OV<span>Manager</span></h1>
-          <p className="login-card-subtitle">
-            {view === 'login' ? t('loginSubtitle', 'Sign in to manage your VPN fleet.') : t('claimSubtitle', 'Paste the setup key from the installer, then choose the administrator account details.')}
-          </p>
+          {view !== 'login' && (
+            <p className="login-card-subtitle">
+              {t('claimSubtitle', 'Paste the setup key from the installer, then choose the administrator account details.')}
+            </p>
+          )}
         </header>
 
         {error && (

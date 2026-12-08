@@ -330,7 +330,6 @@
   "noNodesDesc": "Add a node to see its live status.",
   "botEnabled": "Enable Bot",
   "botToken": "Bot Token",
-  "loginSubtitle": "Sign in to manage your VPN fleet.",
   "claimSubtitle": "Paste the setup key from the installer, then choose the administrator account details.",
   "claimKey": "Setup key",
   "claimKeyHint": "Printed at the end of the install. Regenerate it with: ovmanager auth key",

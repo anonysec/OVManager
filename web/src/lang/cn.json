@@ -328,7 +328,6 @@
   "noNodesDesc": "添加节点以查看其实时状态。",
   "botEnabled": "启用机器人",
   "botToken": "机器人令牌",
-  "loginSubtitle": "登录以管理您的 VPN 网络。",
   "claimSubtitle": "粘贴安装程序打印的设置密钥，然后设置管理员账户信息。",
   "claimKey": "设置密钥",
   "claimKeyHint": "安装结束时打印。可用以下命令重新生成：ovmanager auth key",
