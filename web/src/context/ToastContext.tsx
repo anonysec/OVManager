@@ -3,6 +3,7 @@ import './ToastContext.css';
 import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { API_ERROR_EVENT } from '../services/api';
 import { useTranslation } from 'react-i18next';
+import { FiCheckCircle, FiAlertCircle, FiAlertTriangle, FiInfo, FiX } from 'react-icons/fi';
 
 const ToastContext = createContext<any>(null);
 
@@ -12,11 +13,11 @@ export const useToast = () => {
   return ctx;
 };
 
-const TOAST_LABELS: Record<string, string> = {
-  success: '✓',
-  error: '✕',
-  warning: '⚠',
-  info: 'ℹ',
+const TOAST_ICONS: Record<string, any> = {
+  success: FiCheckCircle,
+  error: FiAlertCircle,
+  warning: FiAlertTriangle,
+  info: FiInfo,
 };
 
 const DEFAULT_DURATION: Record<string, number | null> = {
@@ -104,30 +105,33 @@ export const ToastProvider = ({ children }: { children?: any }) => {
   return (
     <ToastContext.Provider value={{ addToast, removeToast }}>
       {children}
-      <div className="toast-stack" role="region" aria-label="Notifications">
-        {toasts.map((toast) => (
-          <div
-            className={`toast toast-${toast.status}`}
-            key={toast.id}
-            role={toast.status === 'error' ? 'alert' : 'status'}
-            aria-live={toast.status === 'error' ? 'assertive' : 'polite'}
-            onMouseEnter={() => pause(toast.id)}
-            onMouseLeave={() => resume(toast)}
-            onFocus={() => pause(toast.id)}
-            onBlur={() => resume(toast)}
-          >
-            <strong aria-hidden="true">{TOAST_LABELS[toast.status] || '•'}</strong>
-            <span>{toast.message}</span>
-            <button
-              type="button"
-              className="toast-dismiss"
-              onClick={() => removeToast(toast.id)}
-              aria-label={t('dismiss', 'Dismiss')}
+      <div className="toast-stack" role="region" aria-label={t('notifTitle', 'Notifications')}>
+        {toasts.map((toast) => {
+          const Icon = TOAST_ICONS[toast.status] || FiInfo;
+          return (
+            <div
+              className={`toast toast-${toast.status}`}
+              key={toast.id}
+              role={toast.status === 'error' ? 'alert' : 'status'}
+              aria-live={toast.status === 'error' ? 'assertive' : 'polite'}
+              onMouseEnter={() => pause(toast.id)}
+              onMouseLeave={() => resume(toast)}
+              onFocus={() => pause(toast.id)}
+              onBlur={() => resume(toast)}
             >
-              ×
-            </button>
-          </div>
-        ))}
+              <span className="toast-icon" aria-hidden="true"><Icon size={18} /></span>
+              <span className="toast-message">{toast.message}</span>
+              <button
+                type="button"
+                className="toast-dismiss"
+                onClick={() => removeToast(toast.id)}
+                aria-label={t('dismiss', 'Dismiss')}
+              >
+                <FiX size={16} aria-hidden="true" />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

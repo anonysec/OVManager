@@ -870,8 +870,11 @@ input[type="checkbox"]:indeterminate::after {
   }
 
   .um-bulkbar-actions .um-bulkbar-delete {
-    grid-column: 1 / -1;
     justify-content: center;
+  }
+
+  .um-bulkbar-actions .um-bulkbar-delete:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .um-bulkbar-clear {

@@ -15,7 +15,6 @@ import { asList } from '../utils/apiData';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { LiveProvider, useLive } from '../context/LiveContext';
-import { ToastProvider } from '../context/ToastContext';
 import Sidebar from '../components/Sidebar';
 import Logo from '../components/Logo';
 import CommandPalette from '../components/CommandPalette';
@@ -382,7 +381,6 @@ const DashboardLayout = () => {
 
   return (
     <LiveProvider>
-      <ToastProvider>
         <div className="ops-layout">
           <RouteProgress />
           <a href="#main-content" className="skip-link" onClick={skipToContent}>{t('skipToContent', 'Skip to content')}</a>
@@ -510,7 +508,6 @@ const DashboardLayout = () => {
           <CommandPalette userRole={userRole} />
           <ShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} isAdmin={Boolean(userRole)} />
         </div>
-      </ToastProvider>
     </LiveProvider>
   );
 };
