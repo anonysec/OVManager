@@ -6,20 +6,16 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import { asList } from '../utils/apiData';
-import { FiActivity, FiServer, FiUsers, FiBarChart2, FiPlus, FiArrowRight, FiCpu, FiDatabase, FiHardDrive, FiClock, FiWifi } from 'react-icons/fi';
+import { FiActivity, FiServer, FiUsers, FiBarChart2, FiPlus, FiCpu, FiDatabase, FiHardDrive, FiClock, FiWifi } from 'react-icons/fi';
 import { formatBytes } from '../utils/format';
 import { daysUntil } from '../utils/time';
 import { DATA_REFRESH_SEC, deriveNotifications } from '../utils/notifPrefs';
-import { nodeMeta, FLAG_SVGS } from '../utils/geo';
 import { createQueuedRefresh } from '../utils/queuedRefresh';
 import { settle } from '../hooks/settle';
 import { useLive } from '../context/LiveContext';
-import {
-  Button, Card, DataTable, EmptyState, ErrorState, PageHeader, SkeletonTable, StatusBadge, UserStatusBadges, Tabs,
-} from '../components/ui';
+import { Button, Card, ErrorState, PageHeader } from '../components/ui';
 import KpiCard from '../components/dashboard/KpiCard';
 import AlertStrip from '../components/dashboard/AlertStrip';
-import ActivityFeed from '../components/dashboard/ActivityFeed';
 import TopUsers from '../components/dashboard/TopUsers';
 import StreamChart from '../components/dashboard/StreamChart';
 import './Dashboard.css';
@@ -55,7 +51,6 @@ const ServerStats = () => {
   const [nodes, setNodes] = useState<any[] | null>(null);
   const [nodeStatus, setNodeStatus] = useState<any>({});
   const [serverNotifs, setServerNotifs] = useState<any[]>([]);
-  const [activity, setActivity] = useState<any[] | null>(null);
   const [topUsers, setTopUsers] = useState<any[] | null>(null);
   const [trafficSeries, setTrafficSeries] = useState<{ conns: number[]; bytes: number[] }>({ conns: [], bytes: [] });
   const [probesDone, setProbesDone] = useState(false);
@@ -80,7 +75,6 @@ const ServerStats = () => {
       metrics: apiClient.get('/metrics/history?hours=24', { silent: true }),
       users: apiClient.get('/users/', { silent: true }),
       notifs: apiClient.get('/notifications/', { silent: true }),
-      activity: apiClient.get('/activity/?limit=8', { silent: true }),
       topUsers: apiClient.get('/users/traffic/top', { silent: true }),
     });
 
@@ -114,14 +108,6 @@ const ServerStats = () => {
       setServerNotifs(Array.isArray(items) ? items : []);
     } else if (res.notifs) nextErrors.notifs = res.notifs.error;
 
-    if (res.activity?.ok) {
-      const items = res.activity.data.data?.data ?? res.activity.data.data ?? [];
-      setActivity(Array.isArray(items) ? items : []);
-    } else {
-      nextErrors.activity = res.activity?.error;
-      setActivity(null);
-    }
-
     if (res.topUsers?.ok) {
       const items = res.topUsers.data.data?.data ?? res.topUsers.data.data ?? [];
       setTopUsers(Array.isArray(items) ? items : []);
@@ -130,7 +116,7 @@ const ServerStats = () => {
       setTopUsers(null);
     }
 
-    const errorKeys = ['stats', 'users', 'nodes', 'metrics', 'notifs', 'activity', 'topUsers'];
+    const errorKeys = ['stats', 'users', 'nodes', 'metrics', 'notifs', 'topUsers'];
     setErrors((previous: any) => {
       const next = { ...previous };
       errorKeys.forEach((key) => {
@@ -174,8 +160,7 @@ const ServerStats = () => {
       users: apiClient.get('/users/', { silent: true }),
       ...(includeSecondaryData ? {
         notifs: apiClient.get('/notifications/', { silent: true }),
-        activity: apiClient.get('/activity/?limit=8', { silent: true }),
-        topUsers: apiClient.get('/users/traffic/top', { silent: true }),
+          topUsers: apiClient.get('/users/traffic/top', { silent: true }),
       } : {}),
       metrics: apiClient.get('/metrics/history?hours=24', { silent: true }),
     });
@@ -185,10 +170,6 @@ const ServerStats = () => {
     if (res.notifs?.ok) {
       const items = res.notifs.data.data?.data ?? res.notifs.data.data ?? [];
       setServerNotifs(Array.isArray(items) ? items : []);
-    }
-    if (res.activity?.ok) {
-      const items = res.activity.data.data?.data ?? res.activity.data.data ?? [];
-      setActivity(Array.isArray(items) ? items : []);
     }
     if (res.topUsers?.ok) {
       const items = res.topUsers.data.data?.data ?? res.topUsers.data.data ?? [];
@@ -208,10 +189,6 @@ const ServerStats = () => {
       if (res.notifs) {
         if (res.notifs.ok) delete next.notifs;
         else next.notifs = res.notifs.error;
-      }
-      if (res.activity) {
-        if (res.activity.ok) delete next.activity;
-        else next.activity = res.activity.error;
       }
       if (res.topUsers) {
         if (res.topUsers.ok) delete next.topUsers;
@@ -325,127 +302,12 @@ const ServerStats = () => {
   });
 
   const trafficToday = useMemo(() => sumPositiveDeltas(trafficSeries.bytes), [trafficSeries.bytes]);
-
-  const activityRows = useMemo(() => {
-    if (!activity) return null;
-    const names = new Map((users || []).map((u: any) => [String(u.uuid), u.name]));
-    return activity.map((e: any) => {
-      const name = e?.target ? names.get(String(e.target)) : null;
-      return name ? { ...e, target: name } : e;
-    });
-  }, [activity, users]);
-
   const cpuPercent = Number(stats?.cpu ?? 0);
   const memPercent = Number(stats?.memory_percent ?? 0);
   const diskPercent = Number(stats?.disk_percent ?? 0);
 
-  const attentionUsers = useMemo(() => {
-    const rows = [];
-    for (const u of users || []) {
-      if (!u?.name) continue;
-      const reasons = [];
-      if (Number(u.total) > 0 && (Number(u.used || 0) / Number(u.total)) >= 0.85) reasons.push('quota');
-      if (!u.is_active) reasons.push('disabled');
-      if (reasons.length) rows.push({ user: u, reasons });
-    }
-    return rows;
-  }, [users]);
-
-  const nodeHealthRows = useMemo(() => (nodes || []).map((n) => {
-    const st = nodeStatus[n.id] || {};
-    const reachable = Boolean(n.status) && (st.reachable === true || (st.reachable === undefined && st.node_info !== undefined && st.session_diagnostics !== undefined));
-    return {
-      node: n,
-      status: !n.status ? 'off' : reachable ? 'online' : 'down',
-      live: Number(st.session_diagnostics?.live_count || 0),
-      latency: Number(st.latency_ms || 0),
-      meta: nodeMeta(n),
-    };
-  }), [nodes, nodeStatus]);
-
-  const attentionReasonLabel = useCallback((reason: string) => {
-    if (reason === 'expiring') return t('filterExpiring', 'Expiring soon');
-    if (reason === 'quota') return t('filterQuota', 'Near quota');
-    return t('filterDisabled', 'Disabled');
-  }, [t]);
-
-  const [userTab, setUserTab] = useState('online');
-  const previewUsers = (users || [])
-    .filter((u) => u?.name && Number(u.active_connections || 0) > 0)
-    .sort((a, b) => Number(b.active_connections || 0) - Number(a.active_connections || 0))
-    .slice(0, 8);
-
-  const userColumns = useMemo(() => [
-    {
-      key: 'name', label: t('th_user', 'User'),
-      render: (u: any) => (
-        <span className="dt-cell-main">
-          <span className="dt-avatar" aria-hidden="true">{String(u.name).slice(0, 1).toUpperCase()}</span>
-          <span className="dt-cell-title">{u.name}</span>
-        </span>
-      ),
-    },
-    { key: 'plan', label: t('th_plan', 'Plan'), hideOnMobile: true,
-      render: (u: any) => (u.max_logins === 0 ? t('unlimited', 'Unlimited') : t('devicesCount', 'Devices: {{count}}', { count: u.max_logins })) },
-    { key: 'status', label: t('th_status', 'Status'),
-      render: (u: any) => <UserStatusBadges user={u} /> },
-    { key: 'used', label: t('th_dataUsed', 'Data'), className: 'dt-num',
-      render: (u: any) => formatBytes(u.used || 0) },
-    { key: 'sessions', label: t('th_sessions', 'Sessions'), className: 'dt-num', hideOnMobile: true,
-      render: (u: any) => `${Number(u.active_connections || 0)}/${u.max_logins === 0 ? t('unlimited', 'Unlimited') : (u.max_logins ?? t('notSet', '(not set)'))}` },
-    { key: 'actions', label: t('th_actions', 'Actions'),
-      render: (u: any) => (
-        <span className="dt-actions">
-          <button type="button" className="dt-icon-btn"
-            title={`${t('manage', 'Manage')} ${u.name}`}
-            aria-label={`${t('manage', 'Manage')} ${u.name}`}
-            onClick={() => navigate(`/users?user=${u.uuid}`)}>
-            <FiArrowRight size={16} aria-hidden="true" />
-          </button>
-        </span>
-      ),
-    },
-  ], [t, navigate]);
-
-  const attentionColumns = useMemo(() => [
-    { key: 'name', label: t('th_user', 'User'),
-      render: ({ user: u }: { user: any }) => (
-        <span className="dt-cell-main">
-          <span className="dt-avatar" aria-hidden="true">{String(u.name).slice(0, 1).toUpperCase()}</span>
-          <span className="dt-cell-title">{u.name}</span>
-        </span>
-      ),
-    },
-    { key: 'reason', label: t('th_reason', 'Needs'),
-      render: ({ reasons }: { reasons: string[] }) => (
-        <span className="ds-reasons">
-          {reasons.map((r: string) => (
-            <span key={r} className={`ds-reason${r === 'disabled' ? ' ds-reason--danger' : ''}`}>{attentionReasonLabel(r)}</span>
-          ))}
-        </span>
-      ),
-    },
-    { key: 'actions', label: t('th_actions', 'Actions'),
-      render: ({ user: u }: { user: any }) => (
-        <span className="dt-actions">
-          <button type="button" className="dt-icon-btn"
-            title={`${t('manage', 'Manage')} ${u.name}`}
-            aria-label={`${t('manage', 'Manage')} ${u.name}`}
-            onClick={() => navigate(`/users?user=${u.uuid}`)}>
-            <FiArrowRight size={16} aria-hidden="true" />
-          </button>
-        </span>
-      ),
-    },
-  ], [t, navigate, attentionReasonLabel]);
-
-  const userTabs = useMemo(() => [
-    { id: 'online', label: t('filterOnline', 'Online'), count: onlineTotal },
-    { id: 'attention', label: t('needsAttention', 'Needs attention'), count: attentionUsers.length },
-  ], [t, onlineTotal, attentionUsers.length]);
-
   const allFailed = !loading
-    && Boolean(errors.users && errors.activity && errors.stats && errors.nodes && errors.metrics);
+    && Boolean(errors.users && errors.stats && errors.nodes && errors.metrics);
 
   const heroLoading = loading && !users && !stats && !nodes;
 
@@ -559,145 +421,28 @@ const ServerStats = () => {
         </div>
       ) : (
         <>
-          <Card className="ds-chart-card" padded={false}>
-            <StreamChart />
-            <ul className="ds-chart-legend">
-              <li>
-                <span className="ds-chart-legend-glyph ds-chart-legend-glyph--bars" aria-hidden="true" />
-                {t('chartLegendTraffic', 'Bars — traffic per bucket')}
-              </li>
-              <li>
-                <span className="ds-chart-legend-glyph ds-chart-legend-glyph--line" aria-hidden="true" />
-                {t('chartLegendSessions', 'Line — peak sessions per bucket')}
-              </li>
-            </ul>
-          </Card>
-
-          <Card
-              title={t('nodeHealthTitle', 'Node health')}
-              icon={<FiServer aria-hidden="true" />}
-              actions={(
-                <Button variant="secondary" size="sm" onClick={() => navigate('/nodes')}>
-                  {t('viewAll', 'View all')}
-                </Button>
-              )}
-            >
-              {loading ? (
-                <SkeletonTable rows={4} cols={4} label={t('loading', 'Loading…')} />
-              ) : nodeHealthRows.length > 0 ? (
-                <ul className="ds-node-list">
-                  {nodeHealthRows.slice(0, 6).map(({ node, status, live, latency, meta }) => {
-                    const flagHtml = meta.flagCode ? (FLAG_SVGS as Record<string, string>)[meta.flagCode] : null;
-                    return (
-                    <li key={node.id} className="ds-node-row">
-                      <span className="ds-node-name">
-                        {flagHtml && (
-                          <span className="flag-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: flagHtml }} />
-                        )}
-                        <span title={node.name}>{node.name}</span>
-                      </span>
-                      <StatusBadge
-                        status={status === 'online' ? 'online' : 'offline'}
-                        label={status === 'online' ? t('statusOnline', 'Online') : status === 'off' ? t('statusOff', 'Off') : t('statusDown', 'Down')}
-                      />
-                      <span className="ds-node-metric">{live} {t('th_sessions', 'Sessions')}</span>
-                      <span className="ds-node-metric">{latency > 0 ? `${latency} ms` : '—'}</span>
-                      <button
-                        type="button"
-                        className="ds-node-arrow"
-                        aria-label={`${t('clickToManageNode', 'Click to manage node')} ${node.name}`}
-                        onClick={() => navigate('/nodes')}
-                      >
-                        <FiArrowRight size={14} aria-hidden="true" />
-                      </button>
-                    </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <div role="status">
-                  <EmptyState
-                    title={t('noNodes', 'No nodes')}
-                    description={t('noNodesDesc', 'Add a node to see its live status.')}
-                    actionLabel={t('addNode', 'Add node')}
-                    onAction={() => navigate('/nodes')}
-                  />
-                </div>
-              )}
+          <section className="ds-traffic-section">
+            <Card className="ds-chart-card" padded={false}>
+              <StreamChart />
+              <ul className="ds-chart-legend">
+                <li>
+                  <span className="ds-chart-legend-glyph ds-chart-legend-glyph--bars" aria-hidden="true" />
+                  {t('chartLegendTraffic', 'Bars — traffic per bucket')}
+                </li>
+                <li>
+                  <span className="ds-chart-legend-glyph ds-chart-legend-glyph--line" aria-hidden="true" />
+                  {t('chartLegendSessions', 'Line — peak sessions per bucket')}
+                </li>
+              </ul>
             </Card>
 
-          <div className="ds-grid-2">
-            <Card
-              title={t('users', 'Users')}
-              icon={<FiUsers aria-hidden="true" />}
-              actions={(
-                <Button variant="secondary" size="sm" onClick={() => navigate(userTab === 'attention' ? '/users' : '/users?view=online')}>
-                  {t('viewAll', 'View all')}
-                </Button>
-              )}
-            >
-              <Tabs tabs={userTabs} value={userTab} onChange={setUserTab} ariaLabel={t('users', 'Users')} />
-              <div className="ds-users-panel">
-                {userTab === 'online' ? (
-                  previewUsers.length > 0 ? (
-                    <>
-                      <DataTable
-                        columns={userColumns}
-                        rows={previewUsers}
-                        rowKey={(r) => String(r.uuid || r.name)}
-                        density="comfort"
-                        caption={t('onlineUsers', 'Online users')}
-                      />
-                      <div className="ds-panel-foot">
-                        <span>{t('showingPreview', 'Showing {{shown}} of {{total}} online', { shown: previewUsers.length, total: onlineTotal })}</span>
-                      </div>
-                    </>
-                  ) : (
-                    <div role="status">
-                      <EmptyState
-                        title={t('noUsersOnline', 'No users online')}
-                        description={t('noUsersOnlineDesc', 'Online users will appear here.')}
-                        actionLabel={t('viewAll', 'View all')}
-                        onAction={() => navigate('/users')}
-                      />
-                    </div>
-                  )
-                ) : (
-                  attentionUsers.length > 0 ? (
-                    <DataTable
-                      columns={attentionColumns}
-                      rows={attentionUsers.slice(0, 8)}
-                      rowKey={(r) => String(r.user.uuid || r.user.name)}
-                      density="comfort"
-                      caption={t('needsAttention', 'Needs attention')}
-                    />
-                  ) : (
-                    <div role="status">
-                      <EmptyState
-                        title={t('allSystemsClear', 'All systems clear')}
-                        description={t('noAttentionDesc', 'No over-quota or disabled users right now.')}
-                      />
-                    </div>
-                  )
-                )}
-              </div>
-            </Card>
-
-            <ActivityFeed
-              items={activityRows}
-              error={errors.activity}
+            <TopUsers
+              items={topUsers}
+              error={errors.topUsers}
               loading={loading}
               onRetry={() => loadData()}
             />
-          </div>
-
-          <TopUsers
-            items={topUsers}
-            error={errors.topUsers}
-            loading={loading}
-            onRetry={() => loadData()}
-          />
-
+          </section>
         </>
       )}
     </div>

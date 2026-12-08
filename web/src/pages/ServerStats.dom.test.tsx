@@ -110,10 +110,10 @@ describe('ServerStats resilience', () => {
 
     const beforeUsageReset = calls.length;
     await act(async () => { liveMock.emit('users.changed', { op: 'reset-usage' }); });
-    await waitFor(() => expect((apiClient.get as any).mock.calls.length).toBe(beforeUsageReset + 5));
+    await waitFor(() => expect((apiClient.get as any).mock.calls.length).toBe(beforeUsageReset + 4));
     calls = (apiClient.get as any).mock.calls as Array<[string]>;
     expect(calls.slice(beforeUsageReset).map(([url]) => url).sort()).toEqual([
-      '/activity/?limit=8', '/metrics/history?hours=24', '/notifications/', '/users/', '/users/traffic/top',
+      '/metrics/history?hours=24', '/notifications/', '/users/', '/users/traffic/top',
     ]);
 
     const beforeNodes = calls.length;
@@ -132,19 +132,6 @@ describe('ServerStats resilience', () => {
     expect(calls.slice(beforeBurst).map(([url]) => url).sort()).toEqual([
       '/metrics/history?hours=24', '/nodes/', '/nodes/7/status', '/users/',
     ]);
-  });
-
-  it('renders the dashboard when only /activity fails', async () => {
-    baseMock((url) => {
-      if (url.includes('activity')) return Promise.reject(new Error('500'));
-      return undefined;
-    });
-    renderStats();
-    await waitFor(() => {
-      expect(screen.queryByText('Dashboard data unavailable')).toBeNull();
-    });
-    await waitFor(() => expect(screen.getByText('12%')).toBeTruthy());
-    await waitFor(() => expect(screen.getByText('Could not load this panel')).toBeTruthy());
   });
 
   it('does not crash on malformed /server/info', async () => {
@@ -171,59 +158,6 @@ describe('ServerStats resilience', () => {
     });
     renderStats();
     await waitFor(() => expect(screen.getAllByText('Node db-1 is offline').length).toBeGreaterThan(0));
-  });
-
-  it('does not flag nodes unreachable before probes resolve', async () => {
-    let resolveProbes!: (value?: unknown) => void;
-    const probeGate = new Promise((res) => { resolveProbes = res; });
-    baseMock((url) => {
-      if (isProbe(url)) return probeGate.then(() => ok({}));
-      if (isNodeList(url)) {
-        return ok({ nodes: [{ id: 7, name: 'edge-1', status: true, address: '10.0.0.7', port: 2083 }] });
-      }
-      return undefined;
-    });
-    renderStats();
-    await waitFor(() => expect(screen.getAllByText('edge-1').length).toBeGreaterThan(0));
-    expect(screen.queryByText('Node edge-1 unreachable')).toBeNull();
-    resolveProbes();
-    await waitFor(() => expect(screen.getByText('Node edge-1 unreachable')).toBeTruthy());
-  });
-
-  it('lists quota/disabled users needing attention without expiry noise', async () => {
-    baseMock((url) => {
-      if (url.includes('users')) {
-        const soon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
-        return ok({
-          users: [
-            { name: 'soon', uuid: 'u-1', active_connections: 0, max_logins: 1, used: 1, total: 10, is_active: true, expiry_date: soon },
-            { name: 'full', uuid: 'u-2', active_connections: 0, max_logins: 1, used: 9.5, total: 10, is_active: true, expiry_date: '2099-01-01' },
-            { name: 'off', uuid: 'u-3', active_connections: 0, max_logins: 1, used: 1, total: 10, is_active: false, expiry_date: '2099-01-01' },
-            { name: 'fine', uuid: 'u-4', active_connections: 0, max_logins: 1, used: 1, total: 10, is_active: true, expiry_date: '2099-01-01' },
-          ],
-        });
-      }
-      return undefined;
-    });
-    renderStats();
-    await waitFor(() => expect(screen.getByText('Needs attention')).toBeTruthy());
-    fireEvent.click(screen.getByText('Needs attention'));
-    await waitFor(() => expect(screen.getByText('full')).toBeTruthy());
-    expect(screen.getByText('off')).toBeTruthy();
-    expect(screen.queryByText('soon')).toBeNull();
-    expect(screen.queryByText('fine')).toBeNull();
-  });
-
-  it('shows recent activity with relative time and audit link', async () => {
-    baseMock((url) => {
-      if (url.includes('activity')) {
-        return ok([{ id: 1, ts: Math.floor(Date.now() / 1000), actor: 'admin', action: 'User.Create', target: 'amy', detail: '' }]);
-      }
-      return undefined;
-    });
-    renderStats();
-    await waitFor(() => expect(screen.getByText('amy')).toBeTruthy());
-    expect(screen.getByTitle('User.Create')).toBeTruthy();
   });
 
   it('hero cards navigate to filtered views', async () => {
@@ -306,7 +240,7 @@ describe('ServerStats resilience', () => {
       return undefined;
     });
     renderStats();
-    await waitFor(() => expect(screen.getAllByText('edge-1').length).toBeGreaterThan(0));
+    await waitFor(() => expect((apiClient.get as any).mock.calls.some(([url]: [string]) => url === '/nodes/7/status')).toBe(true));
     const calls = (apiClient.get as any).mock.calls.map((c: any) => c[0]);
     expect(calls).toContain('/nodes/7/status');
     expect(calls.some((u: string) => /\/nodes\/\d+\/status\/$/.test(u))).toBe(false);

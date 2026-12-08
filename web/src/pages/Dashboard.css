@@ -1126,10 +1126,18 @@ button.ds-kpi:hover {
   border-bottom: 1px solid var(--border);
 }
 
-.ds-chart-inline-stats {
-  display: inline-flex;
-  align-items: center;
+.ds-traffic-section {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
   gap: var(--space-4);
+  align-items: start;
+}
+
+.ds-chart-inline-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -1253,6 +1261,7 @@ button.ds-kpi:hover {
 /* ── Responsive ──────────────────────────────────────────────────── */
 @media (max-width: 1100px) {
   .ds-grid-2 { grid-template-columns: 1fr; }
+  .ds-traffic-section { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 767.98px) {
@@ -1273,7 +1282,11 @@ button.ds-kpi:hover {
   .ds-chart-xlabels { inset-inline-end: 58px; }
   .ds-chart-card .ds-chart-embed { padding: 0 var(--space-3) var(--space-3); }
   .ds-chart-inline-stats { gap: var(--space-3); }
-  .ds-hide-mobile { display: none; }
+
+  .ds-chart-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
   .ds-alerts { padding: var(--space-3); }
   /* Alert actions must be removable with a thumb, not a 0.7rem target. */
   .ds-alert-row { min-height: 48px; }

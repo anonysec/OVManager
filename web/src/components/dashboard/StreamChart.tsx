@@ -205,29 +205,33 @@ export default function StreamChart({ period: initialPeriod = '24h' }: { period?
             <button type="button" className={isTraffic ? 'active' : ''} aria-pressed={isTraffic} onClick={() => setMetric('traffic')}>
               {t('chartMetricTraffic', 'Traffic')}
             </button>
-            <button type="button" className={`ds-hide-mobile${metric === 'conns' ? ' active' : ''}`} aria-pressed={!isTraffic} onClick={() => setMetric('conns')}>
+            <button type="button" className={metric === 'conns' ? 'active' : ''} aria-pressed={!isTraffic} onClick={() => setMetric('conns')}>
               {t('chartMetricConns', 'Sessions')}
             </button>
           </div>
           <div className="ds-segmented" role="group" aria-label={t('trafficChartPeriod', 'Period')}>
             <button type="button" className={period === '24h' ? 'active' : ''} aria-pressed={period === '24h'} onClick={() => setPeriod('24h')}>{t('chartPeriod24h', '24h')}</button>
-            <button type="button" className={`ds-hide-mobile${period === '7d' ? ' active' : ''}`} aria-pressed={period === '7d'} onClick={() => setPeriod('7d')}>{t('chartPeriod7d', '7d')}</button>
+            <button type="button" className={period === '7d' ? 'active' : ''} aria-pressed={period === '7d'} onClick={() => setPeriod('7d')}>{t('chartPeriod7d', '7d')}</button>
           </div>
         </div>
       </div>
 
       <div className="ds-chart-inline-stats">
-        {!isTraffic && (
+        {isTraffic && (
           <span className="ds-chart-stat">
-            <span>{t('trafficPeak', 'Peak')}</span>
-            <b>{fmt(peak)}</b>
+            <span>{t('chartTotal', 'Total')}</span>
+            <b>{fmt(total)}</b>
           </span>
         )}
         <span className="ds-chart-stat">
-          <span>{isTraffic ? t('trafficPeak', 'Peak') : t('chartAvg', 'Average')}</span>
+          <span>{t('trafficPeak', 'Peak')}</span>
           <b title={peakIdx >= 0 ? fmtDateTime(new Date(buckets[peakIdx].ts).toISOString()) : undefined}>
-            {fmt(isTraffic ? peak : avg)}
+            {fmt(peak)}
           </b>
+        </span>
+        <span className="ds-chart-stat">
+          <span>{t('chartAvg', 'Average')}</span>
+          <b>{fmt(avg)}</b>
         </span>
         <span className="ds-chart-stat">
           <span>{t('trafficNow', 'Current')}</span>
