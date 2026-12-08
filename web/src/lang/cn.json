@@ -952,5 +952,8 @@
   "more": "更多",
   "telegramInviteViaBot": "在机器人中使用 /invite 生成激活链接，然后发送给用户。",
   "nodeErrorsLastHour": "过去一小时有 {{count}} 个错误",
-  "limits": "限制"
+  "limits": "限制",
+  "loginAuthorized": "仅限授权管理员",
+  "loginSetupFoot": "使用安装密钥进行一次性设置",
+  "capsLockOn": "大写锁定已开启。"
 }

@@ -952,5 +952,8 @@
   "more": "Ещё",
   "telegramInviteViaBot": "Используйте /invite в боте, чтобы создать ссылку активации, и отправьте её пользователю.",
   "nodeErrorsLastHour": "Ошибок за последний час: {{count}}",
-  "limits": "Лимиты"
+  "limits": "Лимиты",
+  "loginAuthorized": "Только для администраторов",
+  "loginSetupFoot": "Однократная настройка с ключом установщика",
+  "capsLockOn": "Caps Lock включён."
 }

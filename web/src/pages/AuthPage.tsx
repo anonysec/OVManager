@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import { loadLanguage, SUPPORTED_LANGS, LANG_LABELS } from '../i18n';
 import { LangFlag } from '../components/LangFlag';
-import { FiAlertCircle, FiSun, FiMoon, FiMonitor } from 'react-icons/fi';
+import { FiAlertCircle, FiSun, FiMoon, FiMonitor, FiLock } from 'react-icons/fi';
 import apiClient from '../services/api';
 import { errorMessageOf } from '../utils/errorMessage';
 import Logo from '../components/Logo';
@@ -24,6 +24,7 @@ const AuthPage = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
 
   const { theme, cycleTheme } = useTheme() as any;
@@ -52,6 +53,7 @@ const AuthPage = () => {
   }, []);
 
   const clearError = () => { if (error) setError(''); };
+  const syncCaps = (e: any) => setCapsLock(Boolean(e.getModifierState?.('CapsLock')));
 
   const handleLogin = async (e: any) => {
     e.preventDefault();
@@ -142,16 +144,27 @@ const AuthPage = () => {
         {view === 'login' ? (
           <form className="login-form" onSubmit={handleLogin}>
             <Field label={t('username')}>
-              <input type="text" value={username} onChange={(e) => { setUsername(e.target.value); clearError(); }} autoComplete="username" placeholder={t('usernamePlaceholder', 'admin')} required />
+              <input type="text" value={username} onChange={(e) => { setUsername(e.target.value); clearError(); }} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus placeholder={t('usernamePlaceholder', 'admin')} required />
             </Field>
-            <PasswordInput label={t('password')} value={password} onChange={(e: any) => { setPassword(e.target.value); clearError(); }} autoComplete="current-password" placeholder={t('passwordPlaceholder', '••••••••')} required />
+            <PasswordInput
+              label={t('password')}
+              value={password}
+              onChange={(e: any) => { setPassword(e.target.value); clearError(); }}
+              onKeyUp={syncCaps}
+              onKeyDown={syncCaps}
+              autoComplete="current-password"
+              aria-describedby={capsLock ? 'login-caps' : undefined}
+              placeholder={t('passwordPlaceholder', '••••••••')}
+              required
+            />
+            {capsLock && <p className="login-caps" id="login-caps" aria-live="polite"><FiAlertCircle size={13} aria-hidden="true" /> {t('capsLockOn', 'Caps Lock is on.')}</p>}
             <Button type="submit" variant="primary" size="lg" block loading={loading}>{t('loginButton', 'Login')}</Button>
             {(claimable || recoverable) && <button type="button" className="login-claim-link" onClick={() => setView('setup')}>{t('ownerAccess', 'Administrator access')}</button>}
           </form>
         ) : step === 'verify' ? (
           <form className="login-form" onSubmit={handleVerify}>
             <Field label={t('claimKey', 'Setup key')} hint={t('claimKeyHint', 'Printed at the end of the install; regenerate it with: ovmanager auth key')}>
-              <input type="text" value={setupKey} onChange={(e) => { setSetupKey(e.target.value); clearError(); }} autoComplete="off" spellCheck={false} required />
+              <input type="text" value={setupKey} onChange={(e) => { setSetupKey(e.target.value); clearError(); }} autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus required />
             </Field>
             <Button type="submit" variant="primary" size="lg" block loading={loading}>{t('verifyButton', 'Verify')}</Button>
             <button type="button" className="login-claim-link" onClick={() => setView('login')}>{t('backToLogin', 'Back to login')}</button>
@@ -159,9 +172,21 @@ const AuthPage = () => {
         ) : (
           <form className="login-form" onSubmit={handleClaim}>
             <Field label={t('username')}>
-              <input type="text" value={username} onChange={(e) => { setUsername(e.target.value); clearError(); }} autoComplete="username" placeholder={t('usernamePlaceholder', 'admin')} required />
+              <input type="text" value={username} onChange={(e) => { setUsername(e.target.value); clearError(); }} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus placeholder={t('usernamePlaceholder', 'admin')} required />
             </Field>
-            <PasswordInput label={t('claimPassword', 'Administrator password')} value={password} onChange={(e: any) => { setPassword(e.target.value); clearError(); }} autoComplete="new-password" placeholder={t('passwordPlaceholder', '••••••••')} minLength={8} required />
+            <PasswordInput
+              label={t('claimPassword', 'Administrator password')}
+              value={password}
+              onChange={(e: any) => { setPassword(e.target.value); clearError(); }}
+              onKeyUp={syncCaps}
+              onKeyDown={syncCaps}
+              autoComplete="new-password"
+              aria-describedby={capsLock ? 'login-caps' : undefined}
+              placeholder={t('passwordPlaceholder', '••••••••')}
+              minLength={8}
+              required
+            />
+            {capsLock && <p className="login-caps" id="login-caps" aria-live="polite"><FiAlertCircle size={13} aria-hidden="true" /> {t('capsLockOn', 'Caps Lock is on.')}</p>}
             <p className="ui-field-hint">{t('minPasswordHint', 'Minimum 8 characters')}</p>
             <PasswordInput label={t('confirmPassword', 'Confirm password')} value={confirmPassword} onChange={(e: any) => { setConfirmPassword(e.target.value); clearError(); }} autoComplete="new-password" placeholder={t('passwordPlaceholder', '••••••••')} minLength={8} required />
             {confirmPassword && password !== confirmPassword && (
@@ -171,6 +196,11 @@ const AuthPage = () => {
             <button type="button" className="login-claim-link" onClick={() => setStep('verify')}>{t('back', 'Back')}</button>
           </form>
         )}
+
+        <div className="login-card-foot">
+          <FiLock size={12} aria-hidden="true" />
+          <span>{view === 'login' ? t('loginAuthorized', 'Authorized administrators only') : t('loginSetupFoot', 'One-time setup with the installer key')}</span>
+        </div>
       </main>
     </div>
   );

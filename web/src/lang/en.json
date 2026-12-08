@@ -952,5 +952,8 @@
   "more": "More",
   "telegramInviteViaBot": "Use /invite in the bot to create an activation link, then send it to the user.",
   "nodeErrorsLastHour": "{{count}} errors in the last hour",
-  "limits": "Limits"
+  "limits": "Limits",
+  "loginAuthorized": "Authorized administrators only",
+  "loginSetupFoot": "One-time setup with the installer key",
+  "capsLockOn": "Caps Lock is on."
 }
