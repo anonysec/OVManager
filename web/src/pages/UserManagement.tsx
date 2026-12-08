@@ -729,10 +729,25 @@ const UserManagement = () => {
     const total = u.total == null || Number(u.total) === 0 ? null : Number(u.total);
     const pct = total ? Math.min(100, Math.round((used / total) * 100)) : 0;
     const d = daysUntil(u.expiry_date);
+    const sig = userSignals(u);
     const liveCount = liveUsers.online[u.name];
     const isOnline = liveCount != null
       ? Number(liveCount) > 0
       : Boolean(u.online) || Number(u.active_connections || 0) > 0;
+    const lastSeen = isOnline
+      ? t('statusOnline', 'Online')
+      : u.last_online ? fmtRelative(u.last_online) : t('never', 'Never');
+    const state = sig.account === 'expired'
+      ? { tone: 'danger', label: t('expired', 'Expired') }
+      : sig.outOfData
+        ? { tone: 'warn', label: t('outOfData', 'Out of data') }
+        : sig.account === 'disabled'
+          ? { tone: 'muted', label: t('disabled', 'Disabled') }
+          : sig.account === 'expiring'
+            ? { tone: 'warn', label: t('expiringSoon', 'Expiring soon') }
+            : isOnline
+              ? { tone: 'ok', label: t('statusOnline', 'Online') }
+              : { tone: 'muted', label: t('statusOffline', 'Offline') };
     const uuid = String(u.uuid);
     return (
       <article className={`um-mobile-card${selected.has(uuid) ? ' is-selected' : ''}`} key={uuid}>
@@ -757,37 +772,29 @@ const UserManagement = () => {
               <span className="um-mobile-id-sub">#{u.id}</span>
             </span>
           </button>
-          <span className="um-mobile-actions">
-            <button type="button" className="dt-icon-btn" title={t('rowEdit', 'Edit')} aria-label={`${t('rowEdit', 'Edit')} ${u.name}`} onClick={() => handleEdit(u)}><FiEdit2 size={16} /></button>
-            <button type="button" className="dt-icon-btn is-danger" title={keepOneUser ? t('keepOneUser', 'You must keep at least one user') : t('rowDelete', 'Delete')} aria-label={`${t('rowDelete', 'Delete')} ${u.name}`} disabled={keepOneUser} onClick={() => handleDelete(u)}><FiTrash2 size={16} /></button>
-            <button
-              type="button"
-              className="dt-icon-btn um-rowmenu-trigger"
-              aria-haspopup="menu"
-              aria-expanded={rowMenu?.uuid === uuid}
-              title={t('moreActions', 'More actions')}
-              aria-label={`${t('moreActions', 'More actions')} ${u.name}`}
-              onClick={(e) => openRowMenu(e, u)}
-            >
-              <FiMoreHorizontal size={16} />
-            </button>
+          <span className={`um-mobile-state is-${state.tone}`} title={lastSeen}>
+            <span className="um-mobile-state-dot" aria-hidden="true" />
+            {state.label}
           </span>
+          <button
+            type="button"
+            className="dt-icon-btn um-rowmenu-trigger um-mobile-more"
+            aria-haspopup="menu"
+            aria-expanded={rowMenu?.uuid === uuid}
+            title={t('moreActions', 'More actions')}
+            aria-label={`${t('moreActions', 'More actions')} ${u.name}`}
+            onClick={(e) => openRowMenu(e, u)}
+          >
+            <FiMoreHorizontal size={16} />
+          </button>
         </div>
 
-        <div className="um-mobile-status"><UserStatusBadges user={u} /></div>
-
         <button type="button" className="um-mobile-summary" onClick={() => handleUserClick(u)}>
-          <span className="um-mobile-usage">
-            <span className="um-mobile-usage-row">
-              <span>{formatBytesCompact(used)}{total ? ` / ${formatBytesCompact(total)}` : <>{' / '}<span className="um-data-total">∞</span></>}</span>
-              {total ? <span>{pct}%</span> : null}
+          <span className="um-mobile-usage-row">
+            <span className="um-mobile-usage-numbers">
+              {formatBytesCompact(used)}{total ? ` / ${formatBytesCompact(total)}` : <>{' / '}<span className="um-data-total">∞</span></>}
             </span>
-            <span className="dt-usage-bar" aria-hidden="true">
-              <span className={`dt-usage-fill${pct >= 95 ? ' is-danger' : pct >= 85 ? ' is-warn' : ''}`} style={{ width: `${total ? pct : 0}%` }} />
-            </span>
-          </span>
-          <span className="um-mobile-meta">
-            <span className={d >= 0 && d <= 7 ? 'expiry-soon' : ''}>
+            <span className={`um-mobile-expiry${d >= 0 && d <= 7 ? ' expiry-soon' : ''}`}>
               {fmtDate(u.expiry_date)}
               {d !== Infinity && (
                 <span className="um-mobile-meta-sub">
@@ -795,10 +802,9 @@ const UserManagement = () => {
                 </span>
               )}
             </span>
-            <span className="um-mobile-last">
-              <span className={`um-live-dot${isOnline ? ' is-on' : ''}`} aria-hidden="true" />
-              {isOnline ? t('statusOnline', 'Online') : u.last_online ? fmtRelative(u.last_online) : t('never', 'Never')}
-            </span>
+          </span>
+          <span className="dt-usage-bar" aria-hidden="true">
+            <span className={`dt-usage-fill${pct >= 95 ? ' is-danger' : pct >= 85 ? ' is-warn' : ''}`} style={{ width: `${total ? pct : 0}%` }} />
           </span>
         </button>
       </article>
@@ -953,6 +959,12 @@ const UserManagement = () => {
           aria-label={t('moreActions', 'More actions')}
           style={{ left: rowMenu.left, top: rowMenu.top, bottom: rowMenu.bottom }}
         >
+          {isMobile && (
+            <>
+              <button type="button" role="menuitem" className="um-rowmenu-item" onClick={() => { setRowMenu(null); handleEdit(rowMenu.user); }}><FiEdit2 size={14} aria-hidden="true" /> {t('rowEdit', 'Edit')}</button>
+              <button type="button" role="menuitem" className="um-rowmenu-item is-danger" disabled={keepOneUser} onClick={() => { setRowMenu(null); handleDelete(rowMenu.user); }}><FiTrash2 size={14} aria-hidden="true" /> {t('rowDelete', 'Delete')}</button>
+            </>
+          )}
           <button type="button" role="menuitem" className="um-rowmenu-item" onClick={() => { setRowMenu(null); handleOpenDownloadModal(rowMenu.user); }}><FiDownload size={14} aria-hidden="true" /> {t('downloadConfig', 'Get Config')}</button>
           <button type="button" role="menuitem" className="um-rowmenu-item" onClick={() => { setRowMenu(null); setSelectedUser(rowMenu.user); setIsExtendModalOpen(true); }}><FiClock size={14} aria-hidden="true" /> {t('extend', 'Extend')}</button>
           <button type="button" role="menuitem" className="um-rowmenu-item" onClick={() => { setRowMenu(null); handleShowSessions(rowMenu.user); }}><FiActivity size={14} aria-hidden="true" /> {t('rowSessions', 'Sessions')}</button>

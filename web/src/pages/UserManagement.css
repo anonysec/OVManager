@@ -1291,3 +1291,107 @@ input[type="checkbox"]:indeterminate::after {
     display: none;
   }
 }
+
+/* Compact phone cards: status is one small chip, usage/expiry share a row,
+   and all secondary actions live in the More menu. */
+@media (max-width: 767.98px) {
+  .um-mobile-card {
+    gap: 6px;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .um-mobile-head {
+    gap: 6px;
+  }
+
+  .um-mobile-check {
+    min-width: 24px;
+  }
+
+  .um-mobile-id {
+    gap: 6px;
+  }
+
+  .um-mobile-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+    max-width: 92px;
+    padding: 2px 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: var(--font-weight-bold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .um-mobile-state-dot {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .um-mobile-state.is-ok {
+    background: var(--success-soft);
+    color: var(--success-text);
+  }
+
+  .um-mobile-state.is-warn {
+    background: var(--warning-soft);
+    color: var(--warning-text);
+  }
+
+  .um-mobile-state.is-danger {
+    background: var(--danger-soft);
+    color: var(--danger-text);
+  }
+
+  .um-mobile-more {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .um-mobile-summary {
+    gap: 3px;
+  }
+
+  .um-mobile-usage-row {
+    gap: var(--space-2);
+  }
+
+  .um-mobile-usage-numbers {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .um-mobile-expiry {
+    flex: 0 0 auto;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+  }
+
+  .um-mobile-expiry.expiry-soon {
+    color: var(--warning-text);
+  }
+
+  .um-rowmenu-item.is-danger {
+    color: var(--danger-text);
+  }
+}
+
+@media (max-width: 359.98px) {
+  .um-mobile-state {
+    max-width: 76px;
+  }
+}
