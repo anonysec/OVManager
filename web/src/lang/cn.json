@@ -962,5 +962,7 @@
   "chartPeriod30d": "30天",
   "chartPeriodAll": "全部",
   "selectUser": "选择 {{name}}",
-  "selectPage": "全选本页"
+  "selectPage": "全选本页",
+  "userDetails": "用户详情",
+  "more": "更多"
 }

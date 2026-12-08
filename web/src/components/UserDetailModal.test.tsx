@@ -27,8 +27,7 @@ const GIB = 1024 * 1024 * 1024;
 
 const dataUsedCell = () => {
   // The modal renders through a portal, so query the document.
-  const dt = Array.from(document.querySelectorAll('dt')).find((d) => d.textContent?.trim() === 'Data Used');
-  return dt?.nextElementSibling?.textContent?.trim();
+  return document.querySelector('.ud-used')?.textContent?.trim();
 };
 
 describe('UserDetailModal usage', () => {
@@ -109,5 +108,50 @@ describe('UserDetailModal Telegram invite', () => {
     );
     expect(await screen.findByText('Linked to Telegram')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Create invite link' })).toBeNull();
+  });
+});
+
+describe('UserDetailModal actions menu', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+
+  it('moves secondary actions into the More menu', async () => {
+    (apiClient.get as any).mockResolvedValue(ok({ days: [] }));
+    const onDelete = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <UserDetailModal
+        user={{ id: 9, uuid: 'u-9', name: 'menuuser', used: 0, total: GIB, is_active: true, max_logins: 1 }}
+        isOpen
+        onClose={onClose}
+        onDelete={onDelete}
+        onSessions={vi.fn()}
+        onExtend={vi.fn()}
+        onToggleStatus={vi.fn()}
+        onResetUsage={vi.fn()}
+      />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: /Sessions/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: /Delete/ }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the menu on Escape without closing the dialog', async () => {
+    (apiClient.get as any).mockResolvedValue(ok({ days: [] }));
+    const onClose = vi.fn();
+    render(
+      <UserDetailModal
+        user={{ id: 10, uuid: 'u-10', name: 'escuser', used: 0, total: GIB, is_active: true, max_logins: 1 }}
+        isOpen
+        onClose={onClose}
+        onSessions={vi.fn()}
+      />
+    );
+    const more = await screen.findByRole('button', { name: 'More actions' });
+    fireEvent.click(more);
+    expect(screen.getByRole('menu')).toBeTruthy();
+    fireEvent.keyDown(more, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

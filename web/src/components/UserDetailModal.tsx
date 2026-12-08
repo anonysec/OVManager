@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  FiEdit2, FiActivity, FiDownload, FiCopy, FiCheck, FiWifi, FiHardDrive,
-  FiClock, FiUserX, FiUserCheck, FiRefreshCw, FiTrash2, FiGlobe, FiSmartphone, FiSend,
+  FiEdit2, FiActivity, FiDownload, FiCopy, FiCheck, FiClock, FiUserX,
+  FiUserCheck, FiRefreshCw, FiTrash2, FiSmartphone, FiSend, FiMoreHorizontal,
 } from 'react-icons/fi';
 import Modal from './Modal';
 import { Button, UserStatusBadges } from './ui';
@@ -11,6 +11,7 @@ import { formatBytes } from '../utils/format';
 import { daysUntil, fmtDate, fmtRelative } from '../utils/time';
 import { copyText } from '../utils/clipboard';
 import { userApiPath } from '../utils/userIdentifier';
+import './UserDetailModal.css';
 
 const TrafficHistory = ({ days, loading, t }: { days?: any; loading?: boolean; t?: any }) => {
   const list = Array.isArray(days) ? days : [];
@@ -18,7 +19,6 @@ const TrafficHistory = ({ days, loading, t }: { days?: any; loading?: boolean; t
   const hasTraffic = list.some((d: any) => Number(d.bytes) > 0);
   return (
     <div className="ud-hist" aria-label={t('trafficHistory14d', 'Traffic, last 14 days')}>
-      <span className="ud-label">{t('trafficHistory14d', 'Traffic, last 14 days')}</span>
       {loading ? (
         <div className="ud-hist-skeleton" aria-hidden="true" />
       ) : hasTraffic ? (
@@ -51,6 +51,8 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
   const [qr, setQr] = useState('');
   const [showQr, setShowQr] = useState(false);
   const [history, setHistory] = useState<any>(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!isOpen || !user?.uuid) {
@@ -92,6 +94,7 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
       setInviteCopied(false);
       setInviteError('');
       setInviteNotice('');
+      setActionsOpen(false);
     }
   }, [isOpen]);
 
@@ -102,6 +105,15 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
     setInviteNotice('');
   }, [user?.uuid, user?.invite_pending]);
 
+  useEffect(() => {
+    if (!actionsOpen) return undefined;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!actionsRef.current?.contains(e.target as Node)) setActionsOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [actionsOpen]);
+
   if (!user) return null;
 
   const d = daysUntil(user.expiry_date);
@@ -110,6 +122,11 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
   const unlimited = !total || total <= 0;
   const pct = unlimited ? 0 : Math.min(100, Math.max(0, Math.round((used / total) * 100)));
   const expirySoon = d >= 0 && d <= 7;
+  const initial = String(user?.name || '').slice(0, 1).toUpperCase() || '?';
+  const shortUuid = user?.uuid ? `${user.uuid.slice(0, 8)}…` : '—';
+  const trafficTotal = Array.isArray(history)
+    ? history.reduce((sum: number, day: any) => sum + Number(day?.bytes || 0), 0)
+    : 0;
 
   const copyLink = async () => {
     if (!subscriptionLink) return;
@@ -165,63 +182,65 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
     } catch { /* ignore */ }
   };
 
+  const runAction = (fn?: (u: any) => void) => {
+    setActionsOpen(false);
+    fn?.(user);
+  };
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`${t('user')}: ${user.name}`} size="large">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('userDetails', 'User details')} size="large">
       <div className="ud-page">
         <header className="ud-header">
-          <span className="ud-avatar" aria-hidden="true">{String(user?.name || '').slice(0, 1).toUpperCase() || '?'}</span>
+          <span className="ud-avatar" aria-hidden="true">{initial}</span>
           <div className="ud-identity">
-            <strong className="ud-name">{user.name}</strong>
-            <code className="ud-uuid" title={user.uuid}>{user?.uuid ? `${user.uuid.slice(0, 8)}…` : '—'}</code>
-          </div>
-          <UserStatusBadges user={user} />
-        </header>
-
-        <section className="ud-usage" aria-label={t('totalUsage', 'Total usage')}>
-          <div className="ud-usage-head">
-            <span className="ud-label">{t('quotaLabel', 'Quota')}</span>
-            <span className="ud-usage-value">
-              {formatBytes(used)} / {unlimited ? t('unlimited') : formatBytes(total)}
+            <span className="ud-name-row">
+              <strong className="ud-name">{user.name || '—'}</strong>
+              {user.telegram_linked && (
+                <FiSend className="ud-tg-mark" size={13} aria-label={t('telegramLinked', 'Linked to Telegram')} />
+              )}
+            </span>
+            <span className="ud-meta">
+              <span className="ud-id">#{user.id ?? '—'}</span>
+              <code className="ud-uuid" title={user.uuid}>{shortUuid}</code>
             </span>
           </div>
-          <div
-            className={`ud-progress${pct >= 85 ? ' ud-progress--warn' : ''}${pct >= 100 ? ' ud-progress--danger' : ''}`}
-            role="progressbar"
-            aria-valuenow={pct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={t('quotaUsed', '{{pct}}% used', { pct })}
-          >
-            <span className="ud-progress-fill" style={{ width: unlimited ? '0%' : `${pct}%` }} />
-          </div>
-          <span className="ud-usage-note">
-            {unlimited ? t('unlimited') : t('quotaUsed', '{{pct}}% used', { pct })}
-          </span>
-        </section>
+          <span className="ud-status"><UserStatusBadges user={user} /></span>
+        </header>
 
-        <dl className="ud-grid">
-          <div className="ud-cell">
-            <span className="ud-ico" aria-hidden="true"><FiWifi /></span>
-            <div>
-              <dt className="ud-label">{t('activeConnections')}</dt>
-              <dd className="ud-value">{user.active_connections ?? 0}/{user.max_logins ?? 0}</dd>
+        <section className="ud-overview" aria-label={t('totalUsage', 'Total usage')}>
+          <div className="ud-quota">
+            <div className="ud-quota-head">
+              <span className="ud-label">{t('quotaLabel', 'Quota')}</span>
+              {!unlimited && (
+                <span className={`ud-quota-badge${pct >= 100 ? ' is-danger' : pct >= 85 ? ' is-warn' : ''}`}>
+                  {t('quotaUsed', '{{pct}}% used', { pct })}
+                </span>
+              )}
             </div>
-          </div>
-          <div className="ud-cell">
-            <span className="ud-ico" aria-hidden="true"><FiHardDrive /></span>
-            <div>
-              <dt className="ud-label">{t('th_dataUsed', 'Data Used')}</dt>
-              <dd className="ud-value">{formatBytes(used)}</dd>
+            <div className="ud-quota-value">
+              <strong className="ud-used">{formatBytes(used)}</strong>
+              <span className="ud-quota-total">/ {unlimited ? t('unlimited') : formatBytes(total)}</span>
             </div>
+            {!unlimited && (
+              <div
+                className={`ud-progress${pct >= 85 ? ' ud-progress--warn' : ''}${pct >= 100 ? ' ud-progress--danger' : ''}`}
+                role="progressbar"
+                aria-valuenow={pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={t('quotaUsed', '{{pct}}% used', { pct })}
+              >
+                <span className="ud-progress-fill" style={{ width: `${pct}%` }} />
+              </div>
+            )}
           </div>
-          <div className="ud-cell">
-            <span className="ud-ico" aria-hidden="true"><FiClock /></span>
-            <div>
+          <dl className="ud-facts">
+            <div className="ud-fact">
               <dt className="ud-label">{t('th_expiryDate')}</dt>
-              <dd className={`ud-value${expirySoon ? ' is-soon' : ''}`}>
+              <dd className={`ud-fact-value${expirySoon ? ' is-soon' : ''}`}>
                 {fmtDate(user.expiry_date)}
                 {d !== Infinity && (
-                  <small className="ud-subline">
+                  <small className="ud-fact-sub">
                     {d < 0
                       ? t('expiredAgo', 'Expired {{days}} days ago', { days: Math.abs(d) })
                       : t('expiresIn', 'Expires in {{days}} days', { days: d })}
@@ -229,29 +248,48 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
                 )}
               </dd>
             </div>
-          </div>
-          <div className="ud-cell">
-            <span className="ud-ico" aria-hidden="true"><FiActivity /></span>
-            <div>
+            <div className="ud-fact">
+              <dt className="ud-label">{t('activeConnections')}</dt>
+              <dd className="ud-fact-value">{user.active_connections ?? 0}<span className="ud-fact-sub-inline"> / {user.max_logins ?? 0}</span></dd>
+            </div>
+            <div className="ud-fact">
               <dt className="ud-label">{t('th_lastOnline')}</dt>
-              <dd className="ud-value">{user.last_online ? fmtRelative(user.last_online) : t('never', 'Never')}</dd>
+              <dd className="ud-fact-value">{user.last_online ? fmtRelative(user.last_online) : t('never', 'Never')}</dd>
             </div>
-          </div>
-          <div className="ud-cell">
-            <span className="ud-ico" aria-hidden="true"><FiGlobe /></span>
-            <div>
+            <div className="ud-fact">
               <dt className="ud-label">{t('lastLoginIp', 'Last login IP')}</dt>
-              <dd className="ud-value">{user.last_login_ip || '—'}</dd>
+              <dd className="ud-fact-value ud-fact-value--ip" title={user.last_login_ip || undefined}>{user.last_login_ip || '—'}</dd>
             </div>
+          </dl>
+        </section>
+
+        <section className="ud-card" aria-label={t('trafficHistory14d', 'Traffic, last 14 days')}>
+          <div className="ud-card-head">
+            <span className="ud-label">{t('trafficHistory14d', 'Traffic, last 14 days')}</span>
+            {history !== null && trafficTotal > 0 && (
+              <span className="ud-card-total">{formatBytes(trafficTotal)}</span>
+            )}
           </div>
-        </dl>
+          <TrafficHistory days={history} loading={history === null} t={t} />
+        </section>
 
-        <TrafficHistory days={history} loading={history === null} t={t} />
-
-        <section className="ud-sub">
-          <span className="ud-label">{t('subscriptionLink')}</span>
+        <section className="ud-card" aria-label={t('subscriptionLink')}>
+          <div className="ud-card-head">
+            <span className="ud-label">{t('subscriptionLink')}</span>
+            {qr && (
+              <button
+                type="button"
+                className="ud-qr-toggle"
+                onClick={() => setShowQr((v) => !v)}
+                aria-expanded={showQr}
+              >
+                <FiSmartphone aria-hidden="true" />
+                {showQr ? t('hideQr', 'Hide QR') : t('showQr', 'Show QR')}
+              </button>
+            )}
+          </div>
           <div className="ud-linkrow">
-            <code className="ud-link">{subscriptionLink || '—'}</code>
+            <code className="ud-link" title={subscriptionLink || undefined}>{subscriptionLink || '—'}</code>
             <Button
               size="sm"
               variant="secondary"
@@ -261,36 +299,29 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
               aria-label={t('copyLink')}
             />
           </div>
-          {qr && (
-            <button
-              type="button"
-              className="ud-qr-toggle"
-              onClick={() => setShowQr((v) => !v)}
-              aria-expanded={showQr}
-            >
-              <FiSmartphone aria-hidden="true" />
-              {showQr ? t('hideQr', 'Hide QR') : t('showQr', 'Show QR')}
-            </button>
-          )}
           {showQr && qr && (
             <div className="ud-qr" aria-label={t('qrAlt', 'Subscription link QR code')}>
               <img src={qr} alt={t('qrAlt', 'Subscription link QR code')} width={180} height={180} />
             </div>
           )}
-          <p className="ud-note">{t('subIsOpenvpn')}</p>
+          <p className="ud-hint">{t('subIsOpenvpn')}</p>
         </section>
 
-        <section className="ud-sub" aria-label={t('telegramTitle', 'Telegram')}>
-          <span className="ud-label">{t('telegramTitle', 'Telegram')}</span>
+        <section className="ud-card" aria-label={t('telegramTitle', 'Telegram')}>
+          <div className="ud-card-head">
+            <span className="ud-label">{t('telegramTitle', 'Telegram')}</span>
+            {user.telegram_linked && (
+              <span className="ud-chip is-ok">
+                <FiCheck size={11} aria-hidden="true" />
+                {t('telegramLinked', 'Linked to Telegram')}
+              </span>
+            )}
+          </div>
           {user.telegram_linked ? (
-            <p className="ud-note">
-              <strong>{t('telegramLinked', 'Linked to Telegram')}</strong>
-              {' · '}
-              {t('telegramLinkedHint', 'This user receives expiry reminders in the bot.')}
-            </p>
+            <p className="ud-hint">{t('telegramLinkedHint', 'This user receives expiry reminders in the bot.')}</p>
           ) : (
             <>
-              <p className="ud-note">
+              <p className="ud-hint">
                 {t('telegramNotLinked', 'Not linked to Telegram.')}{' '}
                 {t('telegramInviteHelp', "Create a one-time link to bind this user's Telegram chat. It has no date expiry and stops working after use, revoke, or a reissue.")}
               </p>
@@ -306,7 +337,7 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
                       aria-label={t('telegramCopyInvite', 'Copy invite link')}
                     />
                   </div>
-                  <p className="ud-note">{t('telegramInviteReady', 'One-time link — copy it now. It is shown only once.')}</p>
+                  <p className="ud-hint">{t('telegramInviteReady', 'One-time link — copy it now. It is shown only once.')}</p>
                   <div className="ud-tg-actions">
                     <Button size="sm" variant="danger" onClick={revokeInvite} disabled={inviteBusy}>
                       {t('telegramRevokeInvite', 'Revoke invite')}
@@ -327,7 +358,7 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
                       </Button>
                     )}
                   </div>
-                  {invitePending && <p className="ud-note">{t('telegramInvitePending', 'An invite is active. Reissuing replaces it.')}</p>}
+                  {invitePending && <p className="ud-hint">{t('telegramInvitePending', 'An invite is active. Reissuing replaces it.')}</p>}
                 </>
               )}
               {inviteError && <p className="ud-alert" role="alert">{inviteError}</p>}
@@ -335,44 +366,74 @@ const UserDetailModal = ({ user, isOpen, onClose, subscriptionLink, onEdit, onSe
             </>
           )}
         </section>
+      </div>
 
-        <div className="ud-actions">
-          <div className="ud-actions-group">
-            <Button variant="primary" size="sm" icon={<FiDownload aria-hidden="true" />} title={t('downloadConfigHint', "Download this user's OpenVPN profile (.ovpn).")} onClick={() => onDownload?.(user)}>
-              {t('downloadConfig')}
-            </Button>
-            <Button size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => onEdit?.(user)}>
-              {t('rowEdit')}
-            </Button>
-            <Button size="sm" icon={<FiActivity aria-hidden="true" />} onClick={() => onSessions?.(user)}>
-              {t('rowSessions')}
-            </Button>
-            {onExtend && (
-              <Button size="sm" icon={<FiClock aria-hidden="true" />} onClick={() => onExtend?.(user)}>
-                {t('extend', 'Extend')}
-              </Button>
-            )}
-            {onToggleStatus && (
-              <Button
-                size="sm"
-                variant={user.is_active ? 'secondary' : 'primary'}
-                icon={user.is_active ? <FiUserX aria-hidden="true" /> : <FiUserCheck aria-hidden="true" />}
-                onClick={() => onToggleStatus(user)}
-              >
-                {user.is_active ? t('disableUser') : t('enableUser')}
-              </Button>
-            )}
-            {onResetUsage && (
-              <Button size="sm" icon={<FiRefreshCw aria-hidden="true" />} onClick={() => onResetUsage?.(user)}>
-                {t('resetUsageButton', 'Reset usage')}
-              </Button>
-            )}
-          </div>
-          {onDelete && (
-            <div className="ud-actions-group ud-actions-group--danger">
-              <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => onDelete?.(user)}>
-                {t('rowDelete', 'Delete')}
-              </Button>
+      <div className="ud-actions">
+        <div className="ud-actions-main">
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<FiDownload aria-hidden="true" />}
+            title={t('downloadConfigHint', "Download this user's OpenVPN profile (.ovpn).")}
+            onClick={() => onDownload?.(user)}
+          >
+            {t('downloadConfig')}
+          </Button>
+          <Button size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => onEdit?.(user)}>
+            {t('rowEdit')}
+          </Button>
+        </div>
+        <div
+          className="ud-more-wrap"
+          ref={actionsRef}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && actionsOpen) {
+              e.stopPropagation();
+              setActionsOpen(false);
+            }
+          }}
+        >
+          <Button
+            size="sm"
+            icon={<FiMoreHorizontal aria-hidden="true" />}
+            aria-haspopup="menu"
+            aria-expanded={actionsOpen}
+            aria-label={t('moreActions', 'More actions')}
+            onClick={() => setActionsOpen((v) => !v)}
+          >
+            {t('more', 'More')}
+          </Button>
+          {actionsOpen && (
+            <div className="ud-actionmenu" role="menu">
+              {onSessions && (
+                <button type="button" role="menuitem" onClick={() => runAction(onSessions)}>
+                  <FiActivity size={14} aria-hidden="true" /> {t('rowSessions')}
+                </button>
+              )}
+              {onExtend && (
+                <button type="button" role="menuitem" onClick={() => runAction(onExtend)}>
+                  <FiClock size={14} aria-hidden="true" /> {t('extend', 'Extend')}
+                </button>
+              )}
+              {onToggleStatus && (
+                <button type="button" role="menuitem" onClick={() => runAction(onToggleStatus)}>
+                  {user.is_active ? <FiUserX size={14} aria-hidden="true" /> : <FiUserCheck size={14} aria-hidden="true" />}
+                  {' '}{user.is_active ? t('disableUser') : t('enableUser')}
+                </button>
+              )}
+              {onResetUsage && (
+                <button type="button" role="menuitem" onClick={() => runAction(onResetUsage)}>
+                  <FiRefreshCw size={14} aria-hidden="true" /> {t('resetUsageButton', 'Reset usage')}
+                </button>
+              )}
+              {onDelete && (
+                <>
+                  <span className="ud-actionmenu-sep" role="separator" />
+                  <button type="button" role="menuitem" className="is-danger" onClick={() => runAction(onDelete)}>
+                    <FiTrash2 size={14} aria-hidden="true" /> {t('rowDelete', 'Delete')}
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>

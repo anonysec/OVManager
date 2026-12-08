@@ -962,5 +962,7 @@
   "chartPeriod30d": "30d",
   "chartPeriodAll": "All",
   "selectUser": "Select {{name}}",
-  "selectPage": "Select page"
+  "selectPage": "Select page",
+  "userDetails": "User details",
+  "more": "More"
 }

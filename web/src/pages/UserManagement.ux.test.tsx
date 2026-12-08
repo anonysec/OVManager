@@ -138,7 +138,8 @@ describe('UserManagement row detail', () => {
     });
     fireEvent.click(row);
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('User: user1')).toBeTruthy();
+    expect(within(dialog).getByText('User details')).toBeTruthy();
+    expect(within(dialog).getByText('user1')).toBeTruthy();
   });
 
   it('does not open the detail dialog from the row checkbox', async () => {
@@ -157,7 +158,8 @@ describe('UserManagement row detail', () => {
     });
     fireEvent.keyDown(row, { key: 'Enter' });
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('User: user1')).toBeTruthy();
+    expect(within(dialog).getByText('User details')).toBeTruthy();
+    expect(within(dialog).getByText('user1')).toBeTruthy();
   });
 });
 

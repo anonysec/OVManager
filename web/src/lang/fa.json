@@ -962,5 +962,7 @@
   "chartPeriod30d": "۳۰ روز",
   "chartPeriodAll": "همه",
   "selectUser": "انتخاب {{name}}",
-  "selectPage": "انتخاب صفحه"
+  "selectPage": "انتخاب صفحه",
+  "userDetails": "جزئیات کاربر",
+  "more": "بیشتر"
 }
