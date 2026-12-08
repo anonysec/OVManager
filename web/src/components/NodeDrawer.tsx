@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FiActivity, FiShield, FiCheck, FiCpu, FiDownload, FiGlobe, FiPower, FiRefreshCw,
-  FiSave, FiTrash2, FiX, FiZap,
+  FiSave, FiTrash2, FiX, FiZap, FiAlertTriangle, FiInfo,
 } from 'react-icons/fi';
 import apiClient from '../services/api';
 import { formatBytes } from '../utils/format';
@@ -460,6 +460,8 @@ const NodeDrawer = ({
                   </Field>
                 </div>
 
+                <h4 className="nd-section-subtitle">{t('nodeSectionSecurity', 'Security')}</h4>
+
                 <Field label={t('key', 'API key')} hint={t('nodeKeyHint', 'Paste the API key from the node installer summary.')}>
                   <input type="text" name="key" value={formData.key} onChange={handleFormChange} placeholder={t('keyKeepExistingHint', 'Leave blank to keep the current key')} autoComplete="off" />
                 </Field>
@@ -747,22 +749,42 @@ const NodeLogsTab = ({ nodeId }: { nodeId?: any }) => {
 
   useEffect(() => { load(level); }, [load, level]);
 
+  const levels = ['DEBUG', 'INFO', 'WARNING', 'ERROR'];
+
   return (
     <div className="nd-stack">
       <div className="nd-logbar">
-        <label className="nd-loglevel">
-          <span>{t('logLevel', 'Level')}</span>
-          <select value={level} onChange={(e) => setLevel(e.target.value)}>
-            <option value="DEBUG">DEBUG</option>
-            <option value="INFO">INFO</option>
-            <option value="WARNING">WARNING</option>
-            <option value="ERROR">ERROR</option>
-          </select>
-        </label>
-        <Button size="sm" variant="secondary" icon={<FiRefreshCw size={12} aria-hidden="true" />} onClick={() => load(level)}>
-          {t('refreshLogs', 'Refresh')}
+        <div className="nd-levels" role="group" aria-label={t('logLevel', 'Level')}>
+          {levels.map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              className={`nd-level${level === lv ? ' is-active' : ''}`}
+              aria-pressed={level === lv}
+              onClick={() => setLevel(lv)}
+            >
+              {lv}
+            </button>
+          ))}
+        </div>
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={<FiRefreshCw size={12} aria-hidden="true" />}
+          onClick={() => load(level)}
+          aria-label={t('refreshLogs', 'Refresh')}
+          title={t('refreshLogs', 'Refresh')}
+        >
+          <span className="nd-refresh-label">{t('refreshLogs', 'Refresh')}</span>
         </Button>
       </div>
+
+      {logs?.errors1h > 0 && (
+        <div className="nd-logwarn" role="status">
+          <FiAlertTriangle size={14} aria-hidden="true" />
+          {t('nodeErrorsLastHour', '{{count}} errors in the last hour', { count: logs.errors1h })}
+        </div>
+      )}
 
       {logs?.lastError && (
         <div className="nd-logerror" role="alert">{logs.lastError}</div>
@@ -773,18 +795,23 @@ const NodeLogsTab = ({ nodeId }: { nodeId?: any }) => {
       ) : logs?.failed ? (
         <div className="nd-empty">{t('nodeLogsFailed', 'Could not load node logs.')}</div>
       ) : logs?.records?.length ? (
-        <>
-              <div className="nd-loglist" tabIndex={0} role="region" aria-label={t('nodeTabLogs', 'Logs')}>
+        <div className="nd-loglist" tabIndex={0} role="region" aria-label={t('nodeTabLogs', 'Logs')}>
           {logs.records.slice().reverse().map((r: any, i: number) => (
             <div key={i} className={`nd-log nd-log--${(r.level || '').toLowerCase()}`}>
-              <span className="nd-log-time">{r.time?.slice(11, 19) || '—'}</span>
-              <span className="nd-log-msg">[{r.level}] {r.message}{r.where ? ` (${r.where})` : ''}</span>
+              <span className="nd-log-time" title={r.time || undefined}>{r.time?.slice(11, 19) || '—'}</span>
+              <span className={`nd-log-level is-${(r.level || '').toLowerCase()}`}>{r.level || '—'}</span>
+              <span className="nd-log-msg">
+                {r.message}
+                {r.where ? <span className="nd-log-where"> ({r.where})</span> : null}
+              </span>
             </div>
           ))}
         </div>
-        </>
       ) : (
-        <div className="nd-empty">{t('nodeLogsEmpty', 'No log records at this level.')}</div>
+        <div className="nd-empty">
+          <FiInfo size={18} aria-hidden="true" />
+          <span>{t('nodeLogsEmpty', 'No log records at this level.')}</span>
+        </div>
       )}
     </div>
   );

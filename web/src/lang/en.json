@@ -950,5 +950,6 @@
   "selectPage": "Select page",
   "userDetails": "User details",
   "more": "More",
-  "telegramInviteViaBot": "Use /invite in the bot to create an activation link, then send it to the user."
+  "telegramInviteViaBot": "Use /invite in the bot to create an activation link, then send it to the user.",
+  "nodeErrorsLastHour": "{{count}} errors in the last hour"
 }

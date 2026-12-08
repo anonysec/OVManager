@@ -950,5 +950,6 @@
   "selectPage": "انتخاب صفحه",
   "userDetails": "جزئیات کاربر",
   "more": "بیشتر",
-  "telegramInviteViaBot": "برای ساخت لینک فعال‌سازی از /invite در ربات استفاده کنید و آن را برای کاربر بفرستید."
+  "telegramInviteViaBot": "برای ساخت لینک فعال‌سازی از /invite در ربات استفاده کنید و آن را برای کاربر بفرستید.",
+  "nodeErrorsLastHour": "{{count}} خطا در یک ساعت گذشته"
 }
