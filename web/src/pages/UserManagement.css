@@ -779,14 +779,14 @@ input[type="checkbox"]:indeterminate::after {
   min-width: 0;
 }
 
-/* ── Mobile user cards ──────────────────────────────────────────────
-   The desktop table is intentionally hidden below the phone breakpoint;
-   the card carries the same status, usage, expiry, online and actions. */
+/* ── Mobile and tablet user cards ──────────────────────────────────
+   The table needs more width than a 768–1023 content column has; the card
+   carries the same status, usage, expiry, online and actions there too. */
 .um-mobile-list {
   display: none;
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   .um-bulkbar--floating {
     inset-inline: 10px;
     bottom: calc(66px + env(safe-area-inset-bottom) + 8px);
@@ -1037,9 +1037,9 @@ input[type="checkbox"]:indeterminate::after {
   }
 }
 
-/* Compact phone cards: status is one small chip, usage/expiry share a row,
+/* Compact cards: status is one small chip, usage/expiry share a row,
    and all secondary actions live in the More menu. */
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   .um-mobile-card {
     gap: 6px;
     padding: var(--space-2) var(--space-3);
@@ -1135,5 +1135,29 @@ input[type="checkbox"]:indeterminate::after {
 @media (max-width: 359.98px) {
   .um-mobile-state {
     max-width: 76px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .um-bulkbar--floating {
+    inset-inline: calc(var(--sidebar-width) + 24px) 24px;
+    bottom: 20px;
+    max-width: 920px;
+  }
+
+  .um-page.has-selection {
+    padding-bottom: 88px;
+  }
+
+  .um-bulkbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .um-bulkbar-actions .ui-btn {
+    width: auto;
+    height: 30px;
+    min-height: 30px;
+    justify-content: center;
   }
 }
