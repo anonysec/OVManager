@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { IconType } from 'react-icons';
 import { useTranslation } from 'react-i18next';
 import {
-  FiHome, FiUsers, FiServer, FiSettings, FiLogOut, FiChevronsLeft, FiChevronsRight,
+  FiHome, FiUsers, FiServer, FiSettings, FiLogOut, FiSidebar,
   FiMenu, FiBarChart2, FiFileText,
 } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
@@ -180,9 +180,20 @@ const Sidebar = () => {
         aria-label={t('mainNavigation', 'Main navigation')}
       >
         {/* In rail mode this collapses to the logo mark, wordmark hidden. */}
-        <div className="sidebar-brand" aria-hidden={rail}>
+        <div className="sidebar-brand">
           <Logo size={30} />
-          <span className="sidebar-brand-text">OV<span className="brand-accent">Manager</span></span>
+          <span className="sidebar-brand-text" aria-hidden={rail}>OV<span className="brand-accent">Manager</span></span>
+          <button
+            type="button"
+            className="sidebar-brand-toggle"
+            onClick={toggleCollapse}
+            aria-label={rail ? t('expandSidebar', 'Expand sidebar') : t('collapseSidebar', 'Collapse sidebar')}
+            aria-expanded={!rail}
+            aria-controls="ops-sidebar"
+            title={rail ? t('expandSidebar', 'Expand sidebar') : t('collapseSidebar', 'Collapse sidebar')}
+          >
+            <FiSidebar aria-hidden="true" />
+          </button>
         </div>
 
         <nav className="sidebar-nav" aria-label={t('sidebarSections', 'Sections')}>
@@ -218,17 +229,6 @@ const Sidebar = () => {
               <FiBarChart2 className="sidebar-stat-icon" aria-hidden="true" />
               <span>{formatUsage(stats.totalUsage)}</span>
             </span>
-            <button
-              type="button"
-              className="sidebar-collapse-btn"
-              onClick={toggleCollapse}
-              aria-label={rail ? t('expandSidebar', 'Expand sidebar') : t('collapseSidebar', 'Collapse sidebar')}
-              aria-expanded={!rail}
-              aria-controls="ops-sidebar"
-              title={rail ? t('expandSidebar', 'Expand sidebar') : t('collapseSidebar', 'Collapse sidebar')}
-            >
-              {rail ? <FiChevronsRight aria-hidden="true" /> : <FiChevronsLeft aria-hidden="true" />}
-            </button>
           </div>
         </div>
       </aside>

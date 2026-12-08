@@ -21,6 +21,8 @@
   margin-top: 10px;
   padding-top: 12px;
   padding-bottom: 12px;
+  padding-inline: 12px;
+  gap: 10px;
 }
 
 .ops-sidebar .sidebar-nav {
@@ -184,95 +186,59 @@
   color: var(--text-muted);
 }
 
-.sidebar-collapse-btn {
+
+
+.sidebar-brand-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  min-height: 32px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
   margin-inline-start: auto;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 6px;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.sidebar-collapse-btn:hover {
-  border-color: var(--border);
+.sidebar-brand-toggle:hover {
   background: var(--surface-2);
   color: var(--accent-color);
 }
 
-.sidebar-collapse-btn:focus-visible {
+.sidebar-brand-toggle:focus-visible {
   outline: none;
-  border-color: var(--focus-ring);
+  border: 1px solid var(--focus-ring);
   box-shadow: var(--focus-ring-shadow);
 }
 
-.sidebar-collapse-btn svg {
+.sidebar-brand-toggle svg {
   width: 16px;
   height: 16px;
 }
 
-/* Collapsed state: avatar only, logout shown as compact icon */
-.ops-sidebar--collapsed {
-  width: var(--sidebar-collapsed-width, 72px);
-}
-
-.ops-sidebar--collapsed .sidebar-section-label {
-  display: none;
-}
-
 .ops-sidebar--collapsed .sidebar-brand {
   justify-content: center;
-  padding: 16px 0;
   gap: 0;
+  padding-inline: 6px;
 }
 
-.ops-sidebar--collapsed .sidebar-brand-text {
-  display: none;
-}
-
-.ops-sidebar--collapsed .sidebar-nav {
-  padding: 8px 0;
-}
-
-.ops-sidebar--collapsed .sidebar-nav-link {
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  margin: 4px auto;
-  padding: 0;
-  justify-content: center;
-  border-radius: 12px;
-}
-
-.ops-sidebar--collapsed .sidebar-nav-link .sidebar-nav-label {
-  display: none;
-}
-
-.ops-sidebar--collapsed .sidebar-nav-icon {
+.ops-sidebar--collapsed .sidebar-brand-toggle {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
   margin: 0;
-  width: 20px;
-  height: 20px;
 }
 
-.ops-sidebar--collapsed .sidebar-nav-link.active::after {
-  display: none;
-}
-
-.ops-sidebar--collapsed .sidebar-nav-link.active {
-  background: var(--accent-soft);
-  color: var(--accent-color);
-  border-color: color-mix(in srgb, var(--accent-color) 35%, transparent);
-}
-
-.ops-sidebar--collapsed .sidebar-nav-link:hover:not(.active) {
-  background: var(--surface-2);
+.ops-sidebar--collapsed .sidebar-brand-toggle svg {
+  width: 14px;
+  height: 14px;
 }
 
 .ops-sidebar--collapsed .sidebar-footer {
@@ -317,14 +283,6 @@
 
 .ops-sidebar--collapsed .sidebar-stat {
   display: none;
-}
-
-.ops-sidebar--collapsed .sidebar-collapse-btn {
-  margin: 0;
-}
-
-html[dir="rtl"] .sidebar-collapse-btn svg {
-  transform: scaleX(-1);
 }
 
 /* Drawer layering is global, not Settings-page-specific: the sidebar exists
@@ -398,13 +356,13 @@ html[dir="rtl"] .ops-sidebar--mobile.ops-sidebar--open {
 }
 
 @media (max-width: 767.98px) {
-  .sidebar-collapse-btn {
-    display: none;
+  .sidebar-footer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
   }
 }
 
 @media (max-width: 767.98px) {
-  .sidebar-footer {
-    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  .sidebar-brand-toggle {
+    display: none;
   }
 }
