@@ -95,7 +95,6 @@
   /* ── Layout metrics (were magic numbers in 6+ places) ───────────────── */
   --topbar-h: 64px;
   --sidebar-width: 220px;
-  --sidebar-collapsed-width: 72px;
   --content-max: 1480px;
 
   /* ── Breakpoints (documentation only) ─────────────────────────────────────

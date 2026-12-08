@@ -717,39 +717,6 @@
   color: var(--accent-color);
 }
 
-.ops-sidebar--collapsed {
-  width: var(--sidebar-collapsed-width, 72px);
-}
-
-/* Rail mode: logo mark only — a 72px column cannot hold the wordmark. */
-.ops-sidebar--collapsed .sidebar-brand {
-  justify-content: center;
-  padding: 16px 8px;
-  gap: 0;
-}
-
-.ops-sidebar--collapsed .sidebar-brand-text {
-  display: none;
-}
-
-.ops-sidebar--collapsed .sidebar-nav-link {
-  justify-content: center;
-  padding: 10px;
-  gap: 0;
-  border-inline-start: none;
-  margin-inline-start: 0;
-  padding-inline-start: 0;
-}
-
-.ops-sidebar--collapsed .sidebar-nav-link .sidebar-nav-label {
-  display: none;
-}
-
-/* The rail centers its nav icons, so the knob pulls tighter to the edge to
-   stay clear of them. */
-
-
-
 /* translateX has no logical form, so the off-screen direction is spelled out:
    the drawer lives on the inline-end, which is the left in RTL. */
 
@@ -935,7 +902,6 @@
     z-index: 105; /* above sidebar, below topbar */
   }
   .ops-main-content,
-  .ops-main-content--collapsed,
   .ops-main-content--mobile {
     margin-inline: 0;
   }

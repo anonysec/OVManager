@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { IconType } from 'react-icons';
 import { useTranslation } from 'react-i18next';
 import {
-  FiHome, FiUsers, FiServer, FiSettings, FiLogOut, FiSidebar,
+  FiHome, FiUsers, FiServer, FiSettings, FiLogOut,
   FiMenu, FiBarChart2, FiFileText,
 } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
@@ -14,11 +14,6 @@ import { asList } from '../utils/apiData';
 import { createQueuedRefresh } from '../utils/queuedRefresh';
 import Logo from './Logo';
 import ConfirmModal from './ConfirmModal';
-
-const readCollapsed = () => {
-  try { return localStorage.getItem('ovmanager-sidebar-collapsed') === 'true'; }
-  catch { return false; }
-};
 
 type NavItem = {
   to: string;
@@ -33,8 +28,6 @@ const Sidebar = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const { subscribe } = useLive();
-  const [collapsed, setCollapsed] = useState(readCollapsed);
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [stats, setStats] = useState({ totalUsers: 0, totalUsage: 0 });
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
@@ -48,13 +41,7 @@ const Sidebar = () => {
   }, []);
 
   useEffect(() => {
-    try { localStorage.setItem('ovmanager-sidebar-collapsed', String(collapsed)); } catch { /* private mode */ }
-    window.dispatchEvent(new Event('sidebar-pin-change'));
-  }, [collapsed]);
-
-  useEffect(() => {
     const onResize = () => {
-      setIsMobile(window.innerWidth < 768);
       if (window.innerWidth >= 768) setMobileOpen(false);
     };
     window.addEventListener('resize', onResize);
@@ -105,9 +92,6 @@ const Sidebar = () => {
     return () => { u1(); u2(); u3(); u4(); };
   }, [subscribe, fetchStats, refreshStatsForUserEvent, userRole]);
 
-  const toggleCollapse = useCallback(() => { if (!isMobile) setCollapsed(c => !c); }, [isMobile]);
-  const rail = collapsed && !isMobile;
-
   const isActive = (item: NavItem) => {
     if (item.end) return location.pathname === item.to;
     return location.pathname.startsWith(item.to);
@@ -129,18 +113,17 @@ const Sidebar = () => {
   const renderNavItem = (item: NavItem, index: number) => (
     <li key={item.to} className="sidebar-nav-item">
       {(index === 0 || navItems[index - 1].group !== item.group) && (
-        <span className="sidebar-section-label" aria-hidden={rail}>{item.group}</span>
+        <span className="sidebar-section-label" >{item.group}</span>
       )}
       <NavLink
         to={item.to}
         end={item.end}
         className={isActiveClass(item)}
         onClick={() => mobileOpen && setMobileOpen(false)}
-        title={rail ? item.label : undefined}
         aria-label={item.label}
       >
         <item.icon className="sidebar-nav-icon" aria-hidden="true" />
-        <span className="sidebar-nav-label" aria-hidden={rail}>{item.label}</span>
+        <span className="sidebar-nav-label" >{item.label}</span>
       </NavLink>
     </li>
   );
@@ -176,24 +159,12 @@ const Sidebar = () => {
       <aside
         ref={drawerRef}
         id="ops-sidebar"
-        className={`ops-sidebar ${rail ? 'ops-sidebar--collapsed' : ''} ${mobileOpen ? 'ops-sidebar--mobile ops-sidebar--open' : ''}`}
+        className={`ops-sidebar ${mobileOpen ? 'ops-sidebar--mobile ops-sidebar--open' : ''}`}
         aria-label={t('mainNavigation', 'Main navigation')}
       >
-        {/* In rail mode this collapses to the logo mark, wordmark hidden. */}
         <div className="sidebar-brand">
           <Logo size={30} />
-          <span className="sidebar-brand-text" aria-hidden={rail}>OV<span className="brand-accent">Manager</span></span>
-          <button
-            type="button"
-            className="sidebar-brand-toggle"
-            onClick={toggleCollapse}
-            aria-label={rail ? t('expandSidebar', 'Expand sidebar') : t('collapseSidebar', 'Collapse sidebar')}
-            aria-expanded={!rail}
-            aria-controls="ops-sidebar"
-            title={rail ? t('expandSidebar', 'Expand sidebar') : t('collapseSidebar', 'Collapse sidebar')}
-          >
-            <FiSidebar aria-hidden="true" />
-          </button>
+          <span className="sidebar-brand-text">OV<span className="brand-accent">Manager</span></span>
         </div>
 
         <nav className="sidebar-nav" aria-label={t('sidebarSections', 'Sections')}>
@@ -205,7 +176,7 @@ const Sidebar = () => {
         <div className="sidebar-footer">
           <div className="sidebar-user">
             <span className="sidebar-avatar" title={username || undefined} aria-hidden="true">{avatarInitial}</span>
-            <div className="sidebar-user-copy" aria-hidden={rail}>
+            <div className="sidebar-user-copy">
               <strong className="sidebar-username" title={username || undefined}>{username || '—'}</strong>
               <span className="sidebar-role">{t('roleAdministrator', 'Administrator')}</span>
             </div>

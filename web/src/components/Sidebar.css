@@ -188,103 +188,6 @@
 
 
 
-.sidebar-brand-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  min-height: 28px;
-  margin-inline-start: auto;
-  flex: 0 0 auto;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.sidebar-brand-toggle:hover {
-  background: var(--surface-2);
-  color: var(--accent-color);
-}
-
-.sidebar-brand-toggle:focus-visible {
-  outline: none;
-  border: 1px solid var(--focus-ring);
-  box-shadow: var(--focus-ring-shadow);
-}
-
-.sidebar-brand-toggle svg {
-  width: 16px;
-  height: 16px;
-}
-
-.ops-sidebar--collapsed .sidebar-brand {
-  justify-content: center;
-  gap: 0;
-  padding-inline: 6px;
-}
-
-.ops-sidebar--collapsed .sidebar-brand-toggle {
-  width: 24px;
-  height: 24px;
-  min-width: 24px;
-  min-height: 24px;
-  margin: 0;
-}
-
-.ops-sidebar--collapsed .sidebar-brand-toggle svg {
-  width: 14px;
-  height: 14px;
-}
-
-.ops-sidebar--collapsed .sidebar-footer {
-  padding: 8px 4px;
-  gap: 6px;
-}
-
-.ops-sidebar--collapsed .sidebar-user {
-  justify-content: center;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.ops-sidebar--collapsed .sidebar-user-copy {
-  display: none;
-}
-
-.ops-sidebar--collapsed .sidebar-avatar {
-  width: 28px;
-  height: 28px;
-  font-size: 10px;
-}
-
-.ops-sidebar--collapsed .sidebar-logout-btn {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  min-height: 32px;
-}
-
-.ops-sidebar--collapsed .sidebar-logout-btn svg {
-  width: 15px;
-  height: 15px;
-}
-
-.ops-sidebar--collapsed .sidebar-footer-meta {
-  justify-content: center;
-  padding: 0;
-}
-
-.ops-sidebar--collapsed .sidebar-stat {
-  display: none;
-}
-
 /* Drawer layering is global, not Settings-page-specific: the sidebar exists
    on every route and must sit above the phone bottom nav. */
 .sidebar-mobile-overlay {
@@ -319,8 +222,7 @@ html[dir="rtl"] .ops-sidebar--mobile.ops-sidebar--open {
     inset-inline: 0;
   }
 
-  .ops-main-container.ops-main-container,
-  .ops-main-container--collapsed.ops-main-container--collapsed {
+  .ops-main-container.ops-main-container {
     margin-inline: 0;
   }
 
@@ -358,11 +260,5 @@ html[dir="rtl"] .ops-sidebar--mobile.ops-sidebar--open {
 @media (max-width: 767.98px) {
   .sidebar-footer {
     padding-bottom: calc(12px + env(safe-area-inset-bottom));
-  }
-}
-
-@media (max-width: 767.98px) {
-  .sidebar-brand-toggle {
-    display: none;
   }
 }

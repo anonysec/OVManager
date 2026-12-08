@@ -381,32 +381,15 @@ const DashboardLayout = () => {
       : t('systemMode', 'System default');
 
   const getIsMobile = useCallback(() => (typeof window !== 'undefined' && window.innerWidth < 768), []);
-  const computeCollapsed = useCallback(() => { try { return localStorage.getItem('ovmanager-sidebar-collapsed') === 'true' && !getIsMobile(); } catch { return false; } }, [getIsMobile]);
-  const [collapsed, setCollapsed] = useState(computeCollapsed);
   const [isMobile, setIsMobile] = useState(getIsMobile);
 
   useEffect(() => {
-    const applyCollapsed = () => setCollapsed(computeCollapsed());
-    const onResize = () => {
-      const mobile = getIsMobile();
-      setIsMobile(mobile);
-      applyCollapsed();
-    };
+    const onResize = () => setIsMobile(getIsMobile());
     window.addEventListener('resize', onResize);
-    window.addEventListener('storage', applyCollapsed);
-    window.addEventListener('sidebar-pin-change', applyCollapsed);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('storage', applyCollapsed);
-      window.removeEventListener('sidebar-pin-change', applyCollapsed);
-    };
-  }, [computeCollapsed, getIsMobile]);
+    return () => window.removeEventListener('resize', onResize);
+  }, [getIsMobile]);
 
-  const mainContentClass = [
-    'ops-main-content',
-    collapsed ? 'ops-main-content--collapsed' : '',
-    isMobile ? 'ops-main-content--mobile' : '',
-  ].filter(Boolean).join(' ');
+  const mainContentClass = ['ops-main-content', isMobile ? 'ops-main-content--mobile' : ''].filter(Boolean).join(' ');
 
   return (
     <LiveProvider>
@@ -417,7 +400,7 @@ const DashboardLayout = () => {
 
           <Sidebar />
 
-          <div className={`ops-main-container${collapsed ? ' ops-main-container--collapsed' : ''}${isMobile ? ' ops-main-container--mobile' : ''}`}>
+          <div className={`ops-main-container${isMobile ? ' ops-main-container--mobile' : ''}`}>
             <header className="ops-topbar-minimal" role="banner">
               {isMobile && (
                 <div className="topbar-brand" aria-label={t('brand', 'OVManager')}>

@@ -824,53 +824,6 @@ html[dir="rtl"] .sp-toggle input:checked ~ .sp-toggle-track .sp-toggle-thumb { t
 .sp-mt-20 { margin-top: 20px; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   SIDEBAR RAIL — labels stay mounted and collapse via max-width/opacity, so
-   the width tween looks continuous. Scoped higher than the legacy
-   `.ops-sidebar--collapsed … { display: none }` rules. Logical props for RTL.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-.ops-sidebar .sidebar-nav-label {
-  display: inline-block;
-  max-width: 160px;
-  opacity: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  transition: max-width var(--transition-normal), opacity var(--transition-fast), margin var(--transition-normal);
-}
-
-.ops-sidebar.ops-sidebar--collapsed .sidebar-nav-label {
-  display: inline-block;
-  max-width: 0;
-  opacity: 0;
-  margin-inline-start: 0;
-}
-
-/* Group labels become hairline dividers in the rail (context without text). */
-.ops-sidebar.ops-sidebar--collapsed .sidebar-section-label {
-  font-size: 0;
-  line-height: 0;
-  height: 1px;
-  min-height: 0;
-  padding: 0;
-  margin: 8px 14px;
-  background: var(--border);
-  overflow: hidden;
-  display: block;
-}
-
-.ops-sidebar .sidebar-section-label {
-  transition: margin var(--transition-normal), height var(--transition-normal);
-}
-
-/* Collapse toggle: reachable 32px target docked at the top corner. */
-.ops-sidebar .sidebar-toggle {
-  width: 32px;
-  height: 32px;
-  top: 12px;
-  transition: inset-inline-end var(--transition-normal), background var(--transition-fast);
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
    MOBILE DRAWER LAYERING — the open drawer + overlay sit above the bottom
    nav (--z-mobile-nav) and the topbar (--z-topbar); the hamburger stays on
    top so it can also close. Values live in the tokens.css z-scale.
