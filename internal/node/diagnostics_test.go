@@ -22,6 +22,21 @@ func TestDiagnosticNodeResultUsesReturnedNodeAndData(t *testing.T) {
 	}
 }
 
+func TestFilterUserCNKeepsPeerDeviceFields(t *testing.T) {
+	list := []SessionEntry{{
+		CommonName: "42",
+		Platform:   "iOS",
+		Client:     "OpenVPN Connect 3.7.4",
+	}}
+	got := filterUserCN(list, "alice", "nodeA", map[string]string{"42": "alice"}, map[string]bool{"alice": true})
+	if len(got) != 1 {
+		t.Fatalf("rows = %d, want 1", len(got))
+	}
+	if got[0]["platform"] != "iOS" || got[0]["client"] != "OpenVPN Connect 3.7.4" {
+		t.Fatalf("device fields = %v / %v, want iOS / OpenVPN Connect 3.7.4", got[0]["platform"], got[0]["client"])
+	}
+}
+
 func TestUserHealthRowUsesDiagnosticsSnapshot(t *testing.T) {
 	u := diagUser{id: 42, name: "alice", isActive: true, maxLogins: 2}
 	got := userHealthRow(u, map[string]any{"totals": map[string]any{
