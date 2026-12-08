@@ -1,9 +1,10 @@
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   FiPlus, FiPower,
-  FiSearch, FiServer, FiShield, FiSliders, FiTrash2, FiUsers,
+  FiSearch, FiServer, FiSliders, FiTrash2, FiUsers, FiX,
 } from 'react-icons/fi';
 const NodeDrawer = lazy(() => import('../components/NodeDrawer'));
 import NodeFormModal from '../components/NodeFormModal';
@@ -265,7 +266,7 @@ const NodeManagement = () => {
   const openDrawer = (node: any, tab: string = 'overview') => setDrawer({ node, tab });
 
   return (
-    <div className="nm-page">
+    <div className={`nm-page${lastDeleted ? ' has-undo' : ''}`}>
       <PageHeader
         title={t('nodes')}
         subtitle={t('nodePageSubtitle', 'Manage the OVNode servers this panel controls.')}
@@ -277,12 +278,13 @@ const NodeManagement = () => {
         )}
       />
 
-      {lastDeleted && (
+      {lastDeleted && createPortal(
         <div className="nm-bulkbar" role="status" aria-live="polite">
           <span>{t('nodeDeletedUndo', 'Node {{name}} deleted', { name: lastDeleted.name })}</span>
           <Button size="sm" onClick={handleUndoDelete}>{t('undo', 'Undo')}</Button>
-          <Button size="sm" variant="ghost" onClick={handleDismissDelete} aria-label={t('dismiss', 'Dismiss')}>✕</Button>
-        </div>
+          <Button size="sm" variant="ghost" icon={<FiX size={16} aria-hidden="true" />} onClick={handleDismissDelete} aria-label={t('dismiss', 'Dismiss')} title={t('dismiss', 'Dismiss')} />
+        </div>,
+        document.body,
       )}
 
       <div className="nm-toolbar">
@@ -304,24 +306,24 @@ const NodeManagement = () => {
             { id: 'warning', label: t('nodeUnreachable', 'Unreachable'), count: healthCounts.warning },
             { id: 'offline', label: t('filterDisabled', 'Disabled'), count: healthCounts.offline },
           ].map((f) => (
-            <Button
+            <button
               key={f.id}
-              size="sm"
-              variant={statusFilter === f.id ? 'primary' : 'ghost'}
+              type="button"
+              className={`nm-chip${statusFilter === f.id ? ' is-active' : ''}`}
               aria-pressed={statusFilter === f.id}
               onClick={() => setStatusFilter(f.id)}
             >
-              {f.label} <span className="nm-filter-count">{f.count}</span>
-            </Button>
+              {f.label} <span className="nm-chip-count">{f.count}</span>
+            </button>
           ))}
-        </div>
-        <span className="nm-results" aria-live="polite">
-          <strong>{filteredNodes.length}</strong> {filteredNodes.length === 1 ? t('resultOne', 'result') : t('resultsMany', 'results')}
           {(searchTerm || statusFilter !== 'all') && (
             <button type="button" className="nm-clear" onClick={() => { setSearchTerm(''); setStatusFilter('all'); }}>
               {t('clear', 'Clear')}
             </button>
           )}
+        </div>
+        <span className="nm-results" aria-live="polite">
+          <strong>{filteredNodes.length}</strong> {filteredNodes.length === 1 ? t('resultOne', 'result') : t('resultsMany', 'results')}
         </span>
       </div>
 
@@ -408,7 +410,9 @@ const NodeManagement = () => {
                       variant="ghost" size="sm" icon={<FiSliders size={16} />}
                       title={t('manage', 'Manage')} aria-label={`${t('manage', 'Manage')} ${node.name}`}
                       onClick={() => openDrawer(node, 'settings')}
-                    />
+                    >
+                      <span className="nm-action-label">{t('manage', 'Manage')}</span>
+                    </Button>
                     <Button
                       variant="ghost" size="sm" icon={<FiPower size={16} />}
                       className={`nm-power-btn--${health}`}
@@ -416,24 +420,18 @@ const NodeManagement = () => {
                       title={node.status ? t('disable', 'Disable') : t('enable', 'Enable')}
                       aria-label={`${node.status ? t('disable', 'Disable') : t('enable', 'Enable')} ${node.name}`}
                       onClick={() => handleToggleStatus(node)}
-                    />
+                    >
+                      <span className="nm-action-label">{node.status ? t('disable', 'Disable') : t('enable', 'Enable')}</span>
+                    </Button>
                     <Button
                       variant="danger" size="sm" icon={<FiTrash2 size={16} />}
                       title={t('deleteButton', 'Delete')} aria-label={`${t('deleteButton', 'Delete')} ${node.name}`}
                       onClick={() => handleDelete(node)}
-                    />
+                    >
+                      <span className="nm-action-label">{t('deleteButton', 'Delete')}</span>
+                    </Button>
                   </div>
                 </div>
-                {(tls.tone === 'warning' || tls.tone === 'danger') && (
-                  <div className="nm-node-meta">
-                    {(tls.tone === 'warning' || tls.tone === 'danger') && (
-                      <span className={`nm-meta-chip nm-meta-chip--${tls.tone === 'danger' ? 'danger' : 'warn'}`}>
-                        <FiShield size={12} aria-hidden="true" />
-                        {tls.label}
-                      </span>
-                    )}
-                  </div>
-                )}
               </Card>
             );
           })}
