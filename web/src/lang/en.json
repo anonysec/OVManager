@@ -650,7 +650,7 @@
   "tlsUnverified": "Unverified TLS (self-signed) — no MITM protection. Switch the node to Let's Encrypt.",
   "tlsPlainDetail": "Plain HTTP — API key crosses the network in cleartext. Enable TLS on the node.",
   "minPasswordHint": "Minimum 8 characters",
-  "trafficToday": "Traffic today",
+  "trafficToday": "Traffic 24h",
   "trafficTodaySub": "Traffic in the last 24 hours",
   "nodeHealthTitle": "Node health",
   "quotaLabel": "Quota",
@@ -953,5 +953,8 @@
   "cleanupDeleteBtn": "Delete matched users",
   "roleAdministrator": "Administrator",
   "settingsLogsDesc": "System, audit and security events",
-  "liveUsersOnline": "{{count}} users online (live)"
+  "liveUsersOnline": "{{count}} users online (live)",
+  "kpiUsedOf": "{{used}} of {{total}}",
+  "kpiOffline": "{{count}} offline",
+  "uptimeSub": "Since last panel start"
 }

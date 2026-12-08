@@ -648,7 +648,7 @@
   "tlsUnverified": "未验证的 TLS（自签名）——无中间人防护。请将节点切换到 Let's Encrypt。",
   "tlsPlainDetail": "明文 HTTP——API 密钥以明文传输。请在节点上启用 TLS。",
   "minPasswordHint": "至少 8 个字符",
-  "trafficToday": "今日流量",
+  "trafficToday": "24 小时流量",
   "trafficTodaySub": "最近 24 小时的流量",
   "nodeHealthTitle": "节点健康",
   "quotaLabel": "配额",
@@ -953,5 +953,8 @@
   "cleanupDeleteBtn": "删除匹配用户",
   "roleAdministrator": "管理员",
   "settingsLogsDesc": "系统、审计和安全事件",
-  "liveUsersOnline": "{{count}} 位用户在线（实时）"
+  "liveUsersOnline": "{{count}} 位用户在线（实时）",
+  "kpiUsedOf": "{{used}} / {{total}}",
+  "kpiOffline": "{{count}} 个离线",
+  "uptimeSub": "自上次面板启动"
 }

@@ -648,7 +648,7 @@
   "tlsUnverified": "TLS تأییدنشده (خودامضا) — بدون محافظت در برابر شنود. نود را به Let's Encrypt منتقل کنید.",
   "tlsPlainDetail": "HTTP ساده — کلید API به‌صورت متن ساده در شبکه منتقل می‌شود. روی نود TLS را فعال کنید.",
   "minPasswordHint": "حداقل ۸ نویسه",
-  "trafficToday": "ترافیک امروز",
+  "trafficToday": "ترافیک ۲۴ ساعت",
   "trafficTodaySub": "ترافیک ۲۴ ساعت اخیر",
   "nodeHealthTitle": "سلامت نود",
   "quotaLabel": "سهمیه",
@@ -953,5 +953,8 @@
   "cleanupDeleteBtn": "حذف کاربران مطابق",
   "roleAdministrator": "مدیر",
   "settingsLogsDesc": "رویدادهای سیستم، حسابرسی و امنیت",
-  "liveUsersOnline": "{{count}} کاربر آنلاین (زنده)"
+  "liveUsersOnline": "{{count}} کاربر آنلاین (زنده)",
+  "kpiUsedOf": "{{used}} از {{total}}",
+  "kpiOffline": "{{count}} آفلاین",
+  "uptimeSub": "از آخرین راه‌اندازی پنل"
 }

@@ -6,9 +6,9 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import { asList } from '../utils/apiData';
-import { FiActivity, FiServer, FiUsers, FiBarChart2, FiPlus, FiArrowRight, FiCpu, FiDatabase, FiHardDrive, FiClock } from 'react-icons/fi';
+import { FiActivity, FiServer, FiUsers, FiBarChart2, FiPlus, FiArrowRight, FiCpu, FiDatabase, FiHardDrive, FiClock, FiWifi } from 'react-icons/fi';
 import { formatBytes } from '../utils/format';
-import { daysUntil, fmtDateTime, formatUptime } from '../utils/time';
+import { daysUntil, fmtDateTime } from '../utils/time';
 import { DATA_REFRESH_SEC, deriveNotifications } from '../utils/notifPrefs';
 import { nodeMeta, FLAG_SVGS } from '../utils/geo';
 import { createQueuedRefresh } from '../utils/queuedRefresh';
@@ -27,6 +27,18 @@ import './Dashboard.css';
 const fmtUpdated = (date: Date | null) => {
   if (!date) return '—';
   return fmtDateTime(date.toISOString(), { second: '2-digit' });
+};
+
+/* KPI space is tight; minutes only matter below a day. */
+const formatUptimeKpi = (seconds: number | string | null | undefined) => {
+  const n = Number(seconds);
+  if (!Number.isFinite(n) || n < 0) return '—';
+  const d = Math.floor(n / 86400);
+  const h = Math.floor((n % 86400) / 3600);
+  const m = Math.floor((n % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
 };
 
 const sumPositiveDeltas = (values: number[]) => {
@@ -498,7 +510,7 @@ const ServerStats = () => {
             to="/users"
           />
           <KpiCard
-            icon={FiUsers}
+            icon={FiWifi}
             label={t('onlineUsers', 'Online Users')}
             value={String(onlineTotal)}
             animate={onlineTotal}
@@ -519,9 +531,6 @@ const ServerStats = () => {
             value={probesPending ? '—' : `${onlineNodes}/${nodes?.length || 0}`}
             ringPct={probesPending ? null : (nodes?.length ? (onlineNodes / nodes.length) * 100 : 0)}
             tone={nodes?.length ? (offlineNodes ? 'warn' : 'ok') : null}
-            chip={probesPending || !nodes?.length ? null : (offlineNodes
-              ? t('kpiOnlineOf', '{{online}} of {{total}}', { online: onlineNodes, total: nodes?.length || 0 })
-              : t('statusOnline', 'Online'))}
             to="/nodes"
           />
           <KpiCard
@@ -534,26 +543,30 @@ const ServerStats = () => {
           <KpiCard
             icon={FiDatabase}
             label={t('panelMemory', 'Memory')}
-            value={errors.stats || !stats
-              ? '—'
-              : `${formatBytes(stats.memory_used)}/${formatBytes(stats.memory_total)}`}
+            value={errors.stats || !stats ? '—' : `${memPercent.toFixed(0)}%`}
             ringPct={errors.stats || !stats ? null : memPercent}
-            chip={errors.stats || !stats ? null : t('kpiPercent', '{{pct}}%', { pct: memPercent.toFixed(0) })}
+            sub={errors.stats || !stats ? undefined : t('kpiUsedOf', '{{used}} of {{total}}', {
+              used: formatBytes(stats.memory_used),
+              total: formatBytes(stats.memory_total),
+            })}
             tone={memPercent > 85 ? 'danger' : memPercent > 70 ? 'warn' : null}
           />
           <KpiCard
             icon={FiHardDrive}
             label={t('disk', 'Disk')}
-            value={errors.stats || !stats ? '—' : formatBytes(stats.disk_used)}
+            value={errors.stats || !stats ? '—' : `${diskPercent.toFixed(0)}%`}
             ringPct={errors.stats || !stats ? null : diskPercent}
-            chip={errors.stats || !stats ? null : t('kpiPercent', '{{pct}}%', { pct: diskPercent.toFixed(0) })}
+            sub={errors.stats || !stats ? undefined : t('kpiUsedOf', '{{used}} of {{total}}', {
+              used: formatBytes(stats.disk_used),
+              total: formatBytes(stats.disk_total),
+            })}
             tone={diskPercent > 85 ? 'danger' : null}
           />
           <KpiCard
             icon={FiClock}
             label={t('uptimeLabel', 'Uptime')}
-            value={errors.stats || !stats ? '—' : formatUptime(stats.uptime)}
-            chip={errors.stats || !stats ? null : t('panelHealthy', 'Healthy')}
+            value={errors.stats || !stats ? '—' : formatUptimeKpi(stats.uptime)}
+            sub={errors.stats || !stats ? undefined : t('uptimeSub', 'Since last panel start')}
           />
         </div>
       )}

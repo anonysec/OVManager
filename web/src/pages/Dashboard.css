@@ -263,6 +263,18 @@ button.ds-kpi:hover {
   .ds-stats-grid .ds-kpi:nth-child(-n + 4) .ds-kpi-value {
     font-size: var(--font-size-xl);
   }
+
+  /* Compact phone cards: keep all four rows above the fixed bottom bar and
+     leave room for the used-of-total subtext under memory/disk. */
+  .ds-kpi {
+    min-height: 118px;
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+
+  .ds-kpi-sub {
+    line-height: 1.35;
+  }
 }
 
 /* ── Alert rail ────────────────────────────────────────────────────

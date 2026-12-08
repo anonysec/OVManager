@@ -648,7 +648,7 @@
   "tlsUnverified": "Непроверенный TLS (самоподписанный) — нет защиты от MITM. Переведите узел на Let's Encrypt.",
   "tlsPlainDetail": "Обычный HTTP — ключ API идёт открытым текстом. Включите TLS на узле.",
   "minPasswordHint": "Минимум 8 символов",
-  "trafficToday": "Трафик сегодня",
+  "trafficToday": "Трафик 24ч",
   "trafficTodaySub": "Трафик за последние 24 часа",
   "nodeHealthTitle": "Здоровье узлов",
   "quotaLabel": "Квота",
@@ -953,5 +953,8 @@
   "cleanupDeleteBtn": "Удалить найденных пользователей",
   "roleAdministrator": "Администратор",
   "settingsLogsDesc": "Системные, аудиторские и security-события",
-  "liveUsersOnline": "{{count}} пользователей онлайн (live)"
+  "liveUsersOnline": "{{count}} пользователей онлайн (live)",
+  "kpiUsedOf": "{{used}} из {{total}}",
+  "kpiOffline": "{{count}} офлайн",
+  "uptimeSub": "С последнего запуска панели"
 }
