@@ -441,12 +441,6 @@ var (
 	ErrActivationNotPrivate = errors.New("binding is available only in a private chat")
 )
 
-// TgHandleText handles one incoming message text for an already-fetched chat.
-// Separated from polling so tests drive it without HTTP.
-func TgHandleText(db *sql.DB, token string, ownerID int64, chatID int64, text string) {
-	TgHandleTextWithType(db, token, ownerID, chatID, text, "private")
-}
-
 type msgCtx struct {
 	db        *sql.DB
 	token     string

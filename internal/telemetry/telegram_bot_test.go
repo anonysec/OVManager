@@ -119,7 +119,7 @@ func TestBotActivationBinds(t *testing.T) {
 	_, _ = conn.Exec(`UPDATE User SET activation_token_hash = ?, activation_token_expires_at = NULL WHERE uuid = 'u-aaa'`,
 		"e0e77a507412b120f6ede61f62295b1a7b2ff19d3dcc8f7253e51663470c888e")
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 42, "/start aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+	TgHandleTextWithType(conn, "tok", 999, 42, "/start aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "private")
 	if len(st.sent) != 1 {
 		t.Fatalf("sent %d, want 1", len(st.sent))
 	}
@@ -138,7 +138,7 @@ func TestBotRebindNotifiesPreviousChat(t *testing.T) {
 	_, _ = conn.Exec(`UPDATE User SET activation_token_hash = ?, activation_token_expires_at = ? WHERE uuid = 'u-aaa'`,
 		"4ca14526b2751b640d549ce7caf8ac39438592211a0ec370064d57666a682ad6", float64(time.Now().UnixNano())/1e9+3600)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 222, "/start bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+	TgHandleTextWithType(conn, "tok", 999, 222, "/start bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "private")
 	found := false
 	for _, m := range st.sent {
 		if id, _ := m["chat_id"].(float64); int64(id) == 111 {
@@ -161,7 +161,7 @@ func TestBotRebindNotifiesPreviousChat(t *testing.T) {
 func TestBotInvalidTokenRejected(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 42, "/start bogus")
+	TgHandleTextWithType(conn, "tok", 999, 42, "/start bogus", "private")
 	if !strings.Contains(st.texts()[0], "invalid") && !strings.Contains(st.texts()[0], "activation link") {
 		t.Fatalf("reply = %q", st.texts()[0])
 	}
@@ -175,7 +175,7 @@ func TestBotInvalidTokenRejected(t *testing.T) {
 func TestBotMeRequiresBinding(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 42, "/me")
+	TgHandleTextWithType(conn, "tok", 999, 42, "/me", "private")
 	if !strings.Contains(st.texts()[0], "Not linked") {
 		t.Fatalf("reply = %q", st.texts()[0])
 	}
@@ -185,7 +185,7 @@ func TestBotMeAfterBind(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
 	_, _ = conn.Exec(`UPDATE User SET telegram_chat_id=42 WHERE uuid='u-aaa'`)
-	TgHandleText(conn, "tok", 999, 42, "/me")
+	TgHandleTextWithType(conn, "tok", 999, 42, "/me", "private")
 	if !strings.Contains(st.texts()[0], "alice") {
 		t.Fatalf("status = %q", st.texts()[0])
 	}
@@ -194,7 +194,7 @@ func TestBotMeAfterBind(t *testing.T) {
 func TestBotStrangerLockout(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 777, "/extend u-aaa 30")
+	TgHandleTextWithType(conn, "tok", 999, 777, "/extend u-aaa 30", "private")
 	// strangers get the short menu, and no mutation happens
 	var expiry string
 	_ = conn.QueryRow(`SELECT expiry_date FROM User WHERE uuid='u-aaa'`).Scan(&expiry)
@@ -209,7 +209,7 @@ func TestBotStrangerLockout(t *testing.T) {
 func TestBotOwnerExtend(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/extend u-aaa 30 2")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/extend u-aaa 30 2", "private")
 	if !strings.Contains(st.texts()[0], "Extended") {
 		t.Fatalf("reply = %q", st.texts()[0])
 	}
@@ -223,7 +223,7 @@ func TestBotOwnerExtend(t *testing.T) {
 func TestBotOwnerList(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/list")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/list", "private")
 	if !strings.Contains(st.texts()[0], "alice") {
 		t.Fatalf("list = %q", st.texts()[0])
 	}
@@ -257,13 +257,13 @@ func TestBotActivationRateLimit(t *testing.T) {
 	activateAttempts.Delete(99)
 	st := startStub(t, nil)
 	for range 5 {
-		TgHandleText(conn, "tok", 999, 42, "/start cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc")
+		TgHandleTextWithType(conn, "tok", 999, 42, "/start cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "private")
 	}
 	if !strings.Contains(st.texts()[0], "Linked") {
 		t.Fatalf("first attempt should bind, got %q", st.texts()[0])
 	}
 	st.sent = nil
-	TgHandleText(conn, "tok", 999, 42, "/start cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc")
+	TgHandleTextWithType(conn, "tok", 999, 42, "/start cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "private")
 	if len(st.sent) != 1 || !strings.Contains(st.sent[0]["text"].(string), "Too many") {
 		t.Fatalf("6th attempt should be rate-limited, sent=%v", st.sent)
 	}
@@ -271,7 +271,7 @@ func TestBotActivationRateLimit(t *testing.T) {
 	st.sent = nil
 	// A different chat is not rate-limited (it gets invalid-link, not Too many).
 	st.sent = nil
-	TgHandleText(conn, "tok", 999, 99, "/start bogus")
+	TgHandleTextWithType(conn, "tok", 999, 99, "/start bogus", "private")
 	if len(st.sent) == 0 {
 		t.Fatal("no reply sent for other chat")
 	}
@@ -287,7 +287,7 @@ func TestBotOwnerExtendKeepsUnlimited(t *testing.T) {
 	if _, err := conn.Exec(`UPDATE User SET total = NULL WHERE uuid = 'u-aaa'`); err != nil {
 		t.Fatal(err)
 	}
-	TgHandleText(conn, "tok", 999, 999, "/extend u-aaa 30 2")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/extend u-aaa 30 2", "private")
 	if !strings.Contains(st.texts()[0], "Extended") {
 		t.Fatalf("reply = %q", st.texts()[0])
 	}
@@ -303,7 +303,7 @@ func TestBotOwnerExtendKeepsUnlimited(t *testing.T) {
 func TestBotDashboard(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/dashboard")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/dashboard", "private")
 	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Dashboard") || !strings.Contains(st.texts()[0], "Users: 1") {
 		t.Fatalf("dashboard = %v", st.texts())
 	}
@@ -315,7 +315,7 @@ func TestBotDashboard(t *testing.T) {
 func TestBotCreateUserAndInvite(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/new bob 10 5")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/new bob 10 5", "private")
 	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "created") || !strings.Contains(st.texts()[0], "t.me/testbot?start=") {
 		t.Fatalf("create = %v", st.texts())
 	}
@@ -366,7 +366,7 @@ func TestBotUserActions(t *testing.T) {
 func TestBotInviteAndOwnerGuard(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/invite u-aaa")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/invite u-aaa", "private")
 	if !strings.Contains(st.texts()[0], "t.me/testbot?start=") {
 		t.Fatalf("invite = %q", st.texts()[0])
 	}
@@ -449,12 +449,12 @@ func TestBotInlineUserSearch(t *testing.T) {
 func TestBotSettingsAndTop(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/settings")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/settings", "private")
 	if !strings.Contains(st.texts()[0], "Auto backup: on") || !strings.Contains(st.texts()[0], "Sub path: <code>sub</code>") {
 		t.Fatalf("settings = %q", st.texts()[0])
 	}
 	st.sent = nil
-	TgHandleText(conn, "tok", 999, 999, "/top")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/top", "private")
 	if !strings.Contains(st.texts()[0], "alice") {
 		t.Fatalf("top = %q", st.texts()[0])
 	}
@@ -463,7 +463,7 @@ func TestBotSettingsAndTop(t *testing.T) {
 func TestBotSettingsWritable(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/set subprefix https://vpn.example.com/")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/set subprefix https://vpn.example.com/", "private")
 	if !strings.Contains(st.texts()[0], "subprefix") {
 		t.Fatalf("set = %q", st.texts()[0])
 	}
@@ -473,13 +473,13 @@ func TestBotSettingsWritable(t *testing.T) {
 		t.Fatalf("prefix = %q", prefix)
 	}
 	st.sent = nil
-	TgHandleText(conn, "tok", 999, 999, "/set backup off")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/set backup off", "private")
 	var enabled int
 	_ = conn.QueryRow(`SELECT auto_backup_enabled FROM Setting LIMIT 1`).Scan(&enabled)
 	if enabled != 0 {
 		t.Fatalf("backup = %d", enabled)
 	}
-	TgHandleText(conn, "tok", 999, 999, "/set backuptime 04:15")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/set backuptime 04:15", "private")
 	var tm string
 	_ = conn.QueryRow(`SELECT auto_backup_time FROM Setting LIMIT 1`).Scan(&tm)
 	if tm != "04:15" {
@@ -493,7 +493,7 @@ func TestBotAuditView(t *testing.T) {
 		t.Fatal(err)
 	}
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/audit 5")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/audit 5", "private")
 	if !strings.Contains(st.texts()[0], "User.Create") || !strings.Contains(st.texts()[0], "alice") {
 		t.Fatalf("audit = %q", st.texts()[0])
 	}
@@ -507,7 +507,7 @@ func TestBotBackupList(t *testing.T) {
 	TgAdminListBackups = func() ([]TgBackupInfo, error) {
 		return []TgBackupInfo{{Name: "ovmanager-auto-1.db", Size: 1024}}, nil
 	}
-	TgHandleText(conn, "tok", 999, 999, "/backups")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/backups", "private")
 	if !strings.Contains(st.texts()[0], "ovmanager-auto-1.db") || !strings.Contains(st.texts()[0], "restore in the web panel") {
 		t.Fatalf("backups = %q", st.texts()[0])
 	}
@@ -572,12 +572,12 @@ func TestBotMultipleAdmins(t *testing.T) {
 func TestBotManageDeepLink(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/start manage_u-aaa")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/start manage_u-aaa", "private")
 	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Manage alice") {
 		t.Fatalf("manage deep link = %v", st.texts())
 	}
 	st.sent = nil
-	TgHandleText(conn, "tok", 999, 42, "/start manage_u-aaa")
+	TgHandleTextWithType(conn, "tok", 999, 42, "/start manage_u-aaa", "private")
 	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Admin only") {
 		t.Fatalf("non-admin manage = %v", st.texts())
 	}
@@ -586,7 +586,7 @@ func TestBotManageDeepLink(t *testing.T) {
 func TestBotAdminStartIsDashboardAndMenuHasNoDashSettings(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/start")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/start", "private")
 	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Dashboard") || !strings.Contains(st.texts()[0], "Settings") {
 		t.Fatalf("start = %v", st.texts())
 	}
@@ -649,7 +649,7 @@ func TestBotActivationShowsUsageAndDate(t *testing.T) {
 	_, _ = conn.Exec(`UPDATE User SET used=322122547200, total=536870912000, expiry_date='2030-01-01T00:00:00Z', activation_token_hash=?, activation_token_expires_at=? WHERE uuid='u-aaa'`,
 		"e0e77a507412b120f6ede61f62295b1a7b2ff19d3dcc8f7253e51663470c888e", float64(time.Now().UnixNano())/1e9+3600)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 42, "/start aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+	TgHandleTextWithType(conn, "tok", 999, 42, "/start aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "private")
 	if len(st.sent) == 0 {
 		t.Fatal("no activation reply")
 	}
@@ -677,13 +677,13 @@ func TestAdminThresholdDoesNotSendExpiryAlerts(t *testing.T) {
 func TestBotActivationInviteAndRevoke(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/invite u-aaa")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/invite u-aaa", "private")
 	var hash, expires sql.NullString
 	_ = conn.QueryRow(`SELECT activation_token_hash, activation_token_expires_at FROM User WHERE uuid='u-aaa'`).Scan(&hash, &expires)
 	if !hash.Valid || hash.String == "" || expires.Valid {
 		t.Fatalf("invite should persist only a hash with no expiry: %v %v", hash, expires)
 	}
-	TgHandleText(conn, "tok", 999, 999, "/revoke u-aaa")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/revoke u-aaa", "private")
 	_ = conn.QueryRow(`SELECT activation_token_hash, activation_token_expires_at FROM User WHERE uuid='u-aaa'`).Scan(&hash, &expires)
 	if hash.Valid || expires.Valid {
 		t.Fatalf("revoke left token: %v %v", hash, expires)
@@ -726,7 +726,7 @@ func TestBotUserLookupIsCaseInsensitive(t *testing.T) {
 		t.Fatal(err)
 	}
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/user mod")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/user mod", "private")
 	if !strings.Contains(st.texts()[0], "Mod") {
 		t.Fatalf("case-insensitive /user failed: %q", st.texts()[0])
 	}
@@ -750,7 +750,7 @@ func TestBotAdminCannotRedeemCustomerActivation(t *testing.T) {
 	_, _ = conn.Exec(`UPDATE User SET activation_token_hash=?, activation_token_expires_at=? WHERE uuid='u-aaa'`,
 		"e0e77a507412b120f6ede61f62295b1a7b2ff19d3dcc8f7253e51663470c888e", float64(time.Now().UnixNano())/1e9+3600)
 	st := startStub(t, nil)
-	TgHandleText(conn, "tok", 999, 999, "/start aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+	TgHandleTextWithType(conn, "tok", 999, 999, "/start aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "private")
 	if !strings.Contains(st.texts()[0], "cannot redeem") {
 		t.Fatalf("admin redemption reply = %q", st.texts()[0])
 	}
@@ -772,7 +772,7 @@ func TestBotDelegatedAdminManagementMatchesOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	TgHandleText(conn, "tok", 999, 777, "/nodes")
+	TgHandleTextWithType(conn, "tok", 999, 777, "/nodes", "private")
 	if len(st.sent) == 0 {
 		t.Fatal("delegated admin /nodes returned nothing")
 	}
