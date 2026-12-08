@@ -13,7 +13,9 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:rtl": "node scripts/check-rtl.mjs",
     "check:types": "tsc --noEmit",
-    "verify": "npm run build && npm run check:tokens && npm run check:i18n && npm run check:rtl && npm run lint && npm run check:types && npx vitest run"
+    "verify": "npm run build && npm run check:tokens && npm run check:i18n && npm run check:rtl && npm run lint && npm run check:types && npx vitest run",
+    "test:e2e:smoke": "playwright test e2e/verify-smoke.spec.ts",
+    "verify:isolated": "npm run verify && OVM_E2E_URL=${OVM_E2E_URL:-https://127.0.0.1:18096/dashboard/} npm run test:e2e:smoke"
   },
   "dependencies": {
     "i18next": "^27.0.1",

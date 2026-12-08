@@ -5,8 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../context/ToastContext';
 import apiClient from '../../services/api';
-import LoadingButton from '../../components/LoadingButton';
-import { PanelSkeleton } from '../../components/ui';
+import { Button, PanelSkeleton } from '../../components/ui';
 import ErrorState from '../../components/ui/ErrorState';
 import { FiClock, FiEdit2, FiCheck, FiX } from 'react-icons/fi';
 import { Card } from './shared';
@@ -84,7 +83,7 @@ const DisplaySection = ({ shared, onEditingChange }: { shared?: SharedState; onE
             <label className="sr-only" htmlFor="display-tz">{t('displayTimezone', 'Display timezone')}</label>
             <input id="display-tz" ref={inputRef} type="text" value={tzValue} placeholder="Asia/Tehran" onChange={e => setTzValue(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') cancel(); }} className="sp-input" />
             <div className="sp-row-btns">
-              <LoadingButton className="btn btn-sm" isLoading={saving} onClick={save}><FiCheck size={12} /> {t('save', 'Save')}</LoadingButton>
+              <Button size="md" loading={saving} onClick={save} icon={<FiCheck size={12} aria-hidden="true" />}>{t('save', 'Save')}</Button>
               <button className="btn btn-sm btn-secondary" onClick={cancel}><FiX size={12} /> {t('cancel', 'Cancel')}</button>
             </div>
           </div>
