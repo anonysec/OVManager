@@ -202,7 +202,7 @@ const UserFormModal = ({ user, isOpen, onClose, onSaved, defaults, linkForUser }
 
         <section className="uf-section">
           <h3 className="uf-section-title">{t('modal_expiryDate')}</h3>
-          <div className="uf-date-row">
+          <div className="uf-date-field">
             <label className="sr-only" htmlFor="uf-expiry-date">{t('modal_expiryDate')}</label>
             <input
               id="uf-expiry-date"
@@ -219,7 +219,7 @@ const UserFormModal = ({ user, isOpen, onClose, onSaved, defaults, linkForUser }
                 aria-label={t('expiryNever', 'Never')}
                 title={t('expiryNever', 'Never')}
               >
-                <FiX size={16} aria-hidden="true" />
+                <FiX size={14} aria-hidden="true" />
               </button>
             )}
           </div>

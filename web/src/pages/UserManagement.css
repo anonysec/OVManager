@@ -322,34 +322,38 @@
   overflow: hidden;
 }
 
-.uf-date-row {
+.uf-date-field {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  width: 100%;
   min-width: 0;
 }
 
-.uf-date-row .ui-input {
-  flex: 1;
+.uf-date-field .ui-input {
+  width: 100%;
   min-width: 0;
+  padding-inline-end: 64px;
 }
 
 .uf-date-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
+  position: absolute;
+  inset-inline-end: 30px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--text-muted);
   cursor: pointer;
+  transform: translateY(-50%);
 }
 
 .uf-date-clear:hover {
-  border-color: var(--border-strong);
+  background: var(--surface-2);
   color: var(--text-primary);
 }
 
