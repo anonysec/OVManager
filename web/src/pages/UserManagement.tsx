@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   FiDownload, FiSearch, FiPlus, FiUsers,
   FiEdit2, FiActivity, FiTrash2, FiClock, FiUserCheck, FiUserX, FiRefreshCw, FiMoreHorizontal, FiWifiOff,
-  FiSend, FiCopy, FiX, FiChevronDown, FiChevronUp,
+  FiSend, FiCopy, FiX,
 } from 'react-icons/fi';
 import apiClient from '../services/api';
 import { asList } from '../utils/apiData';
@@ -85,7 +85,6 @@ const UserManagement = () => {
   const [loadError, setLoadError] = useState(false);
   const [selected, setSelected] = useState(() => new Set<string>());
   const [bulkBusy, setBulkBusy] = useState(false);
-  const [bulkMenuOpen, setBulkMenuOpen] = useState(false);
   const [lastDeleted, setLastDeleted] = useState<{ uuid: string; name: string } | null>(null);
   // Live payloads from the node event streams: per-user session counts and
   // the node's usage counters between billing passes. Rendering prefers these
@@ -189,9 +188,6 @@ const UserManagement = () => {
     return () => clearTimeout(id);
   }, [lastDeleted]);
 
-  useEffect(() => {
-    if (selected.size === 0) setBulkMenuOpen(false);
-  }, [selected.size]);
 
   const filterCounts = useMemo(() => {
     const c = (fn: (u: any) => boolean) => users.filter(fn).length;
@@ -529,7 +525,6 @@ const UserManagement = () => {
   }, [selected, users, fetchUsers, addToast, t]);
 
   const confirmBulk = (op: string, titleKey: string, msgKey: string, label: string) => {
-    setBulkMenuOpen(false);
     openConfirm(
       t(titleKey, label) as string,
       t(msgKey, `${label} {{count}} selected users?`, { count: selected.size }) as string,
@@ -831,7 +826,7 @@ const UserManagement = () => {
     );
   };
 
-  const renderBulkActions = (sheet: boolean) => (
+  const renderBulkActions = () => (
     <>
       <Button size="sm" disabled={bulkBusy || anySelectedDisabled} icon={<FiClock size={14} aria-hidden="true" />} onClick={() => confirmBulk('extend30', 'extend', 'confirmBulkExtend', t('extend30d', 'Extend +30 days'))}>{t('extend30d', 'Extend +30 days')}</Button>
       <Button size="sm" disabled={bulkBusy} icon={<FiUserCheck size={14} aria-hidden="true" />} onClick={() => confirmBulk('enable', 'enableUsers', 'confirmBulkEnable', t('enable', 'Enable'))}>{t('enable', 'Enable')}</Button>
@@ -840,7 +835,7 @@ const UserManagement = () => {
       {selectedExpiredCount > 0 && (
         <Button size="sm" variant="danger" disabled={bulkBusy} icon={<FiTrash2 size={14} aria-hidden="true" />} onClick={() => confirmBulk('purge', 'purgeExpired', 'confirmPurgeExpired', t('purgeExpired', 'Delete expired'))}>{t('purgeExpired', 'Delete expired')} ({selectedExpiredCount})</Button>
       )}
-      <Button className={sheet ? 'um-bulkbar-delete' : undefined} size="sm" variant="danger" disabled={bulkBusy || bulkDeletesAll} title={bulkDeletesAll ? t('keepOneUser', 'You must keep at least one user') : undefined} icon={<FiTrash2 size={14} aria-hidden="true" />} onClick={() => confirmBulk('delete', 'deleteUsers', 'confirmBulkDelete', t('delete', 'Delete'))}>{t('delete', 'Delete')}</Button>
+      <Button className="um-bulkbar-delete" size="sm" variant="danger" disabled={bulkBusy || bulkDeletesAll} title={bulkDeletesAll ? t('keepOneUser', 'You must keep at least one user') : undefined} icon={<FiTrash2 size={14} aria-hidden="true" />} onClick={() => confirmBulk('delete', 'deleteUsers', 'confirmBulkDelete', t('delete', 'Delete'))}>{t('delete', 'Delete')}</Button>
     </>
   );
 
@@ -917,40 +912,13 @@ const UserManagement = () => {
 
       {selected.size > 0 && createPortal(
         <div className="um-bulkbar um-bulkbar--floating" role="toolbar" aria-label={t('bulkActions', 'Bulk actions')}>
-          {isMobile ? (
-            <>
-              <div className="um-bulkbar-head">
-                <strong>{t('selectedCount', '{{count}} selected', { count: selected.size })}</strong>
-                <Button
-                  size="sm"
-                  iconRight={bulkMenuOpen ? <FiChevronDown size={14} aria-hidden="true" /> : <FiChevronUp size={14} aria-hidden="true" />}
-                  aria-expanded={bulkMenuOpen}
-                  aria-controls={bulkMenuOpen ? 'um-bulk-actions' : undefined}
-                  onClick={() => setBulkMenuOpen((v) => !v)}
-                >
-                  {t('actions', 'Actions')}
-                </Button>
-                <button type="button" className="um-bulkbar-clear" onClick={() => setSelected(new Set())} aria-label={t('clear', 'Clear')} title={t('clear', 'Clear')}>
-                  <FiX size={16} aria-hidden="true" />
-                </button>
-              </div>
-              {bulkMenuOpen && (
-                <div id="um-bulk-actions" className="um-bulkbar-sheet">
-                  {renderBulkActions(true)}
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <strong>{t('selectedCount', '{{count}} selected', { count: selected.size })}</strong>
-              <div className="um-bulkbar-actions">
-                {renderBulkActions(false)}
-              </div>
-              <button type="button" className="um-bulkbar-clear" onClick={() => setSelected(new Set())} aria-label={t('clear', 'Clear')} title={t('clear', 'Clear')}>
-                <FiX size={16} aria-hidden="true" />
-              </button>
-            </>
-          )}
+          <strong>{t('selectedCount', '{{count}} selected', { count: selected.size })}</strong>
+          <div className="um-bulkbar-actions">
+            {renderBulkActions()}
+          </div>
+          <button type="button" className="um-bulkbar-clear" onClick={() => setSelected(new Set())} aria-label={t('clear', 'Clear')} title={t('clear', 'Clear')}>
+            <FiX size={16} aria-hidden="true" />
+          </button>
         </div>,
         document.body,
       )}
