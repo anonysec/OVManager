@@ -40,9 +40,15 @@ const UserManagement = () => {
   const { addToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [users, setUsers] = useState<any[]>([]);
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const usersRef = useRef(users);
   const sessionsReqRef = useRef(0);
   useEffect(() => { usersRef.current = users; }, [users]);
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [subSettings, setSubSettings] = useState<any>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -707,6 +713,97 @@ const UserManagement = () => {
   const allPageKeys = pagedUsers.map((u) => String(u.uuid));
   const allSelected = allPageKeys.length > 0 && allPageKeys.every((k) => selected.has(k));
   const someSelected = allPageKeys.some((k) => selected.has(k));
+  const totalPages = Math.max(1, Math.ceil(sortedUsers.length / pageSize));
+
+  const selectUser = (uuid: string, checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(uuid);
+      else next.delete(uuid);
+      return next;
+    });
+  };
+
+  const renderMobileUser = (u: any) => {
+    const used = Math.max(Number(u.used || 0), Number(liveUsers.usage[u.name] || 0));
+    const total = u.total == null || Number(u.total) === 0 ? null : Number(u.total);
+    const pct = total ? Math.min(100, Math.round((used / total) * 100)) : 0;
+    const d = daysUntil(u.expiry_date);
+    const liveCount = liveUsers.online[u.name];
+    const isOnline = liveCount != null
+      ? Number(liveCount) > 0
+      : Boolean(u.online) || Number(u.active_connections || 0) > 0;
+    const uuid = String(u.uuid);
+    return (
+      <article className={`um-mobile-card${selected.has(uuid) ? ' is-selected' : ''}`} key={uuid}>
+        <div className="um-mobile-head">
+          <label className="um-mobile-check">
+            <input
+              type="checkbox"
+              checked={selected.has(uuid)}
+              onChange={(e) => selectUser(uuid, e.target.checked)}
+              aria-label={`${t('selectUser', 'Select {{name}}', { name: u.name })}`}
+            />
+          </label>
+          <button type="button" className="um-mobile-id" onClick={() => handleUserClick(u)} title={`${u.name ?? ''} · ${u.uuid}`}>
+            <span className="dt-avatar" aria-hidden="true">{String(u.name || '?').slice(0, 1).toUpperCase()}</span>
+            <span className="um-mobile-name-wrap">
+              <span className="um-mobile-name">
+                {u.name}
+                {u.telegram_linked && (
+                  <FiSend className="um-tg-badge" size={12} aria-label={t('telegramLinked', 'Linked to Telegram')} />
+                )}
+              </span>
+              <span className="um-mobile-id-sub">#{u.id}</span>
+            </span>
+          </button>
+          <span className="um-mobile-actions">
+            <button type="button" className="dt-icon-btn" title={t('rowEdit', 'Edit')} aria-label={`${t('rowEdit', 'Edit')} ${u.name}`} onClick={() => handleEdit(u)}><FiEdit2 size={16} /></button>
+            <button type="button" className="dt-icon-btn is-danger" title={keepOneUser ? t('keepOneUser', 'You must keep at least one user') : t('rowDelete', 'Delete')} aria-label={`${t('rowDelete', 'Delete')} ${u.name}`} disabled={keepOneUser} onClick={() => handleDelete(u)}><FiTrash2 size={16} /></button>
+            <button
+              type="button"
+              className="dt-icon-btn um-rowmenu-trigger"
+              aria-haspopup="menu"
+              aria-expanded={rowMenu?.uuid === uuid}
+              title={t('moreActions', 'More actions')}
+              aria-label={`${t('moreActions', 'More actions')} ${u.name}`}
+              onClick={(e) => openRowMenu(e, u)}
+            >
+              <FiMoreHorizontal size={16} />
+            </button>
+          </span>
+        </div>
+
+        <div className="um-mobile-status"><UserStatusBadges user={u} /></div>
+
+        <button type="button" className="um-mobile-summary" onClick={() => handleUserClick(u)}>
+          <span className="um-mobile-usage">
+            <span className="um-mobile-usage-row">
+              <span>{formatBytesCompact(used)}{total ? ` / ${formatBytesCompact(total)}` : <>{' / '}<span className="um-data-total">∞</span></>}</span>
+              {total ? <span>{pct}%</span> : null}
+            </span>
+            <span className="dt-usage-bar" aria-hidden="true">
+              <span className={`dt-usage-fill${pct >= 95 ? ' is-danger' : pct >= 85 ? ' is-warn' : ''}`} style={{ width: `${total ? pct : 0}%` }} />
+            </span>
+          </span>
+          <span className="um-mobile-meta">
+            <span className={d >= 0 && d <= 7 ? 'expiry-soon' : ''}>
+              {fmtDate(u.expiry_date)}
+              {d !== Infinity && (
+                <span className="um-mobile-meta-sub">
+                  {d < 0 ? t('expiredAgoShort', '{{days}}d ago', { days: Math.abs(d) }) : t('expiresInShort', '{{days}}d left', { days: d })}
+                </span>
+              )}
+            </span>
+            <span className="um-mobile-last">
+              <span className={`um-live-dot${isOnline ? ' is-on' : ''}`} aria-hidden="true" />
+              {isOnline ? t('statusOnline', 'Online') : u.last_online ? fmtRelative(u.last_online) : t('never', 'Never')}
+            </span>
+          </span>
+        </button>
+      </article>
+    );
+  };
 
   return (
     <div id="users-view" className="view um-page">
@@ -788,7 +885,11 @@ const UserManagement = () => {
       )}
 
       {isLoading && users.length === 0 ? (
-        <DataTable columns={columns} rows={[]} loading />
+        isMobile ? (
+          <div className="um-mobile-list um-mobile-list--loading" role="status" aria-busy="true">{t('loading', 'Loading…')}</div>
+        ) : (
+          <DataTable columns={columns} rows={[]} loading />
+        )
       ) : loadError ? (
         <ErrorState title={t('loadError')} message={t('loadErrorDetail')} onRetry={() => fetchUsers()} retryLabel={t('retry')} />
       ) : users.length === 0 ? (
@@ -800,42 +901,48 @@ const UserManagement = () => {
           actionLabel={t('clearFilters', 'Clear filters')}
           onAction={clearFilters}
         />
+      ) : isMobile ? (
+        <div className="um-mobile-list">
+          {pagedUsers.map(renderMobileUser)}
+          {totalPages > 1 && (
+            <div className="um-mobile-pager">
+              <button type="button" className="btn btn-sm btn-secondary" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>{t('prev', 'Previous')}</button>
+              <span>{t('pageOf', 'Page {{page}} of {{total}}', { page, total: totalPages })}</span>
+              <button type="button" className="btn btn-sm btn-secondary" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>{t('next', 'Next')}</button>
+            </div>
+          )}
+        </div>
       ) : (
-        <DataTable
-          columns={columns}
-          rows={pagedUsers}
-          rowKey={(r) => String(r.uuid)}
-          sortKey={sort.key}
-          sortDir={sort.dir}
-          onSort={onSort}
-          selectable
-          selectedKeys={selected}
-          allSelected={allSelected}
-          someSelected={someSelected && !allSelected}
-          onSelectAll={(checked) => {
-            setSelected((prev) => {
-              const next = new Set(prev);
-              if (checked) allPageKeys.forEach((k) => next.add(k));
-              else allPageKeys.forEach((k) => next.delete(k));
-              return next;
-            });
-          }}
-          onSelectRow={(k, checked) => {
-            setSelected((prev) => {
-              const next = new Set(prev);
-              if (checked) next.add(String(k));
-              else next.delete(String(k));
-              return next;
-            });
-          }}
-          onRowClick={(row) => handleUserClick(row)}
-          page={page}
-          pageSize={pageSize}
-          total={sortedUsers.length}
-          onPageChange={setPage}
-          onPageSizeChange={(n) => { setPageSize(n); try { localStorage.setItem(PAGE_SIZE_KEY, String(n)); } catch { /* blocked storage */ } setPage(1); }}
-          caption={t('users', 'Users')}
-        />
+        <div className="um-desktop-table">
+            <DataTable
+              columns={columns}
+              rows={pagedUsers}
+              rowKey={(r) => String(r.uuid)}
+              sortKey={sort.key}
+              sortDir={sort.dir}
+              onSort={onSort}
+              selectable
+              selectedKeys={selected}
+              allSelected={allSelected}
+              someSelected={someSelected && !allSelected}
+              onSelectAll={(checked) => {
+                setSelected((prev) => {
+                  const next = new Set(prev);
+                  if (checked) allPageKeys.forEach((k) => next.add(k));
+                  else allPageKeys.forEach((k) => next.delete(k));
+                  return next;
+                });
+              }}
+              onSelectRow={(k, checked) => selectUser(String(k), checked)}
+              onRowClick={(row) => handleUserClick(row)}
+              page={page}
+              pageSize={pageSize}
+              total={sortedUsers.length}
+              onPageChange={setPage}
+              onPageSizeChange={(n) => { setPageSize(n); try { localStorage.setItem(PAGE_SIZE_KEY, String(n)); } catch { /* blocked storage */ } setPage(1); }}
+              caption={t('users', 'Users')}
+            />
+        </div>
       )}
 
       {rowMenu && createPortal(

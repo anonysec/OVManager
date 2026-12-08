@@ -960,5 +960,6 @@
   "chartWindow30d": "Last 30 days",
   "chartWindowAll": "All time",
   "chartPeriod30d": "30d",
-  "chartPeriodAll": "All"
+  "chartPeriodAll": "All",
+  "selectUser": "Select {{name}}"
 }

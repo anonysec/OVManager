@@ -960,5 +960,6 @@
   "chartWindow30d": "۳۰ روز گذشته",
   "chartWindowAll": "همه زمان‌ها",
   "chartPeriod30d": "۳۰ روز",
-  "chartPeriodAll": "همه"
+  "chartPeriodAll": "همه",
+  "selectUser": "انتخاب {{name}}"
 }

@@ -960,5 +960,6 @@
   "chartWindow30d": "最近 30 天",
   "chartWindowAll": "全部时间",
   "chartPeriod30d": "30天",
-  "chartPeriodAll": "全部"
+  "chartPeriodAll": "全部",
+  "selectUser": "选择 {{name}}"
 }

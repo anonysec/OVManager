@@ -1038,3 +1038,256 @@ input[type="checkbox"]:indeterminate::after {
     overflow-wrap: anywhere;
   }
 }
+
+/* ── Mobile user cards ──────────────────────────────────────────────
+   The desktop table is intentionally hidden below the phone breakpoint;
+   the card carries the same status, usage, expiry, online and actions. */
+.um-mobile-list {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .um-page .ui-page-header {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .um-page .ui-page-header-actions {
+    width: auto;
+    margin-inline-start: auto;
+  }
+
+  .um-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .um-search {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .um-search-input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .um-filters {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .um-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .um-chip {
+    flex: 0 0 auto;
+  }
+
+  .um-desktop-table {
+    display: none;
+  }
+
+  .um-mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .um-mobile-list--loading {
+    padding: var(--space-6) var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    text-align: center;
+  }
+
+  .um-mobile-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+  }
+
+  .um-mobile-card.is-selected {
+    border-color: var(--accent-border);
+    background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface-1));
+  }
+
+  .um-mobile-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .um-mobile-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 28px;
+    min-height: 44px;
+  }
+
+  .um-mobile-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+  }
+
+  .um-mobile-id {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .um-mobile-name-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .um-mobile-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .um-mobile-id-sub {
+    color: var(--text-muted);
+    font-size: var(--font-size-2xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .um-mobile-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 0;
+  }
+
+  .um-mobile-actions .dt-icon-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .um-mobile-status .user-status-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .um-mobile-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .um-mobile-usage {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .um-mobile-usage-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .um-mobile-usage-row > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .um-mobile-usage .dt-usage-bar {
+    width: 100%;
+  }
+
+  .um-mobile-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px var(--space-3);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+  }
+
+  .um-mobile-meta-sub {
+    margin-inline-start: 5px;
+    color: var(--text-muted);
+    font-size: var(--font-size-2xs);
+  }
+
+  .um-mobile-last {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-muted);
+    font-size: var(--font-size-2xs);
+  }
+
+  .um-mobile-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+  }
+}
+
+@media (max-width: 359.98px) {
+  /* The card keeps its name readable; delete stays available in the detail
+     dialog on the narrowest phones. */
+  .um-mobile-actions .dt-icon-btn.is-danger {
+    display: none;
+  }
+}

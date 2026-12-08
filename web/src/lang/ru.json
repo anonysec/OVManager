@@ -960,5 +960,6 @@
   "chartWindow30d": "Последние 30 дней",
   "chartWindowAll": "За всё время",
   "chartPeriod30d": "30д",
-  "chartPeriodAll": "Все"
+  "chartPeriodAll": "Все",
+  "selectUser": "Выбрать {{name}}"
 }
