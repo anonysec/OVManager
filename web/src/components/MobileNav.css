@@ -124,24 +124,6 @@ html[data-theme="light"] .mobile-nav {
   line-height: 1.45;
 }
 
-.ops-alert-center.has-alerts {
-  border-color: color-mix(in srgb, var(--accent-color) 30%, var(--border));
-  background: var(--surface-1);
-}
-
-.ops-alert-center.is-clear {
-  border-color: color-mix(in srgb, var(--success-color) 22%, var(--border));
-}
-
-.ops-alert-center.is-clear .ops-alert-mini-icon {
-  background: color-mix(in srgb, var(--success-color) 14%, transparent);
-  color: var(--success-color);
-}
-
-.ops-alert-center.has-alerts .ops-alert-mini-text {
-  color: var(--text-primary);
-}
-
 /* ═══════════════════════════════════════════════════════════
    RTL — technical values stay LTR inside RTL text
    Numbers, IPs, ports, URLs, dates render left-to-right even
@@ -211,22 +193,6 @@ html[dir="rtl"] .notification-popover {
 .row-quick-menu button.danger:hover { background: color-mix(in srgb, var(--danger-color) 12%, transparent); color: var(--danger-color); }
 .undo-toast .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success-color); }
 .undo-toast .tick { color: var(--muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
-
-/* ── Filter chips ───────────────────────────────────────── */
-
-.filter-chip.active {
-  /* Accent-soft fill rather than 14% transparent: at 14% a selected chip was
-     too faint to pick out when several are stacked. The accent border, text
-     and soft shadow lift it clear of the row. */
-  background: var(--accent-soft);
-  border-color: var(--accent-color);
-  color: var(--accent-color);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent-color) 18%, transparent);
-}
-
-.filter-chip .count { color: var(--muted); font-size: var(--font-size-2xs); }
-.filter-chip.active .count { color: var(--accent-color); }
-.density-toggle button.active { background: color-mix(in srgb, var(--accent-color) 15%, transparent); color: var(--accent-color); }
 
 /* compact table mode */
 .table-compact .list-table td,

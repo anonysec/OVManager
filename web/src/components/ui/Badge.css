@@ -55,7 +55,6 @@
   color: var(--info-text);
 }
 
-
 /* Connection state and account state are two facts; let them sit side by
    side instead of one masking the other. */
 .user-status-badges {

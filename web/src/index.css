@@ -77,58 +77,6 @@
   100% { transform: rotate(360deg) scale(1); opacity: 0.7; }
 }
 
-.input-group {
-  margin-bottom: 20px;
-  text-align: start;
-}
-
-.input-group label {
-  display: block;
-  margin-bottom: 6px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.input-group input,
-.input-group select {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  font-family: var(--font-family);
-  background-color: var(--background-primary);
-  color: var(--text-primary);
-  font-size: 14px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-/* Quotas/ports are typed, never spun — hide the native steppers. */
-.input-group input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
-.input-group input[type="number"]::-webkit-outer-spin-button,
-.input-group input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-
-.input-group input:focus,
-.input-group select:focus {
-  outline: none;
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 3px var(--accent-color-transparent);
-}
-
-.input-group input::placeholder {
-  color: var(--text-secondary);
-  opacity: 0.6;
-}
-
-.input-group .input-hint {
-  display: block;
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-secondary);
-  opacity: 0.85;
-}
-
 /* --- General Components --- */
 /* Legacy action button. Geometry and motion match the ui-btn primitive
    (Button.css) so both families sit on one optical line; kept as its own
@@ -198,14 +146,6 @@
   filter: brightness(0.92);
 }
 
-.error-message {
-  color: var(--danger-color);
-  margin-top: 15px;
-  min-height: 1em;
-  font-size: 14px;
-  animation: fadeIn 0.3s ease;
-}
-
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
@@ -217,9 +157,7 @@
 
 /* --- Main Layout --- */
 
-
 /* --- Dashboard Shell --- */
-
 
 /* --- Layout with Sidebar --- */
 .ops-layout {
@@ -317,7 +255,6 @@
   }
 }
 
-
 /* --- Icon Buttons (uniform size/style) --- */
 .icon-btn {
   background: transparent;
@@ -405,7 +342,6 @@
   flex-shrink: 0;
 }
 
-
 @media (max-width: 767.98px) {
   /* Touch targets: 44px is the floor, even where the desktop table rows are
      deliberately dense. */
@@ -415,13 +351,6 @@
     min-height: 44px;
     width: 44px;
     height: 44px;
-  }
-  .list-table.user-list-table .icon-btn,
-  .list-table.node-list-table .icon-btn,
-  .list-table.audit-table .icon-btn {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 10px;
   }
 
   .ops-userbar {
@@ -797,15 +726,7 @@
   letter-spacing: -0.005em;
 }
 
-/* Mobile: show hamburger, hide sidebar by default */
-@media (max-width: 767.98px) {
-}
-
 /* Status pulse animations (3x-ui pattern) */
-
-
-
-
 
 @keyframes pulse-online {
   0%, 100% { opacity: 1; transform: scale(1); }
@@ -857,44 +778,10 @@
 .topbar-brand .brand-accent {
   color: var(--accent-color, var(--orange));
 }
-
-/* ---- sortable table headers ---- */
-.list-table th.sortable { user-select: none; padding: 0; }
-
-/* A real <button> so it is keyboard reachable and announces aria-sort; it
-   fills the cell so the whole header area stays clickable. */
-.list-table th.sortable .th-sort-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  padding: 12px 14px;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  text-align: inherit;
-  cursor: pointer;
-}
-.list-table th.sortable .th-sort-btn:hover { color: var(--text-primary); }
-.list-table th.sortable .th-sort-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-  border-radius: 4px;
-}
 .sort-indicator.is-idle { color: var(--text-muted); opacity: .7; }
-.list-table th.sortable .th-sort-btn:hover .sort-indicator.is-idle { opacity: .9; color: var(--text-primary); }
 .sort-indicator.is-asc,
 .sort-indicator.is-desc { color: var(--orange); opacity: 1; }
 .sort-indicator.is-asc { background: var(--orange-soft, rgba(255,122,30,.16)); }
-/* Legacy .sort-ic class kept for any out-of-tree table that still uses it. */
-.list-table th .sort-ic { display: inline-block; vertical-align: middle; margin-inline-start: 4px; color: var(--orange); }
-.list-table td.col-check, .list-table th.col-check { width: 38px; text-align: center; }
-.list-table tr.selected { background: rgba(255,122,30,.08); }
-.list-table .avatar-sm { width: 26px; height: 26px; border-radius: 7px; display: inline-grid; place-items: center; background: var(--accent-color, var(--orange)); color: var(--accent-contrast); font-weight: 800; font-size: 12px; margin-inline-end: 8px; }
-html[data-theme="light"] .list-table .avatar-sm { background: var(--accent-color, var(--orange)); color: var(--accent-contrast); }
 /* Status pills: success / info / warning / danger / muted, each as a soft
    fill plus its matching read-safe text tone.
    The idle mapping used --surface-3 + --text-secondary, which scored 4.45:1
@@ -912,116 +799,15 @@ html[data-theme="light"] .list-table .avatar-sm { background: var(--accent-color
   height: 15px;
   display: block;
 }
-.list-table { width: 100%; min-width: 720px; border-collapse: collapse; border-spacing: 0; font-size: 14px; }
-.list-table thead th { position: sticky; top: 0; background: var(--panel); color: var(--text-secondary); font-size: var(--font-size-xs); text-transform: uppercase; letter-spacing: .06em; padding: 9px 12px; z-index: 5; white-space: nowrap; border-bottom: 1px solid var(--line); font-weight: 600; }
-.list-table thead th:first-child { border-top-left-radius: 10px; }
-.list-table thead th:last-child { border-top-right-radius: 10px; }
-.list-table td { padding: 9px 12px; font-size: var(--font-size-sm); white-space: nowrap; }
-.list-table tbody tr:hover td { background: rgba(255,255,255,.04); }
-.list-table td[data-label="Total Traffic"], .list-table td[data-label="Expiry Date"], .list-table td[data-label="Last Online"] { font-variant-numeric: tabular-nums; }
-/* .row-avatar canonical definition below (list-table section) */
-
-/* Excel-style lists (users / nodes / audit).
-   NOTE: .list-table.X selectors (not bare .X) — the older base .list-table
-   th/td rules further down have the SAME specificity as the bare class
-   selectors, and would override these paddings/heights by source order.
-   Prefixing with .list-table keeps the intended compact metrics applied. */
-.list-table.user-list-table, .list-table.node-list-table, .list-table.audit-table { border-collapse: collapse; border-spacing: 0; min-width: 720px; font-variant-numeric: tabular-nums; }
-.list-table.user-list-table thead th, .list-table.node-list-table thead th, .list-table.audit-table thead th {
-  /* Offset 0: the scroll container is .list-table-container, not the page. */
-  position: sticky; top: 0; z-index: 5;
-  background: var(--panel-2);
-  color: var(--muted);
-  font-size: var(--font-size-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-  text-align: start; white-space: nowrap;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-bottom: 2px solid var(--line);
-}
-.list-table.user-list-table thead th:first-child, .list-table.node-list-table thead th:first-child, .list-table.audit-table thead th:first-child { border-top-left-radius: 0; }
-.list-table.user-list-table thead th:last-child, .list-table.node-list-table thead th:last-child, .list-table.audit-table thead th:last-child { border-top-right-radius: 0; }
-.list-table.user-list-table td, .list-table.node-list-table td, .list-table.audit-table td {
-  padding: 6px 10px;
-  font-size: var(--font-size-sm); line-height: 1.3;
-  border: 1px solid var(--line);
-  white-space: nowrap;
-  height: 36px;
-  vertical-align: middle;
-  text-align: center;
-}
-.list-table.user-list-table td[data-label="Username"],
-.list-table.user-list-table td[data-label="Name"],
-.list-table.node-list-table td.node-name-cell,
-.list-table.audit-table td.audit-target { text-align: start; }
-.list-table.user-list-table tbody tr, .list-table.node-list-table tbody tr, .list-table.audit-table tbody tr { background: var(--panel); }
-.list-table.user-list-table tbody tr:nth-child(even), .list-table.node-list-table tbody tr:nth-child(even), .list-table.audit-table tbody tr:nth-child(even) { background: rgba(255,255,255,.022); }
-.list-table.user-list-table tbody tr:hover td, .list-table.node-list-table tbody tr:hover td, .list-table.audit-table tbody tr:hover td { background: rgba(255,122,30,.07); }
-.list-table.user-list-table tbody tr.selected td { background: rgba(255,122,30,.12); }
-.list-table.user-list-table .col-check, .list-table.node-list-table .col-check { width: 42px; text-align: center; padding: 0; }
-.list-table.user-list-table .col-check input, .list-table.node-list-table .col-check input { width: 15px; height: 15px; cursor: pointer; }
-.list-table.user-list-table td.traffic-cell { display: flex; justify-content: center; align-items: center; gap: 8px; min-width: 150px; font-weight: 600; color: var(--text); text-align: center; }
-.list-table.user-list-table td[data-label="Max Logins"] { text-align: center; }
-.list-table.user-list-table td[data-label="Expiry Date"] { text-align: center; }
-.list-table.user-list-table td[data-label="Last Online"] { text-align: center; }
-.list-table.user-list-table td[data-label="Username"] { text-align: start; }    /* keep left */
-.list-table.user-list-table td[data-label="Owner"] { text-align: start; }      /* keep left */
-.list-table.user-list-table .traffic-used { font-weight: 600; font-variant-numeric: tabular-nums; }
-.list-table.user-list-table .traffic-limit { color: var(--muted); font-weight: 400; font-size: var(--font-size-xs); margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
-.list-table.user-list-table .avatar-sm { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,122,30,.16); color: var(--orange); font-weight: 800; font-size: 12px; }
-.list-table.user-list-table .actions-cell { text-align: start; }
-
-/* icon-btn overrides for list-tables — tighter, smaller hit area */
-.list-table.user-list-table .icon-btn,
-.list-table.node-list-table .icon-btn,
-.list-table.audit-table .icon-btn {
-  min-width: 32px;
-  min-height: 32px;
-  padding: 7px;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  cursor: pointer;
-  transition: all .12s ease;
-  display: inline-grid;
-  place-items: center;
-}
-.list-table.user-list-table .icon-btn:hover,
-.list-table.node-list-table .icon-btn:hover,
-.list-table.audit-table .icon-btn:hover {
-  background: var(--surface-hover);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-.list-table.user-list-table .icon-btn.danger,
-.list-table.node-list-table .icon-btn.danger,
-.list-table.audit-table .icon-btn.danger {
-  color: var(--danger-text);
-  border-color: var(--danger-soft);
-  background: var(--danger-soft);
-}
-.list-table.user-list-table .icon-btn.danger:hover,
-.list-table.node-list-table .icon-btn.danger:hover,
-.list-table.audit-table .icon-btn.danger:hover {
-  color: var(--danger-contrast);
-  background: var(--danger-text);
-  border-color: var(--danger-text);
-}
 .icon-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; box-shadow: var(--focus-ring-shadow); }
-html[data-theme="light"] .list-table th { background: var(--surface-2); color: var(--text-secondary); }
 .settings-list.small p { font-size: 12px; color: var(--muted); line-height: 1.35; }
-.health-table-wrap .list-table { min-width: 720px; }
 .modal-content h4 { margin: 14px 0 8px; }
 
 body, .ops-nav-link, .input-group label, .btn { font-family: var(--font-family); }
-
-.health-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-.mini-line.empty { background: rgba(255,255,255,.04); border-radius: 6px; }
 .ntag.danger { background: color-mix(in srgb, var(--red) 20%, var(--panel)); color: var(--red); border-color: color-mix(in srgb, var(--red) 50%, transparent); font-weight: 600; }
 .ntag.warning { background: color-mix(in srgb, var(--orange) 20%, var(--panel)); color: var(--orange); border-color: color-mix(in srgb, var(--orange) 50%, transparent); font-weight: 600; }
 .ntag.info { background: color-mix(in srgb, var(--cyan) 20%, var(--panel)); color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 50%, transparent); font-weight: 600; }
-
 
 /* ---- SEARCH BAR ---- */
 /* ---- Date input with shortcuts ---- */
@@ -1041,32 +827,6 @@ body, .ops-nav-link, .input-group label, .btn { font-family: var(--font-family);
   font-size: var(--font-size-sm);
   font-weight: 800;
 }
-.list-table thead {
-  background: var(--bg);
-}
-.list-table th {
-  padding: 12px 14px;
-  text-align: start;
-  font-weight: 700;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--muted);
-  white-space: nowrap;
-  border-bottom: 1px solid var(--line);
-}
-.list-table td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--line);
-  color: var(--text);
-}
-.list-table tbody tr:hover {
-  background: rgba(255, 255, 255, 0.02);
-}
-.list-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
 
 /* ===== PanelSkeleton (shared) ===== */
 
@@ -1112,21 +872,14 @@ input[type="checkbox"]:focus-visible,
   margin-inline: auto;
 }
 
-
-
-
 /* Make panels read as related sections instead of floating blocks. */
 .ops-overview-grid,
 
 /* Shared management toolbar (live: .search-pagination-controls + .search-field) */
 
-
-
 /* The .search-field wrapper owns the border; the inner input stays minimal —
    no border, no focus ring, no fixed height — so the wrapper's
    height/padding/border do all the work. */
-
-
 
 .results-meta {
   display: inline-flex;
@@ -1234,16 +987,9 @@ input[type="checkbox"]:focus-visible,
 
 /* Soft tinted surface, not solid red, so the row text stays readable. */
 
-
-
-
-
-
 .alert-center-item.danger .alert-center-item-dot { background: var(--danger-color); }
 
 .alert-center-item.danger .alert-center-severity { color: var(--danger-color); }
-
-
 
 @media (max-width: 767.98px) {
   .ops-breadcrumb {
@@ -1263,8 +1009,6 @@ html[data-theme="light"] .profile-trigger.active {
 /* Keep the danger tint (readable red-on-light) even where the light theme
    forces a neutral panel background. */
 
-
-
 /* Additional overrides moved from styles.css */
 /* Scoped to buttons: painting security/alert rows, badges or metric values
    with a solid red makes them unreadable. */
@@ -1274,17 +1018,12 @@ button.danger { background: var(--red); }
 
 /* ---- LIGHT MODE (proper palette swap) ---- */
 html[data-theme="light"] body { background: var(--bg); color: var(--text-primary); background-image: none; }
-
-html[data-theme="light"] .list-table tbody tr:hover td { background: rgba(255,122,30,.07); }
 html[data-theme="light"] .modal-window { background: var(--surface-1); }
 html[data-theme="light"] .search-field { background: var(--surface-2); border-color: var(--border); }
 
 @media (max-width: 1180px) {
   .ops-userbar { justify-content: flex-start; }
   body { overflow: auto; }
-}
-@media (max-width: 767.98px) {
-  .health-grid { grid-template-columns: 1fr; }
 }
 
 .btn-danger { background: var(--red); color: var(--danger-contrast); border: 1px solid var(--red); }
@@ -1339,12 +1078,9 @@ html[data-theme="light"] .audit-table { box-shadow: none; }
 html[dir="rtl"] .ops-userbar { justify-content: flex-start; }
 /* modals become right-to-left with right-aligned text + inputs */
 html[dir="rtl"] .modal-window { direction: rtl; text-align: right; }
-html[dir="rtl"] .modal-window .input-group label { text-align: right; display: block; }
 html[dir="rtl"] .modal-window input,
 html[dir="rtl"] .modal-window select,
 html[dir="rtl"] .modal-window textarea { text-align: right; }
 html[dir="rtl"] .modal-window .modal-footer { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 10px; }
-
-
 
 .row-menu-item.danger:hover { background: var(--danger-soft); color: var(--danger-text); }

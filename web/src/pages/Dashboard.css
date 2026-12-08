@@ -15,13 +15,6 @@
 
 /* ── Header ──────────────────────────────────────────────────────── */
 
-
-
-
-
-
-
-
 @keyframes ds-pulse {
   0%, 100% { box-shadow: 0 0 0 4px var(--success-soft); }
   50% { box-shadow: 0 0 0 8px transparent; }
@@ -531,13 +524,6 @@ button.ds-kpi:hover {
   padding: 0;
 }
 
-/* ── Grid layouts ────────────────────────────────────────────────── */
-.ds-grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-4);
-}
-
 /* ── Streaming chart ─────────────────────────────────────────────── */
 .ds-chart-title {
   display: flex;
@@ -832,124 +818,6 @@ button.ds-kpi:hover {
   background: color-mix(in srgb, var(--surface-1) 72%, transparent);
 }
 
-/* ── Reason badges (needs attention) ─────────────────────────────── */
-.ds-reasons {
-  display: inline-flex;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-
-.ds-reason {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.7rem;
-  font-weight: var(--font-weight-semibold);
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  background: var(--warning-soft);
-  color: var(--warning-text);
-  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
-}
-
-.ds-reason--danger {
-  background: var(--danger-soft);
-  color: var(--danger-text);
-  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
-}
-
-/* ── Activity feed ───────────────────────────────────────────────── */
-.ds-feed {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.ds-feed-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--border);
-  font-size: 0.88rem;
-  min-height: var(--row-h);
-}
-
-.ds-feed-item:last-child {
-  border-bottom: none;
-}
-
-.ds-feed-item:hover { background: var(--surface-2); }
-
-.ds-feed-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: inline-grid;
-  place-items: center;
-  background: var(--surface-3);
-  color: var(--text-secondary);
-  font-weight: var(--font-weight-semibold);
-  font-size: 0.7rem;
-  flex: none;
-}
-
-.ds-feed-action {
-  font-family: ui-monospace, 'SF Mono', monospace;
-  font-size: 0.72rem;
-  font-weight: var(--font-weight-semibold);
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--surface-3);
-  color: var(--text-secondary);
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 130px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.ds-feed-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  flex: 0 0 auto;
-}
-
-.ds-feed-body {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex: 1;
-  min-width: 0;
-  color: var(--text-primary);
-}
-
-.ds-feed-actor {
-  font-weight: var(--font-weight-semibold);
-}
-
-.ds-feed-target {
-  color: var(--text-secondary);
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 200px;
-}
-
-.ds-feed-arrow { color: var(--text-muted); }
-
-.ds-feed-time {
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-  flex: none;
-}
-
 /* ── Panel-level inline error ────────────────────────────────────── */
 .ds-inline-error {
   display: flex;
@@ -991,73 +859,6 @@ button.ds-kpi:hover {
   justify-content: space-between;
   gap: var(--space-3);
   background: var(--surface-2);
-}
-
-/* ── Node health summary ─────────────────────────────────────────── */
-.ds-node-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ds-node-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border);
-  font-size: var(--font-size-sm);
-  min-height: var(--row-h);
-}
-
-.ds-node-row:last-child { border-bottom: none; }
-
-.ds-node-row:hover { background: var(--surface-2); }
-
-.ds-node-name {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.ds-node-name > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
-.ds-node-metric {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.ds-node-arrow {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.ds-node-arrow:hover {
-  background: var(--surface-3);
-  color: var(--accent-text);
-}
-
-.ds-node-arrow:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring-shadow);
 }
 
 /* ── Chart card — the bare chart lives in a plain card shell ─────── */
@@ -1223,15 +1024,6 @@ button.ds-kpi:hover {
   gap: 2px;
 }
 
-/* ── Users panel (tabs inside a card) ────────────────────────────── */
-.ds-users-panel {
-  margin-top: var(--space-4);
-}
-
-.ds-users-panel .empty-state {
-  padding: var(--space-5) var(--space-2);
-}
-
 /* ── Top users (traffic leaders) ─────────────────────────────────── */
 .ds-topusers {
   display: flex;
@@ -1287,18 +1079,14 @@ button.ds-kpi:hover {
 
 /* ── Responsive ──────────────────────────────────────────────────── */
 @media (max-width: 1100px) {
-  .ds-grid-2 { grid-template-columns: 1fr; }
   .ds-traffic-card-grid { grid-template-columns: 1fr; }
   .ds-traffic-side { border-inline-start: 0; border-top: 1px solid var(--border); }
 }
 
 @media (max-width: 767.98px) {
   .ds-page { gap: var(--space-4); padding-bottom: var(--space-6); }
-  .ds-node-row { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .ds-node-metric { display: none; }
   .ds-card-body { padding: var(--space-3); }
   .ds-card-head { padding: var(--space-3); }
-  .ds-feed-item { padding: var(--space-2) var(--space-3); }
   .ds-topusers-row { padding: var(--space-2) var(--space-3); }
   .ds-topusers-name { width: 88px; }
   .ds-kpi-value { font-size: var(--font-size-lg); }

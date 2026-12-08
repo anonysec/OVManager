@@ -130,7 +130,7 @@ describe('UserManagement session actions', () => {
     });
 
     expect(document.querySelector('.um-live-dot.is-on')).toBeTruthy();
-    expect(screen.getByText('Online')).toBeTruthy();
+    expect(screen.getByText('Online', { selector: '.um-status-online' })).toBeTruthy();
     expect(screen.getByText(/1KB/)).toBeTruthy();
     // The payload is the update: no list request follows it.
     expect((apiClient.get as any).mock.calls.length).toBe(callsAfterLoad);

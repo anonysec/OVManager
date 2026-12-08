@@ -186,8 +186,6 @@
   color: var(--text-muted);
 }
 
-
-
 /* Phone: the desktop rail is removed entirely; navigation lives in the
    bottom bar. */
 @media (max-width: 767.98px) {

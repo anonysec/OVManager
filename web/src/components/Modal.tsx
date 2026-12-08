@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { FiX } from 'react-icons/fi';
+import { lockOverlay } from '../utils/overlayLock';
 
 function getModalRoot() {
   let root = document.getElementById('modal-root');
@@ -24,8 +25,6 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
-let dialogCount = 0;
-
 const Modal = ({ isOpen, onClose, title, children, size = 'medium' }: { isOpen?: boolean; onClose?: () => void; title?: string; children?: ReactNode; size?: 'small' | 'medium' | 'large' }) => {
   const { t } = useTranslation();
   const dialogRef = useRef<any>(null);
@@ -39,26 +38,11 @@ const Modal = ({ isOpen, onClose, title, children, size = 'medium' }: { isOpen?:
   }, [onClose]);
 
   // Dialog semantics: inert the app root while open so background content is
-  // not focusable/operable, and lock body scroll. Reference-count nested dialogs
-  // so closing one does not un-inert the page while another stays open.
+  // not focusable/operable, and lock body scroll. The shared lock is
+  // reference-counted so a palette opened over a dialog cannot un-inert it.
   useEffect(() => {
     if (!isOpen) return undefined;
-    dialogCount += 1;
-    const rootEl = document.getElementById('root');
-    const ownsInert = dialogCount === 1;
-    const inertPrev = ownsInert ? (rootEl ? rootEl.getAttribute('inert') : null) : null;
-    if (ownsInert && rootEl) rootEl.setAttribute('inert', '');
-    const ownsOverflow = dialogCount === 1;
-    const prevOverflow = ownsOverflow ? document.body.style.overflow : '';
-    if (ownsOverflow) document.body.style.overflow = 'hidden';
-    return () => {
-      dialogCount = Math.max(0, dialogCount - 1);
-      if (ownsOverflow) document.body.style.overflow = prevOverflow;
-      if (ownsInert && rootEl) {
-        if (inertPrev !== null) rootEl.setAttribute('inert', inertPrev);
-        else rootEl.removeAttribute('inert');
-      }
-    };
+    return lockOverlay();
   }, [isOpen]);
 
   useEffect(() => {
@@ -77,7 +61,9 @@ const Modal = ({ isOpen, onClose, title, children, size = 'medium' }: { isOpen?:
 
     const onKeyDown = (e: any) => {
       if (e.key === 'Escape') {
-        onCloseRef.current?.();
+        // Backdrop clicks already respect an edited form; Escape must not be
+        // the one gesture that silently throws the draft away.
+        if (!dirtyRef.current) onCloseRef.current?.();
         return;
       }
 

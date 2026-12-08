@@ -816,12 +816,6 @@ html[dir="rtl"] .sp-toggle input:checked ~ .sp-toggle-track .sp-toggle-thumb { t
   outline-offset: 2px;
 }
 
-/* Accent swatches expose selection to assistive tech via aria-pressed. */
-.accent-swatch:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 /* Spacing utilities (replace ad-hoc inline margins). */
 .sp-mb-6 { margin-bottom: 6px; }
 .sp-mb-12 { margin-bottom: 12px; }

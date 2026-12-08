@@ -1,6 +1,7 @@
 import './ToastContext.css';
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { API_ERROR_EVENT } from '../services/api';
 import { useTranslation } from 'react-i18next';
 import { FiCheckCircle, FiAlertCircle, FiAlertTriangle, FiInfo, FiX } from 'react-icons/fi';
@@ -105,34 +106,37 @@ export const ToastProvider = ({ children }: { children?: any }) => {
   return (
     <ToastContext.Provider value={{ addToast, removeToast }}>
       {children}
-      <div className="toast-stack" role="region" aria-label={t('notifTitle', 'Notifications')}>
-        {toasts.map((toast) => {
-          const Icon = TOAST_ICONS[toast.status] || FiInfo;
-          return (
-            <div
-              className={`toast toast-${toast.status}`}
-              key={toast.id}
-              role={toast.status === 'error' ? 'alert' : 'status'}
-              aria-live={toast.status === 'error' ? 'assertive' : 'polite'}
-              onMouseEnter={() => pause(toast.id)}
-              onMouseLeave={() => resume(toast)}
-              onFocus={() => pause(toast.id)}
-              onBlur={() => resume(toast)}
-            >
-              <span className="toast-icon" aria-hidden="true"><Icon size={18} /></span>
-              <span className="toast-message">{toast.message}</span>
-              <button
-                type="button"
-                className="toast-dismiss"
-                onClick={() => removeToast(toast.id)}
-                aria-label={t('dismiss', 'Dismiss')}
+      {createPortal(
+        <div className="toast-stack" role="region" aria-label={t('notifTitle', 'Notifications')}>
+          {toasts.map((toast) => {
+            const Icon = TOAST_ICONS[toast.status] || FiInfo;
+            return (
+              <div
+                className={`toast toast-${toast.status}`}
+                key={toast.id}
+                role={toast.status === 'error' ? 'alert' : 'status'}
+                aria-live={toast.status === 'error' ? 'assertive' : 'polite'}
+                onMouseEnter={() => pause(toast.id)}
+                onMouseLeave={() => resume(toast)}
+                onFocus={() => pause(toast.id)}
+                onBlur={() => resume(toast)}
               >
-                <FiX size={16} aria-hidden="true" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
+                <span className="toast-icon" aria-hidden="true"><Icon size={18} /></span>
+                <span className="toast-message">{toast.message}</span>
+                <button
+                  type="button"
+                  className="toast-dismiss"
+                  onClick={() => removeToast(toast.id)}
+                  aria-label={t('dismiss', 'Dismiss')}
+                >
+                  <FiX size={16} aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
+        </div>,
+        document.body,
+      )}
     </ToastContext.Provider>
   );
 };

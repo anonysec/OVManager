@@ -52,7 +52,7 @@ const baseMock = (users: any) => {
   });
 };
 
-const renderPage = (users: any) => {
+const renderPage = (users: any, entry = '/users') => {
   baseMock(users);
   let lastSearch = '';
   const Probe = () => {
@@ -60,7 +60,7 @@ const renderPage = (users: any) => {
     return null;
   };
   const utils = render(
-    <MemoryRouter initialEntries={['/users']}>
+    <MemoryRouter initialEntries={[entry]}>
       <ToastProvider><Probe /><UserManagement /></ToastProvider>
     </MemoryRouter>,
   );
@@ -160,6 +160,32 @@ describe('UserManagement row detail', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('User details')).toBeTruthy();
     expect(within(dialog).getByText('user1')).toBeTruthy();
+  });
+});
+
+describe('UserManagement deep links', () => {
+  beforeEach(() => { vi.clearAllMocks(); stubStorage(); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('opens the add-user modal from ?add=1', async () => {
+    const { getSearch } = renderPage(taggedUsers(1), '/users?add=1');
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Add user' })).toBeTruthy();
+    await waitFor(() => expect(getSearch()).toBe(''));
+  });
+
+  it('filters the online view using connection state', async () => {
+    const users = [
+      { id: 1, uuid: 'u-1', name: 'online-live', is_active: true, expiry_date: '2099-01-01', total: null, used: 0, online: true },
+      { id: 2, uuid: 'u-2', name: 'online-conn', is_active: true, expiry_date: '2099-01-01', total: null, used: 0, active_connections: 2 },
+      { id: 3, uuid: 'u-3', name: 'offline-one', is_active: true, expiry_date: '2099-01-01', total: null, used: 0 },
+    ];
+    renderPage(users, '/users?view=online');
+    expect(await screen.findByText('online-live')).toBeTruthy();
+    expect(screen.getByText('online-conn')).toBeTruthy();
+    expect(screen.queryByText('offline-one')).toBeNull();
+    const chip = screen.getByRole('button', { name: /Online\s*2/ });
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
   });
 });
 

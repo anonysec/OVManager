@@ -197,7 +197,6 @@
   }
 }
 
-
 /* ── Node drawer ────────────────────────────────────────── */
 .node-drawer-backdrop {
   border: 0;
@@ -279,8 +278,6 @@
 .nd-cert.is-ok { background: color-mix(in srgb, var(--success-color) 10%, transparent); color: var(--success-color); border-color: color-mix(in srgb, var(--success-color) 30%, var(--border)); }
 .nd-cert.is-soon { background: color-mix(in srgb, var(--accent-color) 10%, transparent); color: var(--accent-color); border-color: color-mix(in srgb, var(--accent-color) 32%, var(--border)); }
 .nd-cert.is-critical, .nd-cert.is-expired { background: color-mix(in srgb, var(--danger-color) 12%, transparent); color: var(--danger-color); border-color: color-mix(in srgb, var(--danger-color) 38%, var(--border)); }
-
-
 
 /* ── Certificate pin ─────────────────────────────────────────────── */
 .nd-pin {

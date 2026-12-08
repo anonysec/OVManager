@@ -48,4 +48,15 @@ describe('ToastProvider network errors', () => {
     act(() => { screen.getByRole('button', { name: 'Dismiss' }).click(); });
     expect(screen.queryByText('Could not save')).toBeNull();
   });
+
+  it('renders toasts outside an inert app root', () => {
+    const root = document.createElement('div');
+    root.id = 'root';
+    document.body.appendChild(root);
+    render(<ToastProvider><div /></ToastProvider>, { container: root });
+    fire('Could not save', false);
+    expect(root.querySelector('.toast-stack')).toBeNull();
+    expect(document.body.querySelector('.toast-stack')).toBeTruthy();
+    root.remove();
+  });
 });

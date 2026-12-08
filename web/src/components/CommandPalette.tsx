@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FiSearch, FiServer, FiUsers, FiSettings, FiFileText, FiArrowUp, FiPlus } from 'react-icons/fi';
 import apiClient from '../services/api';
 import { asList } from '../utils/apiData';
+import { lockOverlay } from '../utils/overlayLock';
 
 const PAGES = (t: any, isAdmin: any): any[] => [
   { label: t('navDashboard', 'Dashboard'), path: '/', icon: FiServer, group: t('navGroupPages', 'Pages') },
@@ -33,6 +35,7 @@ const CommandPalette = ({ userRole }: { userRole?: any }) => {
   useEffect(() => { setCursor(0); }, [query]);
   const inputRef = useRef<any>(null);
   const paletteRef = useRef<any>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const isAdmin = Boolean(userRole);
 
@@ -70,23 +73,20 @@ const CommandPalette = ({ userRole }: { userRole?: any }) => {
       setQuery('');
       setCursor(0);
       load();
-      setTimeout(() => inputRef.current?.focus(), 30);
     }
   }, [open, load]);
 
+  // The palette lives in a portal outside #root; otherwise marking the app
+  // root inert would disable the palette's own input and results.
   useEffect(() => {
     if (!open) return undefined;
-    const rootEl = document.getElementById('root');
-    const prevInert = rootEl ? rootEl.getAttribute('inert') : null;
-    if (rootEl) rootEl.setAttribute('inert', '');
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const unlock = lockOverlay();
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 30);
     return () => {
-      if (rootEl) {
-        if (prevInert !== null) rootEl.setAttribute('inert', prevInert);
-        else rootEl.removeAttribute('inert');
-      }
-      document.body.style.overflow = prevOverflow;
+      window.clearTimeout(focusTimer);
+      unlock();
+      previousFocusRef.current?.focus?.();
     };
   }, [open]);
 
@@ -125,7 +125,7 @@ const CommandPalette = ({ userRole }: { userRole?: any }) => {
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div className="palette-overlay" role="presentation" onMouseDown={(e: any) => { if (e.target === e.currentTarget) setOpen(false); }}>
       <div ref={paletteRef} className="palette" role="dialog" aria-modal="true" aria-label={t('palTitle', 'Command palette')}>
         <div className="palette-input-row">
@@ -173,7 +173,8 @@ const CommandPalette = ({ userRole }: { userRole?: any }) => {
           <span><kbd>esc</kbd> {t('palClose', 'Close')}</span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

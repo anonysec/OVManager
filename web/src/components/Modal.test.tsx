@@ -86,4 +86,19 @@ describe('Modal backdrop dismiss', () => {
     backdropClick();
     expect(closed).toBe(0);
   });
+
+  it('does not discard an edited form on Escape', () => {
+    let closed = 0;
+    open(() => { closed += 1; });
+    fireEvent.change(document.querySelector('#name') as HTMLElement, { target: { value: 'alice' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(closed).toBe(0);
+  });
+
+  it('still closes an untouched form on Escape', () => {
+    let closed = 0;
+    open(() => { closed += 1; });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(closed).toBe(1);
+  });
 });

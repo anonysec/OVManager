@@ -189,18 +189,24 @@ const UserManagement = () => {
   }, [lastDeleted]);
 
 
+  const isOnline = useCallback((u: any) => {
+    const live = liveUsers.online[u.name];
+    return live != null ? Number(live) > 0 : Boolean(u.online) || Number(u.active_connections || 0) > 0;
+  }, [liveUsers]);
+
   const filterCounts = useMemo(() => {
     const c = (fn: (u: any) => boolean) => users.filter(fn).length;
     const notExpired = (u: any) => daysUntil(u.expiry_date) >= 0;
     return {
       all: users.length,
+      online: c(isOnline),
       active: c((u: any) => Boolean(u.is_active) && !userSignals(u).blocked),
       disabled: c((u: any) => !u.is_active && notExpired(u)),
       expiring: c((u: any) => { const d = daysUntil(u.expiry_date); return d > 0 && d <= 7; }),
       expired: c((u: any) => isExpiredAccount(u)),
       quota: c((u: any) => userSignals(u).outOfData),
     };
-  }, [users]);
+  }, [users, isOnline]);
 
   const searchTerm = searchParams.get('q') || '';
   const view = searchParams.get('view') || 'all';
@@ -209,6 +215,11 @@ const UserManagement = () => {
     mutate(next);
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
+  useEffect(() => {
+    if (searchParams.get('add') !== '1') return;
+    setIsAddModalOpen(true);
+    patchParams((p) => p.delete('add'));
+  }, [searchParams, patchParams]);
   const [draft, setDraft] = useState(searchTerm);
   useEffect(() => { setDraft(searchTerm); }, [searchTerm]);
   useEffect(() => {
@@ -235,6 +246,7 @@ const UserManagement = () => {
         if (!hay.includes(term)) return false;
       }
       const remaining = daysUntil(user.expiry_date);
+      if (view === 'online' && !isOnline(user)) return false;
       if (view === 'active' && !(user.is_active && !userSignals(user).blocked)) return false;
       if (view === 'expiring') { if (!(remaining > 0 && remaining <= 7)) return false; }
       if (view === 'expired' && !isExpiredAccount(user)) return false;
@@ -242,7 +254,7 @@ const UserManagement = () => {
       if (view === 'disabled' && !(!user.is_active && remaining >= 0)) return false;
       return true;
     });
-  }, [users, searchTerm, view]);
+  }, [users, searchTerm, view, isOnline]);
 
   const sortedUsers = useMemo(() => {
     const arr = [...filteredUsers];
@@ -871,6 +883,7 @@ const UserManagement = () => {
         <div className="um-filters" role="group" aria-label={t('userFilters', 'User filters')}>
           {[
             { id: 'all', label: t('filterAll', 'All') },
+            { id: 'online', label: t('filterOnline', 'Online') },
             { id: 'active', label: t('filterActive', 'Active') },
             { id: 'disabled', label: t('filterDisabled', 'Disabled') },
             { id: 'expiring', label: t('filterExpiring', 'Expiring') },

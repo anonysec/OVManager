@@ -499,22 +499,6 @@
   margin-top: 4px;
 }
 
-/* ── User tags ────────────────────────────────────────────────────────
-   Small bookkeeping chips: shown on the row next to the name and as
-   filter chips above the table. */
-.dt-tag {
-  display: inline-block;
-  margin-inline-start: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: var(--font-size-2xs);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  background: var(--accent-soft, color-mix(in srgb, var(--accent-color) 14%, transparent));
-  color: var(--text-primary);
-  vertical-align: middle;
-}
-
 .um-chip-tag:not(.is-active) {
   border-style: dashed;
 }
@@ -585,14 +569,6 @@
   height: var(--row-h);
 }
 
-/* Long tags ellipsize instead of widening the name cell. */
-.um-page .dt-tag {
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Table scrolls inside its own container at 375px — page never scrolls
    horizontally. */
 .um-page .dt-wrap {
@@ -628,7 +604,6 @@
   }
 }
 
-
 .um-note {
   margin: 0 0 var(--space-3);
   color: var(--text-muted);
@@ -652,8 +627,6 @@
 .code-copy { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--cyan); border-radius: 8px; cursor: pointer; transition: background .15s ease, color .15s ease; }
 .code-copy:hover { background: rgba(255,255,255,.1); }
 .code-copy svg { width: 15px; height: 15px; }
-
-
 
 @media (max-width: 860px) {
   .ops-userbar { grid-area: userbar; justify-self: end; }
