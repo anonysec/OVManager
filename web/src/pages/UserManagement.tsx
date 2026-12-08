@@ -727,7 +727,6 @@ const UserManagement = () => {
   const renderMobileUser = (u: any) => {
     const used = Math.max(Number(u.used || 0), Number(liveUsers.usage[u.name] || 0));
     const total = u.total == null || Number(u.total) === 0 ? null : Number(u.total);
-    const pct = total ? Math.min(100, Math.round((used / total) * 100)) : 0;
     const d = daysUntil(u.expiry_date);
     const sig = userSignals(u);
     const liveCount = liveUsers.online[u.name];
@@ -794,17 +793,17 @@ const UserManagement = () => {
             <span className="um-mobile-usage-numbers">
               {formatBytesCompact(used)}{total ? ` / ${formatBytesCompact(total)}` : <>{' / '}<span className="um-data-total">∞</span></>}
             </span>
-            <span className={`um-mobile-expiry${d >= 0 && d <= 7 ? ' expiry-soon' : ''}`}>
-              {fmtDate(u.expiry_date)}
-              {d !== Infinity && (
-                <span className="um-mobile-meta-sub">
-                  {d < 0 ? t('expiredAgoShort', '{{days}}d ago', { days: Math.abs(d) }) : t('expiresInShort', '{{days}}d left', { days: d })}
-                </span>
-              )}
+            <span className="um-mobile-last" title={`${t('th_lastOnline', 'Last online')}: ${lastSeen}`}>
+              <span className={`um-live-dot${isOnline ? ' is-on' : ''}`} aria-hidden="true" />
+              {lastSeen}
             </span>
-          </span>
-          <span className="dt-usage-bar" aria-hidden="true">
-            <span className={`dt-usage-fill${pct >= 95 ? ' is-danger' : pct >= 85 ? ' is-warn' : ''}`} style={{ width: `${total ? pct : 0}%` }} />
+            <span className={`um-mobile-expiry${d >= 0 && d <= 7 ? ' expiry-soon' : ''}`} title={fmtDate(u.expiry_date)}>
+              {d === Infinity
+                ? t('unlimited', 'Unlimited')
+                : d < 0
+                  ? t('expiredAgoShort', '{{days}}d ago', { days: Math.abs(d) })
+                  : t('expiresInShort', '{{days}}d left', { days: d })}
+            </span>
           </span>
         </button>
       </article>
