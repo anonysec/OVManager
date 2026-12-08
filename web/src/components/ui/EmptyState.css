@@ -2,8 +2,8 @@
  * SPDX-License-Identifier: MIT */
 
 /* ===== EmptyState (shared) polish =====
-   Placeholder family: skeleton / error / empty. The glyph is a bare muted
-   marker — a tinted disc would out-shout the message it introduces. */
+   Placeholder family: skeleton / error / empty. The icon sits in a quiet
+   surface disc so it reads as part of the same family as ErrorState. */
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -17,6 +17,11 @@
 .empty-state-badge {
   display: inline-grid;
   place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-2);
   color: var(--text-muted);
 }
 .empty-state-body {

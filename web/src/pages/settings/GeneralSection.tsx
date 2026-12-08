@@ -5,8 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../context/ToastContext';
 import apiClient from '../../services/api';
-import LoadingButton from '../../components/LoadingButton';
-import { PanelSkeleton } from '../../components/ui';
+import { Button, PanelSkeleton } from '../../components/ui';
 import ErrorState from '../../components/ui/ErrorState';
 import { FiLink, FiEdit2, FiCheck, FiX, FiCopy, FiExternalLink, FiInfo } from 'react-icons/fi';
 import { Card, Field } from './shared';
@@ -175,8 +174,8 @@ const GeneralSection = ({ shared, onEditingChange }: { shared?: SharedState; onE
               </div>
             )}
             <div className="sp-row-btns">
-              <LoadingButton className="btn btn-sm" isLoading={saving} onClick={saveUrlPath} disabled={pathChanged && !confirmSaved}><FiCheck size={12} /> {t('save', 'Save')}</LoadingButton>
-              <button className="btn btn-sm btn-secondary" onClick={() => setEditing(false)}><FiX size={12} /> {t('cancel', 'Cancel')}</button>
+              <Button size="sm" variant="primary" loading={saving} onClick={saveUrlPath} disabled={pathChanged && !confirmSaved} icon={<FiCheck size={12} aria-hidden="true" />}>{t('save', 'Save')}</Button>
+              <Button size="sm" variant="ghost" onClick={() => setEditing(false)} icon={<FiX size={12} aria-hidden="true" />}>{t('cancel', 'Cancel')}</Button>
             </div>
           </div>
         )}
@@ -211,8 +210,8 @@ const GeneralSection = ({ shared, onEditingChange }: { shared?: SharedState; onE
             <label className="sr-only" htmlFor="general-subprefix">{t('subscriptionPathCard', 'Subscription path')}</label>
             <input id="general-subprefix" ref={subInputRef} type="text" value={subPrefixValue} placeholder="sub" onChange={e => setSubPrefixValue(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveSubPrefix(); if (e.key === 'Escape') setSubPrefixEditing(false); }} className="sp-input" />
             <div className="sp-row-btns">
-              <LoadingButton className="btn btn-sm" isLoading={subPrefixSaving} onClick={saveSubPrefix}><FiCheck size={12} /> {t('save', 'Save')}</LoadingButton>
-              <button className="btn btn-sm btn-secondary" onClick={() => setSubPrefixEditing(false)}><FiX size={12} /> {t('cancel', 'Cancel')}</button>
+              <Button size="sm" variant="primary" loading={subPrefixSaving} onClick={saveSubPrefix} icon={<FiCheck size={12} aria-hidden="true" />}>{t('save', 'Save')}</Button>
+              <Button size="sm" variant="ghost" onClick={() => setSubPrefixEditing(false)} icon={<FiX size={12} aria-hidden="true" />}>{t('cancel', 'Cancel')}</Button>
             </div>
           </div>
         )}
@@ -250,9 +249,9 @@ const GeneralSection = ({ shared, onEditingChange }: { shared?: SharedState; onE
           <textarea id="sub-profile-announce" className="sp-input" rows={3} maxLength={500} value={profile.announce} onChange={e => setProfile({ ...profile, announce: e.target.value })} />
         </Field>
         <div className="sp-btn-group sp-mt-18">
-          <LoadingButton className="btn btn-sm" isLoading={profileSaving} onClick={saveProfile}>
-            <FiCheck size={14} /> {t('save', 'Save')}
-          </LoadingButton>
+          <Button size="sm" variant="primary" loading={profileSaving} onClick={saveProfile} icon={<FiCheck size={14} aria-hidden="true" />}>
+            {t('save', 'Save')}
+          </Button>
         </div>
       </Card>
 

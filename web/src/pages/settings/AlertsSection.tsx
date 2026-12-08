@@ -7,9 +7,9 @@ import { readPrefs, writePref } from '../../utils/notifPrefs';
 import { errorMessageOf } from '../../utils/errorMessage';
 import apiClient from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import LoadingButton from '../../components/LoadingButton';
 import { FiBell, FiAlertTriangle, FiSend, FiShield } from 'react-icons/fi';
 import { Card } from './shared';
+import { Button } from '../../components/ui';
 import ErrorState from '../../components/ui/ErrorState';
 
 /* ═══════════════════════════════════════════════════════
@@ -188,22 +188,21 @@ const AlertsSection = () => {
               <span className="sp-alert-label">{item.label}</span>
               <input
                 id={`th-${item.key}`}
-                className="sp-input"
                 type="number"
                 min={item.min}
                 max={item.max}
                 value={thresholds[item.key]}
                 disabled={!telegramReady}
                 onChange={(e) => setThreshold(item.key, e.target.value)}
-                style={{ width: 90, flex: '0 0 auto' }}
+                className="sp-input sp-threshold-input"
               />
             </label>
           ))}
         </div>
         <div className="sp-btn-group sp-mt-20">
-          <LoadingButton className="btn btn-sm" isLoading={savingThresholds} onClick={saveThresholds} disabled={!telegramReady}>
+          <Button size="sm" variant="primary" loading={savingThresholds} onClick={saveThresholds} disabled={!telegramReady}>
             {t('saveThresholds', 'Save thresholds')}
-          </LoadingButton>
+          </Button>
         </div>
       </Card>
     </div>

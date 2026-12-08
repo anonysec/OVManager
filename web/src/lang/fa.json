@@ -952,5 +952,11 @@
   "more": "بیشتر",
   "telegramInviteViaBot": "برای ساخت لینک فعال‌سازی از /invite در ربات استفاده کنید و آن را برای کاربر بفرستید.",
   "nodeErrorsLastHour": "{{count}} خطا در یک ساعت گذشته",
-  "limits": "محدودیت‌ها"
+  "limits": "محدودیت‌ها",
+  "loginAsideTitle": "کل شبکه VPN شما، یک پنل.",
+  "loginAsideBody": "نودها، کاربران، سهمیه و انقضا — همه در یک جا.",
+  "loginFeatureNodes": "سلامت نود و نشست‌های فعال",
+  "loginFeatureUsers": "کاربران، سهمیه و انقضا",
+  "loginFeatureSecurity": "گزارش ممیزی و هشدارها",
+  "loginAsideFoot": "کنترل‌پنل OpenVPN"
 }

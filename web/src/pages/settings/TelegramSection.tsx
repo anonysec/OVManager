@@ -5,8 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../context/ToastContext';
 import apiClient from '../../services/api';
-import LoadingButton from '../../components/LoadingButton';
-import { PanelSkeleton } from '../../components/ui';
+import { Button, PanelSkeleton } from '../../components/ui';
 import ErrorState from '../../components/ui/ErrorState';
 import { FiSend } from 'react-icons/fi';
 import { Card, Field } from './shared';
@@ -121,12 +120,12 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
         </Field>
 
         <div className="sp-btn-group sp-mt-20">
-          <LoadingButton className="btn btn-sm" isLoading={saving} onClick={save}>
+          <Button size="sm" variant="primary" loading={saving} onClick={save}>
             {t('save', 'Save settings')}
-          </LoadingButton>
-          <LoadingButton className="btn btn-sm btn-secondary" isLoading={testing} onClick={sendTest}>
+          </Button>
+          <Button size="sm" variant="secondary" loading={testing} onClick={sendTest}>
             {t('telegramSendTest', 'Send test message')}
-          </LoadingButton>
+          </Button>
         </div>
         {testResult && <p className="sp-hint sp-mt-12" role="status">{testResult}</p>}
       </Card>

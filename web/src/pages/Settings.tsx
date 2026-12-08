@@ -114,6 +114,15 @@ const Settings = () => {
     }
   }, [searchParams, visibleTabs, tabId]);
 
+  useEffect(() => {
+    const requested = searchParams.get('section');
+    if (!requested) return;
+    const el = document.getElementById(`sp-section-${requested}`);
+    if (!el) return;
+    const id = requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    return () => cancelAnimationFrame(id);
+  }, [searchParams, tabId]);
+
   const changeTab = useCallback((next: string) => {
     setTabId(next);
     const params = new URLSearchParams(searchParams);

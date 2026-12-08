@@ -8,7 +8,7 @@ import { loadLanguage, SUPPORTED_LANGS, LANG_LABELS } from '../i18n';
 import { LangFlag } from '../components/LangFlag';
 import {
   FiBell, FiMoon, FiSun, FiSearch, FiCommand, FiMonitor,
-  FiCompass, FiArrowRight, FiX,
+  FiCompass, FiArrowRight, FiX, FiRefreshCw,
 } from 'react-icons/fi';
 import apiClient from '../services/api';
 import { asList } from '../utils/apiData';
@@ -449,7 +449,7 @@ const DashboardLayout = () => {
                             {t('dismissAll', 'Dismiss all')}
                           </button>
                         )}
-                        {notifCount > 0 && <button type="button" className="notif-refresh" onClick={loadNotifications} aria-label={t('notifRefresh', 'Refresh notifications')}>↻</button>}
+                        {notifCount > 0 && <button type="button" className="notif-refresh" onClick={loadNotifications} aria-label={t('notifRefresh', 'Refresh notifications')} title={t('notifRefresh', 'Refresh notifications')}><FiRefreshCw size={13} aria-hidden="true" /></button>}
                       </div>
                     </div>
                     {notifCount === 0 ? (

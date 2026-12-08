@@ -4,39 +4,90 @@
 /* ── Keyboard shortcuts sheet ──────────────────────────── */
 .shortcuts-sheet {
   width: min(440px, calc(100vw - 32px));
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 18px 20px 12px;
-  box-shadow: 0 24px 60px rgba(0,0,0,.4);
+  max-height: calc(100dvh - 120px);
+  overflow: auto;
+  padding: 18px 20px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-lg);
 }
+
+.shortcuts-sheet:focus,
+.shortcuts-sheet:focus-visible {
+  outline: none;
+}
+
 .shortcuts-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 6px;
+  gap: 8px;
+  margin-bottom: 4px;
 }
-.shortcuts-head h2 { margin: 0; font-size: var(--font-size-lg); }
-.shortcuts-hint { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
-.shortcuts-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+.shortcuts-head h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.shortcuts-hint {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.shortcuts-list {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .shortcuts-list li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
   font-size: var(--font-size-sm);
 }
-.shortcuts-keys { display: inline-flex; gap: 4px; }
+
+.shortcuts-list li:last-child {
+  border-bottom: 0;
+}
+
+.shortcuts-keys {
+  display: inline-flex;
+  gap: 4px;
+}
+
 .shortcuts-keys kbd {
   min-width: 22px;
   padding: 2px 6px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface-2);
-  font-size: var(--font-size-xs);
-  font-weight: 700;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
   text-align: center;
 }
-.cert-chip.is-ok { background: color-mix(in srgb, var(--success-color) 10%, transparent); color: var(--success-color); border-color: color-mix(in srgb, var(--success-color) 30%, var(--border)); }
-.cert-chip.is-soon { background: color-mix(in srgb, var(--accent-color) 10%, transparent); color: var(--accent-color); border-color: color-mix(in srgb, var(--accent-color) 32%, var(--border)); }
-.cert-chip.is-critical, .cert-chip.is-expired { background: color-mix(in srgb, var(--danger-color) 12%, transparent); color: var(--danger-color); border-color: color-mix(in srgb, var(--danger-color) 38%, var(--border)); }
+
+@media (max-width: 599.98px) {
+  .shortcuts-sheet {
+    padding: 16px;
+  }
+
+  .shortcuts-head .modal-close {
+    width: 40px;
+    height: 40px;
+  }
+}

@@ -8,9 +8,9 @@ const ROWS = (t: any, isAdmin: boolean) => [
   ...(isAdmin ? [{ keys: ['g', 'n'], label: t('shortcutGoNodes', 'Go to nodes') }] : []),
   { keys: ['g', 's'], label: t('shortcutGoSettings', 'Go to settings') },
   { keys: ['/'], label: t('shortcutSearch', 'Focus search') },
-  { keys: ['⌘', 'K'], label: t('shortcutPalette', 'Open command palette') },
+  { keys: ['Ctrl', 'K'], label: t('shortcutPalette', 'Open command palette') },
   { keys: ['?'], label: t('shortcutHelp', 'Show this cheatsheet') },
-  { keys: ['⇧', 'Q'], label: t('shortcutLogout', 'Sign out') },
+  { keys: ['Shift', 'Q'], label: t('shortcutLogout', 'Sign out') },
 ];
 
 const ShortcutsHelp = ({ open, onClose, isAdmin }: { open: boolean; onClose: () => void; isAdmin?: boolean }) => {

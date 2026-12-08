@@ -166,7 +166,13 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--font-size-xs);
   color: var(--text-primary);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.setup-command code::-webkit-scrollbar {
+  display: none;
 }
 
 .setup-copy {
@@ -337,5 +343,42 @@
   .setup-copy {
     width: var(--control-h-lg);
     height: var(--control-h-lg);
+  }
+}
+
+@media (max-width: 599.98px) {
+  .setup-step {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .setup-step-marker {
+    width: 30px;
+    height: 30px;
+  }
+
+  .setup-step-title {
+    font-size: var(--font-size-md);
+  }
+
+  .setup-step-desc {
+    font-size: var(--font-size-xs);
+  }
+
+  .setup-command {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .setup-command code {
+    font-size: 10px;
+  }
+
+  .setup-actions {
+    gap: 6px;
+  }
+
+  .setup-footer {
+    gap: 8px;
   }
 }

@@ -952,5 +952,11 @@
   "more": "Ещё",
   "telegramInviteViaBot": "Используйте /invite в боте, чтобы создать ссылку активации, и отправьте её пользователю.",
   "nodeErrorsLastHour": "Ошибок за последний час: {{count}}",
-  "limits": "Лимиты"
+  "limits": "Лимиты",
+  "loginAsideTitle": "Ваш VPN-парк — одна панель.",
+  "loginAsideBody": "Узлы, пользователи, квоты и сроки — всё в одном месте.",
+  "loginFeatureNodes": "Состояние узлов и активные сессии",
+  "loginFeatureUsers": "Пользователи, квоты и сроки",
+  "loginFeatureSecurity": "Журнал аудита и оповещения",
+  "loginAsideFoot": "Панель управления OpenVPN"
 }

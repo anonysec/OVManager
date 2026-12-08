@@ -254,6 +254,11 @@ html[dir="rtl"] .sp-toggle input:checked ~ .sp-toggle-track .sp-toggle-thumb { t
 /* ── Button row ──────────────────────────── */
 .sp-btn-group { display: inline-flex; gap: var(--space-2); flex-wrap: wrap; }
 
+.sp-threshold-input {
+  width: 90px;
+  flex: 0 0 auto;
+}
+
 /* ── Buttons ─────────────────────────────── */
 /* Scoped to .sp-page: these used to be bare `.btn` rules in a lazily-loaded
    stylesheet, so once Settings was visited they were appended to <head> last
@@ -351,6 +356,10 @@ html[dir="rtl"] .sp-toggle input:checked ~ .sp-toggle-track .sp-toggle-thumb { t
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.sp-block {
+  scroll-margin-top: calc(var(--topbar-h) + 12px);
 }
 
 .sp-two-col {
