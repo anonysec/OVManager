@@ -952,11 +952,5 @@
   "more": "More",
   "telegramInviteViaBot": "Use /invite in the bot to create an activation link, then send it to the user.",
   "nodeErrorsLastHour": "{{count}} errors in the last hour",
-  "limits": "Limits",
-  "loginAsideTitle": "Your VPN fleet, one panel.",
-  "loginAsideBody": "Nodes, users, quotas and expiry — all in one place.",
-  "loginFeatureNodes": "Node health and live sessions",
-  "loginFeatureUsers": "Users, quotas and expiry",
-  "loginFeatureSecurity": "Audit trail and alerts",
-  "loginAsideFoot": "OpenVPN control plane"
+  "limits": "Limits"
 }

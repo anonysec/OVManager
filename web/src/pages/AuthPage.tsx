@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import { loadLanguage, SUPPORTED_LANGS, LANG_LABELS } from '../i18n';
 import { LangFlag } from '../components/LangFlag';
-import { FiAlertCircle, FiSun, FiMoon, FiMonitor, FiServer, FiUsers, FiShield } from 'react-icons/fi';
+import { FiAlertCircle, FiSun, FiMoon, FiMonitor } from 'react-icons/fi';
 import apiClient from '../services/api';
 import { errorMessageOf } from '../utils/errorMessage';
 import Logo from '../components/Logo';
@@ -104,23 +104,6 @@ const AuthPage = () => {
 
   return (
     <div className="login-page">
-      <aside className="login-aside" aria-label={t('loginAsideTitle', 'Your VPN fleet, one panel')}>
-        <div className="login-aside-brand">
-          <Logo size={36} />
-          <span>OV<span>Manager</span></span>
-        </div>
-        <div className="login-aside-copy">
-          <h2>{t('loginAsideTitle', 'Your VPN fleet, one panel.')}</h2>
-          <p>{t('loginAsideBody', 'Nodes, users, quotas and expiry — all in one place.')}</p>
-        </div>
-        <ul className="login-features">
-          <li><FiServer aria-hidden="true" /><span>{t('loginFeatureNodes', 'Node health and live sessions')}</span></li>
-          <li><FiUsers aria-hidden="true" /><span>{t('loginFeatureUsers', 'Users, quotas and expiry')}</span></li>
-          <li><FiShield aria-hidden="true" /><span>{t('loginFeatureSecurity', 'Audit trail and alerts')}</span></li>
-        </ul>
-        <span className="login-aside-foot">{t('loginAsideFoot', 'OpenVPN control plane')}</span>
-      </aside>
-
       <div className="login-topbar">
         <button type="button" className="icon-btn" onClick={cycleTheme} aria-label={t('toggleTheme', 'Toggle theme')} title={theme}>
           {theme === 'light' ? <FiSun aria-hidden="true" /> : theme === 'dark' ? <FiMoon aria-hidden="true" /> : <FiMonitor aria-hidden="true" />}
