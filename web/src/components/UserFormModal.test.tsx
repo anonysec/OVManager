@@ -47,7 +47,7 @@ describe('UserFormModal', () => {
 
   it('accepts 0 devices (the unlimited option)', () => {
     renderCreate();
-    fireEvent.click(screen.getByRole('button', { name: '∞' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Unlimited' }));
     const input = document.querySelector('.uf-devices input[type="number"]') as HTMLInputElement;
     expect(input).toBeTruthy();
     expect(input.value).toBe('0');

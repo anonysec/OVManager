@@ -951,5 +951,6 @@
   "userDetails": "用户详情",
   "more": "更多",
   "telegramInviteViaBot": "在机器人中使用 /invite 生成激活链接，然后发送给用户。",
-  "nodeErrorsLastHour": "过去一小时有 {{count}} 个错误"
+  "nodeErrorsLastHour": "过去一小时有 {{count}} 个错误",
+  "limits": "限制"
 }

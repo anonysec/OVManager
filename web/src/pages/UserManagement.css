@@ -234,11 +234,77 @@
 .uf-form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: 16px;
 }
 
-.uf-username-hero {
-  grid-column: 1 / -1;
+.uf-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.uf-section + .uf-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.uf-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.uf-section-title {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.uf-limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.uf-quickrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.uf-quick {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.uf-quick:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.uf-quick.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.uf-quick:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-shadow);
 }
 
 .uf-username-hero .ui-input {
@@ -263,30 +329,6 @@
   overflow: hidden;
 }
 
-.uf-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.uf-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.uf-expiry {
-  min-width: 0;
-}
-
-.uf-expiry-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .uf-expiry-modes {
   display: inline-flex;
   gap: 2px;
@@ -297,14 +339,14 @@
 }
 
 .uf-expiry-mode {
-  min-height: 44px;
-  padding: 0 var(--space-3);
+  min-height: 32px;
+  padding: 0 10px;
   border: 0;
   border-radius: calc(var(--radius-md) - 2px);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   cursor: pointer;
 }
 
@@ -340,30 +382,6 @@
   white-space: nowrap;
 }
 
-.uf-expiry-calendar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.uf-expiry-calendar:hover {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-
-.uf-expiry-calendar:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring-shadow);
-}
-
 .uf-expiry-warn {
   color: var(--warning-text);
 }
@@ -371,50 +389,21 @@
 .uf-devices {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
   min-width: 0;
-  grid-column: 1 / -1;
 }
 
-/* Device-count presets (1 / 2 / ∞) as three equal cards. */
-.uf-devices-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.uf-devices-card {
+.uf-devices-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-height: 52px;
-  padding: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  gap: 8px;
+  min-width: 0;
 }
 
-.uf-devices-card:hover {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-
-.uf-devices-card.is-active {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-text);
-}
-
-.uf-devices-card:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring-shadow);
+.uf-devices-input {
+  flex: 0 0 84px;
+  width: 84px;
+  min-width: 0;
 }
 
 .uf-error {
@@ -468,7 +457,7 @@
     max-width: none;
   }
 
-  .uf-grid {
+  .uf-limits {
     grid-template-columns: minmax(0, 1fr);
   }
 

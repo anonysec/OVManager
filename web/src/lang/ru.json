@@ -951,5 +951,6 @@
   "userDetails": "Данные пользователя",
   "more": "Ещё",
   "telegramInviteViaBot": "Используйте /invite в боте, чтобы создать ссылку активации, и отправьте её пользователю.",
-  "nodeErrorsLastHour": "Ошибок за последний час: {{count}}"
+  "nodeErrorsLastHour": "Ошибок за последний час: {{count}}",
+  "limits": "Лимиты"
 }
