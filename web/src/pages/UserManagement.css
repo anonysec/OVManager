@@ -200,6 +200,46 @@
   min-width: 0;
 }
 
+.um-bulkbar-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.um-bulkbar-head strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.um-bulkbar-head .um-bulkbar-clear {
+  order: initial;
+  margin-inline-start: 0;
+}
+
+.um-bulkbar-sheet {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  flex: 1 1 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.um-bulkbar-sheet .ui-btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.um-bulkbar-sheet .um-bulkbar-delete {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+
 .um-bulkbar-clear {
   order: 3;
   display: grid;
@@ -842,28 +882,6 @@ input[type="checkbox"]:indeterminate::after {
 
   .um-bulkbar--floating strong {
     font-size: var(--font-size-xs);
-  }
-
-  .um-bulkbar-actions {
-    order: 3;
-    flex: 1 0 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 2px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .um-bulkbar-actions::-webkit-scrollbar {
-    display: none;
-  }
-
-  .um-bulkbar-actions .ui-btn {
-    flex: 0 0 auto;
-  }
-
-  .um-bulkbar-clear {
-    order: 2;
   }
 
   .um-page.has-selection {
