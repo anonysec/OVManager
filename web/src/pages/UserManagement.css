@@ -170,6 +170,66 @@
   font-size: var(--font-size-sm);
 }
 
+/* Selection actions float so the list never jumps when the first row is
+   checked. The undo bar above stays in flow: it appears after a deliberate
+   delete, not while the user is scanning rows. */
+.um-bulkbar--floating {
+  position: fixed;
+  inset-inline: calc(var(--sidebar-width) + 24px) 24px;
+  bottom: 20px;
+  z-index: var(--z-topbar);
+  width: auto;
+  max-width: 920px;
+  margin-inline: auto;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-lg);
+}
+
+.um-bulkbar--floating strong {
+  margin-inline-end: 0;
+}
+
+.um-bulkbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  order: 2;
+  min-width: 0;
+}
+
+.um-bulkbar-clear {
+  order: 3;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.um-bulkbar-clear:hover {
+  background: var(--surface-3);
+  color: var(--text-primary);
+}
+
+.um-bulkbar-clear:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.um-page.has-selection {
+  padding-bottom: 88px;
+}
+
 /* ── User form modal ─────────────────────────────────────────────── */
 .uf-form {
   display: flex;
@@ -772,6 +832,44 @@ input[type="checkbox"]:indeterminate::after {
 }
 
 @media (max-width: 767.98px) {
+  .um-bulkbar--floating {
+    inset-inline: 10px;
+    bottom: calc(66px + env(safe-area-inset-bottom) + 8px);
+    max-width: none;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .um-bulkbar--floating strong {
+    font-size: var(--font-size-xs);
+  }
+
+  .um-bulkbar-actions {
+    order: 3;
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .um-bulkbar-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .um-bulkbar-actions .ui-btn {
+    flex: 0 0 auto;
+  }
+
+  .um-bulkbar-clear {
+    order: 2;
+  }
+
+  .um-page.has-selection {
+    padding-bottom: 116px;
+  }
+
   .um-page .ui-page-header {
     flex-wrap: nowrap;
     align-items: center;

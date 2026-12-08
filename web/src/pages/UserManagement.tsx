@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   FiDownload, FiSearch, FiPlus, FiUsers,
   FiEdit2, FiActivity, FiTrash2, FiClock, FiUserCheck, FiUserX, FiRefreshCw, FiMoreHorizontal, FiWifiOff,
-  FiSend, FiCopy,
+  FiSend, FiCopy, FiX,
 } from 'react-icons/fi';
 import apiClient from '../services/api';
 import { asList } from '../utils/apiData';
@@ -826,7 +826,7 @@ const UserManagement = () => {
   };
 
   return (
-    <div id="users-view" className="view um-page">
+    <div id="users-view" className={`view um-page${selected.size > 0 ? ' has-selection' : ''}`}>
       <PageHeader
         title={t('users')}
         icon={<FiUsers aria-hidden="true" />}
@@ -896,19 +896,24 @@ const UserManagement = () => {
         </div>
       )}
 
-      {selected.size > 0 && (
-        <div className="um-bulkbar" role="toolbar" aria-label={t('bulkActions', 'Bulk actions')}>
+      {selected.size > 0 && createPortal(
+        <div className="um-bulkbar um-bulkbar--floating" role="toolbar" aria-label={t('bulkActions', 'Bulk actions')}>
           <strong>{t('selectedCount', '{{count}} selected', { count: selected.size })}</strong>
-          <Button size="sm" disabled={bulkBusy || anySelectedDisabled} icon={<FiClock size={14} aria-hidden="true" />} onClick={() => confirmBulk('extend30', 'extend', 'confirmBulkExtend', t('extend30d', 'Extend +30 days'))}>{t('extend30d', 'Extend +30 days')}</Button>
-          <Button size="sm" disabled={bulkBusy} icon={<FiUserCheck size={14} aria-hidden="true" />} onClick={() => confirmBulk('enable', 'enableUsers', 'confirmBulkEnable', t('enable', 'Enable'))}>{t('enable', 'Enable')}</Button>
-          <Button size="sm" disabled={bulkBusy} icon={<FiUserX size={14} aria-hidden="true" />} onClick={() => confirmBulk('disable', 'disableUsers', 'confirmBulkDisable', t('disable', 'Disable'))}>{t('disable', 'Disable')}</Button>
-          <Button size="sm" disabled={bulkBusy} icon={<FiRefreshCw size={14} aria-hidden="true" />} onClick={() => confirmBulk('reset', 'resetUsage', 'confirmBulkReset', t('resetUsageButton', 'Reset usage'))}>{t('resetUsageButton', 'Reset usage')}</Button>
-          {selectedExpiredCount > 0 && (
-            <Button size="sm" variant="danger" disabled={bulkBusy} icon={<FiTrash2 size={14} aria-hidden="true" />} onClick={() => confirmBulk('purge', 'purgeExpired', 'confirmPurgeExpired', t('purgeExpired', 'Delete expired'))}>{t('purgeExpired', 'Delete expired')} ({selectedExpiredCount})</Button>
-          )}
-          <Button size="sm" variant="danger" disabled={bulkBusy || bulkDeletesAll} title={bulkDeletesAll ? t('keepOneUser', 'You must keep at least one user') : undefined} icon={<FiTrash2 size={14} aria-hidden="true" />} onClick={() => confirmBulk('delete', 'deleteUsers', 'confirmBulkDelete', t('delete', 'Delete'))}>{t('delete', 'Delete')}</Button>
-          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>{t('clear', 'Clear')}</Button>
-        </div>
+          <div className="um-bulkbar-actions">
+            <Button size="sm" disabled={bulkBusy || anySelectedDisabled} icon={<FiClock size={14} aria-hidden="true" />} onClick={() => confirmBulk('extend30', 'extend', 'confirmBulkExtend', t('extend30d', 'Extend +30 days'))}>{t('extend30d', 'Extend +30 days')}</Button>
+            <Button size="sm" disabled={bulkBusy} icon={<FiUserCheck size={14} aria-hidden="true" />} onClick={() => confirmBulk('enable', 'enableUsers', 'confirmBulkEnable', t('enable', 'Enable'))}>{t('enable', 'Enable')}</Button>
+            <Button size="sm" disabled={bulkBusy} icon={<FiUserX size={14} aria-hidden="true" />} onClick={() => confirmBulk('disable', 'disableUsers', 'confirmBulkDisable', t('disable', 'Disable'))}>{t('disable', 'Disable')}</Button>
+            <Button size="sm" disabled={bulkBusy} icon={<FiRefreshCw size={14} aria-hidden="true" />} onClick={() => confirmBulk('reset', 'resetUsage', 'confirmBulkReset', t('resetUsageButton', 'Reset usage'))}>{t('resetUsageButton', 'Reset usage')}</Button>
+            {selectedExpiredCount > 0 && (
+              <Button size="sm" variant="danger" disabled={bulkBusy} icon={<FiTrash2 size={14} aria-hidden="true" />} onClick={() => confirmBulk('purge', 'purgeExpired', 'confirmPurgeExpired', t('purgeExpired', 'Delete expired'))}>{t('purgeExpired', 'Delete expired')} ({selectedExpiredCount})</Button>
+            )}
+            <Button size="sm" variant="danger" disabled={bulkBusy || bulkDeletesAll} title={bulkDeletesAll ? t('keepOneUser', 'You must keep at least one user') : undefined} icon={<FiTrash2 size={14} aria-hidden="true" />} onClick={() => confirmBulk('delete', 'deleteUsers', 'confirmBulkDelete', t('delete', 'Delete'))}>{t('delete', 'Delete')}</Button>
+          </div>
+          <button type="button" className="um-bulkbar-clear" onClick={() => setSelected(new Set())} aria-label={t('clear', 'Clear')} title={t('clear', 'Clear')}>
+            <FiX size={16} aria-hidden="true" />
+          </button>
+        </div>,
+        document.body,
       )}
 
       {keepOneUser && !isLoading && (
