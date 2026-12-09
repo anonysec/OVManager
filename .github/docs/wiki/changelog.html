@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog — OVManager docs</title>
-<meta name="description" content="OVManager 2.0.0 — the first release of the reset line — and archived pre-2.0.0 history.">
+<meta name="description" content="OVManager release changelog, including 2.1.0 and archived pre-reset history.">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 </head>
@@ -23,7 +23,32 @@
 <li><a href="decisions.html">Decisions</a></li><li><a href="changelog.html" aria-current="page">Changelog</a></li><li><a href="faq.html">FAQ</a></li>
 </ul></nav>
 <h1>Changelog</h1>
-<p class="lede">2.0.10 adds a per-node session limit policy, quiets device-limit and takeover alerts, removes new user defaults and adds a days-or-date expiry control; 2.0.9 completes the audit fix for panels upgraded from older releases; 2.0.8 restores billing after a panel rebuild, creates the audit trail directory and makes surplus session rows read as pending; 2.0.6 makes a node upgrade turn live push on without a panel restart; 2.0.5 adds live session and usage updates over a per-node event stream; 2.0.4 serves the panel's precompressed assets; 2.0.3 fixes updates on IP-certificate panels; 2.0.2 fixes Let's Encrypt IP issuance; 2.0.1 restores built-in issuance and automatic renewal. 2.0.0 is the first supported release; there is no upgrade path from pre-2.0.0 builds, and everything below it is archived history.</p>
+<p class="lede">2.1.0 is the operations-console release: refreshed login, dashboard, users, nodes and settings; node session device identity; Telegram management; and a set of hotfixes. OVNode 2.0.25 provides the device identity fields. Older 2.0.x notes follow below; the 2.1–2.4 entries further down are the archived pre-reset line.</p>
+<h2>2.1.0 — 2026-12-08</h2>
+<h3>Major</h3>
+<ul>
+<li><strong>Operations console refresh.</strong> Login, dashboard, users, nodes, settings, logs and notifications were rebuilt around the current design tokens, with compact phone/tablet layouts, light and dark themes, and RTL support.</li>
+<li><strong>Node session identity.</strong> Live sessions show resolved username, client IP/port, real RX/TX, and best-effort platform/app identity from OVNode 2.0.25.</li>
+<li><strong>Telegram control plane.</strong> One panel administrator with multiple linked Chat IDs, customer-safe inline sharing, node/settings/logs/backup management and undo.</li>
+<li><strong>Operational foundation.</strong> One portal administrator, a dedicated subscription listener on port 2053, opaque subscription tokens and multi-domain ACME.</li>
+</ul>
+<h3>Minor</h3>
+<ul>
+<li>Users: card list through tablet widths, avatar row selection, floating bulk actions, compact modals, expiry presets and separate quota/expiry signals.</li>
+<li>Nodes: drawer tabs, real session traffic, device identity, compact forms, live health filters and undo.</li>
+<li>Dashboard: operations-first KPI rail, combined traffic/top-users card, 24h/7d/30d/all ranges, grouped alerts and dismissal.</li>
+<li>Settings: URL-persisted tabs and deep links, backup/system/interface/display sections, log presets and security view.</li>
+<li>PWA install, one toast provider, command palette/shortcut polish, i18n/RTL/token guards, unused translation/CSS cleanup and isolated Playwright smoke coverage.</li>
+</ul>
+<h3>Hotfix</h3>
+<ul>
+<li>Command palette now renders outside the inert app root; add-user deep link and the online-user filter work again.</li>
+<li>Toasts remain outside the inert root, and Escape no longer discards an edited form.</li>
+<li>Node contract regenerated with peer-device fields; session/device pass-through covered by tests.</li>
+<li>Certificate reload without SNI, silent session-401 handling, backup/restore cleanup, modal focus and mobile overflow fixes.</li>
+<li>Removed the dead Telegram text wrapper flagged by CI.</li>
+</ul>
+<p><strong>Upgrade notes:</strong> OVNode 2.0.25 or newer is required for device chips; panel port 2096, subscription port 2053. Updating OVNode restarts OpenVPN and briefly reconnects clients.</p>
 <h2>2.0.10 - 2026-11-13</h2>
 <ul>
 <li><strong>Session limit policy per node.</strong> Choose strict (refuse at the limit), reserve (one temporary reconnect slot, released after the grace) or takeover (replace one existing session). One-device users keep the takeover path. The policy is stored beside the node state and applies on the next connection without an OpenVPN restart. Requires OVNode 2.0.19.</li>
@@ -123,7 +148,7 @@
 <li>Owner-only administrative model.</li>
 </ul>
 <h2>Pre-reset (archived)</h2>
-<p>2.1.x–2.4.x entries are the historical pre-reset line and are not part of the current release train.</p>
+<p>The 2.1.x–2.4.x entries below are the historical pre-reset line; 2.1.0 above starts the current post-reset line.</p>
 </div></main>
 <footer class="site-foot"><div class="wrap">
 <p>OVManager is MIT-licensed. Pairs with <a href="https://github.com/anonysec/OVNode">OVNode</a>.</p>
