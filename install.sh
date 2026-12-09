@@ -514,7 +514,26 @@ unit_hardening() {
     for p in "$@"; do
         case "$p/" in /tmp/*|/var/tmp/*|/run/*|/home/*|/root/*|/dev/shm/*) return 0 ;; esac
     done
-    printf 'NoNewPrivileges=yes\nPrivateTmp=yes\nProtectHome=yes\n'
+    printf '%s\n' \
+        'UMask=0077' \
+        'NoNewPrivileges=yes' \
+        'PrivateTmp=yes' \
+        'PrivateDevices=yes' \
+        'ProtectHome=yes' \
+        'ProtectSystem=strict' \
+        'ProtectKernelTunables=yes' \
+        'ProtectKernelModules=yes' \
+        'ProtectKernelLogs=yes' \
+        'ProtectControlGroups=yes' \
+        'ProtectClock=yes' \
+        'ProtectHostname=yes' \
+        'RestrictNamespaces=yes' \
+        'RestrictSUIDSGID=yes' \
+        'RestrictRealtime=yes' \
+        'LockPersonality=yes' \
+        'RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK' \
+        'SystemCallArchitectures=native' \
+        "ReadWritePaths=$2"
 }
 
 write_systemd_unit() {
@@ -539,6 +558,7 @@ ExecStart=$dest/$SERVER_BIN
 Restart=on-failure
 RestartSec=3
 AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 $(unit_hardening "$dest" "$DATA_DIR")
 
 [Install]
