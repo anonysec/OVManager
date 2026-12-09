@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.1.01 — 2026-12-09
+
+### Hotfix
+
+- User delete is immediate again. The previous 10-second in-page timer made
+  the row stay visible and was cancelled if the page was left; the confirmed
+  delete now calls the API directly, removes the row, and reports errors in the
+  confirmation dialog.
+
+### Security
+
+- Panel and node systemd units hardened via drop-ins and installer templates:
+  panel exposure 8.6 → 3.3, node 8.3 → 5.9. OpenVPN, device identity and panel
+  login were verified after the restarts.
+
+### Dependencies
+
+- Applied the open Dependabot updates manually: SQLite 1.64.0, x/crypto
+  0.60.0, Vite 8.4.1, Vitest 5.1.2, Playwright 1.65.2 and related frontend
+  packages.
+
 ## 2.1.0 — 2026-12-08
 
 ### Major

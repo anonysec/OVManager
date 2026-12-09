@@ -85,7 +85,6 @@ const UserManagement = () => {
   const [loadError, setLoadError] = useState(false);
   const [selected, setSelected] = useState(() => new Set<string>());
   const [bulkBusy, setBulkBusy] = useState(false);
-  const [lastDeleted, setLastDeleted] = useState<{ uuid: string; name: string } | null>(null);
   // Live payloads from the node event streams: per-user session counts and
   // the node's usage counters between billing passes. Rendering prefers these
   // over the last fetched row, so a badge flips or the bar moves without a
@@ -181,12 +180,6 @@ const UserManagement = () => {
   }, [fetchUsers, streamConnected]);
 
   useEffect(() => { fetchUsers(); fetchSubSettings(); }, [fetchUsers, fetchSubSettings]);
-
-  useEffect(() => {
-    if (!lastDeleted) return undefined;
-    const id = setTimeout(() => setLastDeleted(null), 10000);
-    return () => clearTimeout(id);
-  }, [lastDeleted]);
 
 
   const isOnline = useCallback((u: any) => {
@@ -363,45 +356,27 @@ const UserManagement = () => {
     );
   }, [addToast, t]);
 
-  const deleteTimer = useRef<any>(null);
   const handleDelete = useCallback((user: any) => {
     openConfirm(
       t('deleteUser', 'Delete user'),
       t('confirmDelete', 'Delete {{name}} and all their data?', { name: user.name }),
-      () => {
-        setLastDeleted({ uuid: user.uuid, name: user.name });
-        setSelected((prev) => { const n = new Set(prev); n.delete(String(user.uuid)); return n; });
-        // Defer the actual delete by 10s so the user can undo.
-        if (deleteTimer.current) clearTimeout(deleteTimer.current);
-        deleteTimer.current = setTimeout(async () => {
-          try {
-            await apiClient.delete(userApiPath(user));
-          } catch (e) { addToast(errorMessageOf(e, t('error')), 'error'); }
-          setLastDeleted(null);
+      async () => {
+        try {
+          const res = await apiClient.delete(userApiPath(user));
+          if (res.data?.success === false) throw new Error(res.data.msg || t('error'));
+          setSelected((prev) => { const n = new Set(prev); n.delete(String(user.uuid)); return n; });
+          setUsers((prev) => prev.filter((u) => String(u.uuid) !== String(user.uuid)));
+          addToast(t('userDeletedUndo', 'User {{name}} deleted', { name: user.name }), 'success');
           fetchUsers({ background: true });
-        }, 10000);
+        } catch (e) {
+          addToast(errorMessageOf(e, t('error')), 'error');
+          throw e;
+        }
       },
       true,
       t('deleteUser')
     );
   }, [addToast, fetchUsers, t]);
-
-  const handleUndoDelete = useCallback(() => {
-    if (deleteTimer.current) { clearTimeout(deleteTimer.current); deleteTimer.current = null; }
-    setLastDeleted(null);
-    fetchUsers({ background: true });
-  }, [fetchUsers]);
-
-  const handleDismissDelete = useCallback(async () => {
-    if (!lastDeleted) return;
-    if (deleteTimer.current) { clearTimeout(deleteTimer.current); deleteTimer.current = null; }
-    try {
-      // Find the user to delete (by uuid) — re-fetch path from lastDeleted
-      await apiClient.delete(`/users/${lastDeleted.uuid}`);
-    } catch (e) { addToast(errorMessageOf(e, t('error')), 'error'); }
-    setLastDeleted(null);
-    fetchUsers({ background: true });
-  }, [lastDeleted, addToast, fetchUsers, t]);
 
 
 
@@ -914,14 +889,6 @@ const UserManagement = () => {
           )}
         </div>
       </div>
-
-      {lastDeleted && (
-        <div className="um-bulkbar" role="status" aria-live="polite">
-          <span>{t('userDeletedUndo', 'User {{name}} deleted', { name: lastDeleted.name })}</span>
-          <Button size="sm" onClick={handleUndoDelete}>{t('undo', 'Undo')}</Button>
-          <Button size="sm" variant="ghost" onClick={handleDismissDelete} aria-label={t('dismiss', 'Dismiss')}>✕</Button>
-        </div>
-      )}
 
       {selected.size > 0 && createPortal(
         <div className="um-bulkbar um-bulkbar--floating" role="toolbar" aria-label={t('bulkActions', 'Bulk actions')}>

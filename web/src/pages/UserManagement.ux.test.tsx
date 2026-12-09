@@ -189,6 +189,31 @@ describe('UserManagement deep links', () => {
   });
 });
 
+describe('UserManagement delete', () => {
+  beforeEach(() => { vi.clearAllMocks(); stubStorage(); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('deletes immediately after confirmation, with no undo timer', async () => {
+    (apiClient.delete as any).mockResolvedValue({ data: { success: true } });
+    const users = taggedUsers(2);
+    renderPage(users);
+    expect(await screen.findByText('user1')).toBeTruthy();
+    // After the delete, the server no longer returns user1.
+    (apiClient.get as any).mockImplementation((url: any) => {
+      if (url === '/users/') return ok({ users: users.slice(1) });
+      return ok({});
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete user1' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete user' }));
+
+    await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith('/users/id/1'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete user1' })).toBeNull());
+    expect(screen.queryByText('Undo')).toBeNull();
+  });
+});
+
 describe('UserManagement stats', () => {
   beforeEach(() => { vi.clearAllMocks(); stubStorage(); });
   afterEach(() => { vi.unstubAllGlobals(); });
