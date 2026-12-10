@@ -26,7 +26,6 @@ func fixTestDB(t *testing.T) *Handler {
 	CREATE TABLE Session (username TEXT, ip TEXT, created_at REAL);
 	CREATE TABLE Setting (id INTEGER PRIMARY KEY, bot_token TEXT);
 	CREATE TABLE UserTrafficDaily (user_id INTEGER, bytes INTEGER);
-	CREATE TABLE deleted_users (uuid TEXT PRIMARY KEY, snap_json TEXT NOT NULL, deleted_at REAL NOT NULL, expires_at REAL NOT NULL);
 	INSERT INTO User (id, uuid, name, max_logins, is_active, tag) VALUES (1, 'u1', 'alice', 3, 1, 'keepme'), (2, 'u2', 'bob', 3, 1, '');`); err != nil {
 		t.Fatal(err)
 	}
