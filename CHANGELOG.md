@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.03 — 2026-12-10
+
+- Reworked the topbar notification window: it now opens below the fixed
+  topbar instead of overlapping it, uses a wider desktop panel, keeps the
+  header sticky while scrolling, and becomes a full-width sheet on phones.
+- Added Playwright coverage for the popover's position on desktop and mobile.
+
 ## 2.1.02 — 2026-12-10
 
 - Fixed: Telegram extend and subscription-rotation commands now report a

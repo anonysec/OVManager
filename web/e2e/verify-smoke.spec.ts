@@ -94,3 +94,34 @@ test('toasts stay outside the inert app root while a dialog is open', async ({ p
   expect(await page.evaluate(() => !document.getElementById('root')?.contains(document.querySelector('.toast-stack')))).toBe(true);
   await expect(page.locator('.toast-dismiss').last()).toBeEnabled();
 });
+
+test('notification popover clears the topbar and fits the viewport', async ({ page }) => {
+  await page.locator('.notification-wrap .icon-btn').click();
+  const popover = page.locator('.notification-popover');
+  await expect(popover).toBeVisible();
+  await page.waitForTimeout(200); // let the 140ms open animation settle
+
+  const box = await popover.boundingBox();
+  const topbar = await page.locator('.ops-topbar-minimal').boundingBox();
+  const viewport = page.viewportSize();
+  expect(box, 'popover box').not.toBeNull();
+  expect(topbar, 'topbar box').not.toBeNull();
+  expect(viewport).not.toBeNull();
+
+  expect(box!.y).toBeGreaterThanOrEqual(topbar!.y + topbar!.height + 6);
+  expect(box!.x).toBeGreaterThanOrEqual(11);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport!.width - 11);
+});
+
+test('notification popover is a full-width sheet under the topbar on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.notification-wrap .icon-btn').click();
+  const popover = page.locator('.notification-popover');
+  await expect(popover).toBeVisible();
+  await page.waitForTimeout(200); // let the 140ms open animation settle
+
+  const box = await popover.boundingBox();
+  expect(box).not.toBeNull();
+  expect(Math.round(box!.x)).toBe(12);
+  expect(Math.round(390 - (box!.x + box!.width))).toBe(12);
+});

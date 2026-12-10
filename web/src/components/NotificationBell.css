@@ -7,14 +7,17 @@
 }
 
 .notification-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  inset-inline-end: 0;
+  /* The bell lives inside a 36px control; anchoring to it put the panel
+     inside the 64px topbar. Anchor to the fixed topbar itself instead. */
+  position: fixed;
+  top: calc(var(--topbar-h) + 8px);
+  inset-inline-end: clamp(12px, 1.6vw, 22px);
   z-index: var(--z-popover-high);
   display: none;
-  width: min(340px, calc(100vw - 24px));
-  max-height: min(420px, calc(100dvh - 90px));
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100dvh - var(--topbar-h) - 24px);
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -26,6 +29,12 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  animation: notif-in 0.14s ease-out;
+}
+
+@keyframes notif-in {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: none; }
 }
 
 .notif-head {
@@ -33,8 +42,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 1px 2px 8px;
+  position: sticky;
+  top: -10px;
+  z-index: 1;
+  margin: -10px -10px 0;
+  padding: 10px 12px 8px;
   border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--surface-1);
 }
 
 .notif-head strong {
@@ -166,7 +181,24 @@
   text-align: center;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .notification-popover.is-open { animation: none; }
+}
+
 @media (max-width: 767.98px) {
+  .notification-popover {
+    /* Full-width sheet under the topbar; the left/right anchor matches the
+       topbar padding instead of hanging off the bell's right corner. */
+    inset-inline: 12px;
+    width: auto;
+    max-height: calc(100dvh - var(--topbar-h) - 92px);
+    border-radius: 16px;
+  }
+
+  .notif-head {
+    border-radius: 16px 16px 0 0;
+  }
+
   .notif-dismiss-all {
     min-height: 36px;
   }
@@ -177,6 +209,6 @@
   }
 
   .notification-item {
-    padding: 9px 10px;
+    padding: 10px 12px;
   }
 }
