@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"log"
 	"net"
 	"os"
 	"regexp"
@@ -382,7 +383,9 @@ func GetNodeStatus(db *sql.DB, nodeID int64) map[string]any {
 	// Persist the advertised wire contract so "needs update" is one SQL
 	// query instead of a live probe per node.
 	if cv, ok := res.info["contract_version"].(float64); ok {
-		_, _ = db.Exec(`UPDATE Node SET node_contract_version = ? WHERE id = ?`, int64(cv), n.ID)
+		if _, err := db.Exec(`UPDATE Node SET node_contract_version = ? WHERE id = ?`, int64(cv), n.ID); err != nil {
+			log.Printf("node %d: save contract version: %v", n.ID, err)
+		}
 	}
 
 	return map[string]any{
@@ -590,11 +593,9 @@ func AddNodeHandler(req nodeCreate, db *sql.DB) (bool, string) {
 	if configured != true {
 		return false, nr.ConflictMsg()
 	}
-	id, err := createNode(db, req, serverCA)
-	if err != nil {
+	if _, err := createNode(db, req, serverCA); err != nil {
 		return false, err.Error()
 	}
-	_ = id
 	audit.Record(db, "admin", "Node.Create", "info", fmt.Sprintf("Node added: %s (%s:%d)", req.Name, req.Address, req.port()), map[string]any{"target": req.Name, "address": req.Address, "port": req.port()})
 	return true, "Node added successfully"
 }
@@ -609,11 +610,6 @@ func UpdateNodeHandler(nodeID int64, req nodeCreate, db *sql.DB) (bool, string) 
 	if req.Cert != nil {
 		cert = *req.Cert
 	}
-	structural := req.tunnel() != existing.TunnelAddress ||
-		req.protocol() != existing.Protocol ||
-		req.ovpnPort() != existing.OVPNPort ||
-		(cert != "" && cert != existing.ServerCA.String)
-
 	apiKey := req.key()
 	if apiKey == "" {
 		apiKey = existing.Key
@@ -624,10 +620,6 @@ func UpdateNodeHandler(nodeID int64, req nodeCreate, db *sql.DB) (bool, string) 
 	}
 	if err := updateNode(db, nodeID, req, cert, apiKey); err != nil {
 		return false, err.Error()
-	}
-	if structural {
-		// out of this phase; the flag is not queued.
-		_ = structural
 	}
 	nr, err := NewClient(req.Address, req.port(), apiKey, serverCA, PanelIDFor(db), 0)
 	if err != nil {
@@ -665,20 +657,28 @@ func DeleteNodeHandler(nodeID int64, db *sql.DB) bool {
 	// removed node. Node ids are rowids and can be reused, so a stale
 	// baseline would suppress or inflate billing on the next node with the
 	// same id.
-	_, _ = db.Exec(`DELETE FROM PendingUserRevocation WHERE node_id = ?`, nodeID)
-	_, _ = db.Exec(`DELETE FROM UserNodeUsage WHERE node_id = ?`, nodeID)
+	if _, err := db.Exec(`DELETE FROM PendingUserRevocation WHERE node_id = ?`, nodeID); err != nil {
+		log.Printf("node %d: drop pending revocations: %v", nodeID, err)
+	}
+	if _, err := db.Exec(`DELETE FROM UserNodeUsage WHERE node_id = ?`, nodeID); err != nil {
+		log.Printf("node %d: drop usage baselines: %v", nodeID, err)
+	}
 	Forget(nodeID)
 
 	// Clean up node's traffic baselines and push hashes from all users.
 	nodeIDStr := strconv.FormatInt(nodeID, 10)
 	jsonPath1 := "$.\"" + nodeIDStr + "\""
 	jsonPath2 := "$.push_hash.\"" + nodeIDStr + "\""
-	_, _ = db.Exec(
+	if _, err := db.Exec(
 		"UPDATE User SET node_usage = json_remove(node_usage, ?) WHERE json_type(node_usage, ?) IS NOT NULL",
-		jsonPath1, jsonPath1)
-	_, _ = db.Exec(
+		jsonPath1, jsonPath1); err != nil {
+		log.Printf("node %d: drop usage baselines from users: %v", nodeID, err)
+	}
+	if _, err := db.Exec(
 		"UPDATE User SET node_usage = json_remove(node_usage, ?) WHERE json_type(node_usage, ?) IS NOT NULL",
-		jsonPath2, jsonPath2)
+		jsonPath2, jsonPath2); err != nil {
+		log.Printf("node %d: drop push hashes from users: %v", nodeID, err)
+	}
 
 	audit.Record(db, "admin", "Node.Delete", "warning", fmt.Sprintf("Node deleted (ID: %d)", nodeID), map[string]any{"node_id": nodeID})
 
@@ -848,7 +848,9 @@ func pushDesiredPolicy(db *sql.DB, n *Node, pid string, userID int64) {
 	}
 	effective := active != 0 && AccessBlocked(expiryStr, totalPtr, usedVal, time.Now()) == ""
 	c := NodeClient(n, pid)
-	_ = c.ApplyUserPolicy(strconv.FormatInt(userID, 10), name, maxLogins, effective)
+	if !c.ApplyUserPolicy(strconv.FormatInt(userID, 10), name, maxLogins, effective) {
+		log.Printf("node %d: sync user %s policy failed: %s", n.ID, name, c.ConflictMsg())
+	}
 }
 
 // DownloadOVPNClient returns the rewritten .ovpn bytes for one user, or nil.

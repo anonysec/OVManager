@@ -5,6 +5,7 @@ package accounting
 import (
 	"database/sql"
 	"encoding/json"
+	"log"
 	"strings"
 	"time"
 )
@@ -31,11 +32,13 @@ func RecordDailyBytes(db Execer, userID, delta int64, day string) {
 	if day == "" {
 		day = today()
 	}
-	_, _ = db.Exec(
+	if _, err := db.Exec(
 		`INSERT INTO UserTrafficDaily (user_id, day, bytes) VALUES (?, ?, ?)
 		 ON CONFLICT(user_id, day) DO UPDATE SET bytes = bytes + ?`,
 		userID, day, delta, delta,
-	)
+	); err != nil {
+		log.Printf("accounting: daily bytes for user %d: %v", userID, err)
+	}
 }
 
 // UserDailySeries returns the last N UTC days for one user, oldest first, zero-filled.

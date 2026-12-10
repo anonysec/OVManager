@@ -7,6 +7,7 @@ package panel
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"os/exec"
 	"strconv"
@@ -45,7 +46,9 @@ func (h *Handler) logPrefs(w http.ResponseWriter, r *http.Request) {
 	s := h.settings()
 	muted := []string{}
 	if raw := s.strOr("log_muted_ips"); raw != "" {
-		_ = json.Unmarshal([]byte(raw), &muted)
+		if err := json.Unmarshal([]byte(raw), &muted); err != nil {
+			log.Printf("logs: parse muted ips: %v", err)
+		}
 		if muted == nil {
 			muted = []string{}
 		}

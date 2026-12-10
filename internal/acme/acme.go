@@ -17,6 +17,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"strings"
@@ -92,7 +93,11 @@ func Issue(ctx context.Context, o Options) (*Result, error) {
 		}
 		listener = l
 		challenge = &http.Server{Handler: challengeHandler(client), ReadHeaderTimeout: 10 * time.Second}
-		go func() { _ = challenge.Serve(listener) }()
+		go func() {
+			if err := challenge.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Printf("acme: HTTP-01 challenge server: %v", err)
+			}
+		}()
 		defer func() {
 			ctxd, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 			defer cancel()

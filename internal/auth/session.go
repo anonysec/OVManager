@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
+	"log"
 	"os"
 	"strconv"
 	"sync"
@@ -321,7 +322,9 @@ func (s *Service) Authenticate(username, password string) (Identity, bool) {
 	}
 	if NeedsRehash(hash) {
 		if fresh, err := HashPassword(password); err == nil {
-			_, _ = s.DB().Exec(`UPDATE Admin SET password = ? WHERE username = ?`, fresh, username)
+			if _, err := s.DB().Exec(`UPDATE Admin SET password = ? WHERE username = ?`, fresh, username); err != nil {
+				log.Printf("auth: upgrade password hash: %v", err)
+			}
 		}
 	}
 	return Identity{Username: username, Type: "admin"}, true

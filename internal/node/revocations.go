@@ -70,14 +70,18 @@ func ProcessPendingRevocations(db *sql.DB, limit int) RevocationResult {
 	for _, j := range jobs {
 		n := GetNodeByID(db, j.nodeID)
 		if n == nil {
-			_, _ = db.Exec(`DELETE FROM PendingUserRevocation WHERE node_id = ? AND user_id = ?`, j.nodeID, j.userID)
+			if _, err := db.Exec(`DELETE FROM PendingUserRevocation WHERE node_id = ? AND user_id = ?`, j.nodeID, j.userID); err != nil {
+				log.Printf("revocations: drop stale marker: %v", err)
+			}
 			res.Acknowledged++
 			continue
 		}
 		c := NodeClient(n, pid)
 		ok := c.DeleteUser(strconv.FormatInt(j.userID, 10))
 		if ok {
-			_, _ = db.Exec(`DELETE FROM PendingUserRevocation WHERE node_id = ? AND user_id = ?`, j.nodeID, j.userID)
+			if _, err := db.Exec(`DELETE FROM PendingUserRevocation WHERE node_id = ? AND user_id = ?`, j.nodeID, j.userID); err != nil {
+				log.Printf("revocations: drop acknowledged marker: %v", err)
+			}
 			res.Acknowledged++
 			continue
 		}
@@ -85,7 +89,9 @@ func ProcessPendingRevocations(db *sql.DB, limit int) RevocationResult {
 		if cm := c.ConflictMsg(); cm != "" {
 			msg = cm
 		}
-		_, _ = db.Exec(`UPDATE PendingUserRevocation SET last_error = ? WHERE node_id = ? AND user_id = ?`, msg, j.nodeID, j.userID)
+		if _, err := db.Exec(`UPDATE PendingUserRevocation SET last_error = ? WHERE node_id = ? AND user_id = ?`, msg, j.nodeID, j.userID); err != nil {
+			log.Printf("revocations: record failure: %v", err)
+		}
 		res.Failed++
 		res.FailedNodes = append(res.FailedNodes, n.Name)
 		res.Failures = append(res.Failures, n.Name+":"+strconv.FormatInt(j.userID, 10))

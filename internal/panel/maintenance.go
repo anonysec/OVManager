@@ -533,7 +533,9 @@ func (h *Handler) activateDatabase(stage func(dst string) (string, error)) (dist
 		// caller's rollback can bring it back.
 		return true, err
 	}
-	_ = os.Chmod(live, 0o600)
+	if err := os.Chmod(live, 0o600); err != nil {
+		log.Printf("restore: set database permissions: %v", err)
+	}
 	removeSQLiteSidecars()
 	fresh, err := openLive(live)
 	if err != nil {
@@ -748,7 +750,9 @@ func (h *Handler) cleanupPreview(w http.ResponseWriter, r *http.Request) {
 		sample = append(sample, name)
 	}
 	var total int
-	_ = h.Svc.DB().QueryRowContext(context.Background(), `SELECT COUNT(*) FROM User`).Scan(&total)
+	if err := h.Svc.DB().QueryRowContext(context.Background(), `SELECT COUNT(*) FROM User`).Scan(&total); err != nil {
+		log.Printf("cleanup: count users: %v", err)
+	}
 	envelope(w, true, fmt.Sprintf("%d user(s) match", len(candidates)), map[string]any{
 		"status": status, "older_than_days": payload.OlderThanDays,
 		"matched": len(candidates), "sample": sample,

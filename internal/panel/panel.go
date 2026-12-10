@@ -12,6 +12,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -407,9 +408,13 @@ func (h *Handler) settings() settings {
 // (crud.get_settings).
 func readSettings(db *sql.DB) settings {
 	var count int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM Setting`).Scan(&count)
+	if err := db.QueryRow(`SELECT COUNT(*) FROM Setting`).Scan(&count); err != nil {
+		log.Printf("panel: count settings: %v", err)
+	}
 	if count == 0 {
-		_, _ = db.Exec(`INSERT INTO Setting (port, protocol) VALUES (1194, 'tcp')`)
+		if _, err := db.Exec(`INSERT INTO Setting (port, protocol) VALUES (1194, 'tcp')`); err != nil {
+			log.Printf("panel: create default settings: %v", err)
+		}
 	}
 	rows, err := db.Query(`SELECT * FROM Setting ORDER BY id LIMIT 1`)
 	if err != nil {

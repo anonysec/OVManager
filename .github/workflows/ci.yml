@@ -94,7 +94,8 @@ jobs:
       - name: Deadcode
         run: |
           go install golang.org/x/tools/cmd/deadcode@v0.52.0
-          test -z "$("$(go env GOPATH)/bin/deadcode" ./... 2>&1)"
+          out="$("$(go env GOPATH)/bin/deadcode" ./... 2>&1)"; st=$?
+          if [ $st -ne 0 ] || [ -n "$out" ]; then echo "$out"; exit 1; fi
 
       - name: Build
         run: make build

@@ -65,7 +65,7 @@ lint:
 	go vet ./...
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; exit 1; }
 	staticcheck ./...
-	@test -z "$$(deadcode ./... 2>&1)" || { deadcode ./... 2>&1; exit 1; }
+	@out=$$(deadcode ./... 2>&1); st=$$?; if [ $$st -ne 0 ] || [ -n "$$out" ]; then echo "$$out"; exit 1; fi
 
 verify: test check-contract version check-version
 	cd web && npm run verify

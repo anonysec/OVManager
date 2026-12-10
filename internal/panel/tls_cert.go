@@ -12,6 +12,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -90,8 +91,11 @@ func writeMeta(mode string) {
 	if err != nil {
 		return
 	}
-	// Best-effort: a metadata failure must not fail an issuance.
-	_ = atomicWrite(metaPath(), append(meta, '\n'), 0o644)
+	// Best-effort: a metadata failure must not fail an issuance, but it must
+	// be visible because the UI reads this file.
+	if err := atomicWrite(metaPath(), append(meta, '\n'), 0o644); err != nil {
+		log.Printf("tls: write metadata: %v", err)
+	}
 }
 
 // writeManagedFiles validates and transactionally activates a certificate
@@ -109,29 +113,47 @@ func writeManagedFiles(keyPEM, certPEM []byte, mode string) (*x509.Certificate, 
 	}
 	var oldKey, oldCert, oldMeta []byte
 	if fileExists(sslKeyPath()) {
-		oldKey, _ = os.ReadFile(sslKeyPath())
+		var rerr error
+		oldKey, rerr = os.ReadFile(sslKeyPath())
+		if rerr != nil {
+			return nil, rerr
+		}
 	}
 	if fileExists(sslCertPath()) {
-		oldCert, _ = os.ReadFile(sslCertPath())
+		var rerr error
+		oldCert, rerr = os.ReadFile(sslCertPath())
+		if rerr != nil {
+			return nil, rerr
+		}
 	}
 	if fileExists(metaPath()) {
-		oldMeta, _ = os.ReadFile(metaPath())
+		var rerr error
+		oldMeta, rerr = os.ReadFile(metaPath())
+		if rerr != nil {
+			return nil, rerr
+		}
 	}
 	restore := func() {
 		if oldKey == nil {
-			_ = os.Remove(sslKeyPath())
-		} else {
-			_ = atomicWrite(sslKeyPath(), oldKey, 0o600)
+			if err := os.Remove(sslKeyPath()); err != nil && !os.IsNotExist(err) {
+				log.Printf("tls: restore remove key: %v", err)
+			}
+		} else if err := atomicWrite(sslKeyPath(), oldKey, 0o600); err != nil {
+			log.Printf("tls: restore key: %v", err)
 		}
 		if oldCert == nil {
-			_ = os.Remove(sslCertPath())
-		} else {
-			_ = atomicWrite(sslCertPath(), oldCert, 0o644)
+			if err := os.Remove(sslCertPath()); err != nil && !os.IsNotExist(err) {
+				log.Printf("tls: restore remove cert: %v", err)
+			}
+		} else if err := atomicWrite(sslCertPath(), oldCert, 0o644); err != nil {
+			log.Printf("tls: restore cert: %v", err)
 		}
 		if oldMeta == nil {
-			_ = os.Remove(metaPath())
-		} else {
-			_ = atomicWrite(metaPath(), oldMeta, 0o644)
+			if err := os.Remove(metaPath()); err != nil && !os.IsNotExist(err) {
+				log.Printf("tls: restore remove metadata: %v", err)
+			}
+		} else if err := atomicWrite(metaPath(), oldMeta, 0o644); err != nil {
+			log.Printf("tls: restore metadata: %v", err)
 		}
 	}
 
@@ -158,10 +180,14 @@ func writeManagedFiles(keyPEM, certPEM []byte, mode string) (*x509.Certificate, 
 	}
 	writeMeta(mode)
 	if oldKey != nil {
-		_ = atomicWrite(previousKeyPath(), oldKey, 0o600)
+		if err := atomicWrite(previousKeyPath(), oldKey, 0o600); err != nil {
+			log.Printf("tls: save previous key: %v", err)
+		}
 	}
 	if oldCert != nil {
-		_ = atomicWrite(previousCertPath(), oldCert, 0o644)
+		if err := atomicWrite(previousCertPath(), oldCert, 0o644); err != nil {
+			log.Printf("tls: save previous cert: %v", err)
+		}
 	}
 	_, parsed, err := validatePair(keyPEM, certPEM)
 	return parsed, err

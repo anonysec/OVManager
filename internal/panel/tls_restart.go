@@ -3,6 +3,7 @@
 package panel
 
 import (
+	"log"
 	"os/exec"
 )
 
@@ -20,5 +21,7 @@ func spawnDetached(argv []string) {
 	cmd := exec.Command("sh", args...) // #nosec G204 // command arguments are static or validated against strict allowlist
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, nil, nil
 	cmd.SysProcAttr = detachSysProcAttr()
-	_ = cmd.Start()
+	if err := cmd.Start(); err != nil {
+		log.Printf("tls: start restart command: %v", err)
+	}
 }

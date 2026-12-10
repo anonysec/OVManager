@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.02 — 2026-12-10
+
+- Fixed: Telegram extend and subscription-rotation commands now report a
+  failure instead of claiming success when the database write fails.
+- Fixed: user updates reject a non-string `expiry_date` instead of silently
+  clearing the expiry.
+- Fixed: health checks report a failed `PRAGMA quick_check` instead of `ok`;
+  TLS/ACME metadata and rollback failures are logged.
+- Fixed: node certificate and extra-port persistence failures are surfaced;
+  revocation cleanup, policy sync and audit-adjacent writes log failures.
+- Changed: `install.sh` is shellcheck-clean.
+
 ## 2.1.01 — 2026-12-09
 
 ### Hotfix

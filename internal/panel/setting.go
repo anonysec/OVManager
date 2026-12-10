@@ -7,7 +7,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -711,8 +710,6 @@ func sign(v float64) float64 {
 	}
 	return 1
 }
-
-var _ = filepath.Join
 
 func telegramAdminIDsCSV(db *sql.DB) string {
 	rows, err := db.Query(`SELECT chat_id FROM TelegramAdmin ORDER BY added_at, chat_id`)

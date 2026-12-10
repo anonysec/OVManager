@@ -116,7 +116,9 @@ func (h *Handler) backupTickAt(now time.Time) {
 	if s.boolean("telegram_backup_enabled", false) {
 		token := s.strOr("bot_token")
 		var chatID int64
-		_ = db.QueryRow(`SELECT COALESCE(owner_telegram_id,0) FROM Setting LIMIT 1`).Scan(&chatID)
+		if err := db.QueryRow(`SELECT COALESCE(owner_telegram_id,0) FROM Setting LIMIT 1`).Scan(&chatID); err != nil {
+			log.Printf("backup worker: read owner chat: %v", err)
+		}
 		if token != "" && chatID != 0 {
 			data, err := os.ReadFile(path) // #nosec G304 // path is the panel-generated backup snapshot
 			if err == nil {
@@ -129,7 +131,9 @@ func (h *Handler) backupTickAt(now time.Time) {
 		}
 	}
 
-	_ = writeSetting(db, settingKeyBackupLastSuccessDay, day, now.Unix())
+	if err := writeSetting(db, settingKeyBackupLastSuccessDay, day, now.Unix()); err != nil {
+		log.Printf("backup worker: save last success day: %v", err)
+	}
 	log.Printf("backup worker: created %s", path)
 }
 
@@ -155,7 +159,9 @@ const settingKeyBackupLastSuccessDay = "backup.last_success_day"
 // readSetting reads the backup_last_success_day column from settings.
 func readSetting(db *sql.DB, key string) string {
 	var v sql.NullString
-	_ = db.QueryRow(`SELECT backup_last_success_day FROM Setting ORDER BY id LIMIT 1`).Scan(&v)
+	if err := db.QueryRow(`SELECT backup_last_success_day FROM Setting ORDER BY id LIMIT 1`).Scan(&v); err != nil && err != sql.ErrNoRows {
+		log.Printf("backup worker: read last success day: %v", err)
+	}
 	if v.Valid {
 		return v.String
 	}

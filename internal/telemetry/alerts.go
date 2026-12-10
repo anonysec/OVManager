@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"sort"
@@ -27,8 +28,7 @@ func RecordEvent(db *sql.DB, kind, severity, message string, meta map[string]any
 }
 
 // lastEventMeta returns the meta of the newest record_event row for kind.
-func lastEventMeta(db *sql.DB, kind string) map[string]any {
-	_ = db
+func lastEventMeta(_ *sql.DB, kind string) map[string]any {
 	var latest map[string]any
 	var latestTS float64
 	for _, obj := range audit.ReadLines() {
@@ -49,8 +49,7 @@ func lastEventMeta(db *sql.DB, kind string) map[string]any {
 }
 
 // PruneAuditLogs removes audit lines older than keepDays from the JSONL file.
-func PruneAuditLogs(db *sql.DB, keepDays int) int {
-	_ = db
+func PruneAuditLogs(_ *sql.DB, keepDays int) int {
 	if keepDays <= 0 {
 		keepDays = 90
 	}
@@ -67,7 +66,6 @@ func PruneAuditLogs(db *sql.DB, keepDays int) int {
 // inside the JSON detail, so the exclusion uses SQLite's json_extract against
 // the delivered table.
 func promoteEvents(db *sql.DB, send func(string) bool) int {
-	_ = db
 	sent := 0
 	for _, obj := range audit.ReadLines() {
 		actor, _ := obj["actor"].(string)
@@ -86,7 +84,9 @@ func promoteEvents(db *sql.DB, send func(string) bool) int {
 		action, _ := obj["action"].(string)
 		// check delivered
 		var exists int
-		_ = db.QueryRow(`SELECT COUNT(*) FROM Delivered WHERE subscription = ? AND event_key = ?`, action, key).Scan(&exists)
+		if err := db.QueryRow(`SELECT COUNT(*) FROM Delivered WHERE subscription = ? AND event_key = ?`, action, key).Scan(&exists); err != nil {
+			log.Printf("alerts: check delivered %s/%s: %v", action, key, err)
+		}
 		if exists > 0 {
 			continue
 		}
@@ -97,7 +97,9 @@ func promoteEvents(db *sql.DB, send func(string) bool) int {
 		if !send(message) {
 			continue
 		}
-		_, _ = db.Exec(`INSERT OR IGNORE INTO Delivered (subscription, event_key, ts) VALUES (?, ?, ?)`, action, key, nowSecs())
+		if _, err := db.Exec(`INSERT OR IGNORE INTO Delivered (subscription, event_key, ts) VALUES (?, ?, ?)`, action, key, nowSecs()); err != nil {
+			log.Printf("alerts: record delivered %s/%s: %v", action, key, err)
+		}
 		if v, ok := obj["id"].(float64); ok {
 			audit.MarkPromoted(int64(v))
 		}
@@ -421,8 +423,7 @@ func sendTelegramChat(db *sql.DB, chatID int64, text string) bool {
 }
 
 // plainToken decrypts a stored bot token; unencrypted values pass through.
-func plainToken(db *sql.DB, stored string) string {
-	_ = db
+func plainToken(_ *sql.DB, stored string) string {
 	if stored == "" {
 		return ""
 	}

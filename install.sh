@@ -47,7 +47,6 @@ FROM_SOURCE=0
 SRC=""
 DEST=""
 ACTION="install"
-ACTION_GIVEN=0
 UPDATE_ARGS=()
 
 SSL_MODE="${OVM_SSL_MODE:-}"
@@ -56,7 +55,6 @@ SSL_CERT_SRC=""
 # shellcheck shell=bash
 SSL_KEY_SRC=""
 SSL_IP=""
-INSTALL_IP_SSL=0
 INSTALL_SELF_SIGNED=0
 SELF_SIGNED_TARGET=""
 
@@ -72,16 +70,15 @@ else
     RENDER_SPINNER_UNICODE=0
 fi
 NC=$'\033[0m'; B=$'\033[1m'; D=$'\033[2m'
-WH=$'\033[97m'; GR=$'\033[32m'; RD=$'\033[31m'
+GR=$'\033[32m'; RD=$'\033[31m'
 YL=$'\033[33m'; CY=$'\033[36m'; GY=$'\033[90m'
-OR=$'\033[38;5;208m'
-[[ "$RENDER_COLOR" -eq 1 ]] || { NC=''; B=''; D=''; WH=''; GR=''; RD=''; YL=''; CY=''; GY=''; OR=''; }
+[[ "$RENDER_COLOR" -eq 1 ]] || { NC=''; B=''; D=''; GR=''; RD=''; YL=''; CY=''; GY=''; }
 if [[ "$RENDER_SPINNER_UNICODE" -eq 1 ]]; then
     RENDER_OK='✓'; RENDER_BAD='✗'; RENDER_RULE='──────────────────────────────────────────────'
 else
     RENDER_OK='ok'; RENDER_BAD='XX'; RENDER_RULE='----------------------------------------------'
 fi
-[[ -t 2 ]] || { NC=''; B=''; D=''; WH=''; GR=''; RD=''; YL=''; CY=''; GY=''; OR=''; }
+[[ -t 2 ]] || { NC=''; B=''; D=''; GR=''; RD=''; YL=''; CY=''; GY=''; }
 
 _render_paint() { if [[ "$RENDER_COLOR" -eq 1 ]]; then printf '%b%s%b' "$1" "$2" "${NC:-}"; else printf '%s' "$2"; fi; }
 _render_out() { printf '  %b\n' "$*" >&2; }
@@ -276,11 +273,10 @@ render_menu() {
     return 0
 }
 
-RENDER_STEP_LABEL=""
-render_begin() { RENDER_STEP_LABEL="$1"; printf '  %b..%b    %s\n' "$GY" "$NC" "$1" >&2; return 0; }
+render_begin() { printf '  %b..%b    %s\n' "$GY" "$NC" "$1" >&2; return 0; }
 render_stage() { printf '\n  ============================== %s ==============================\n' "$1" >&2; return 0; }
-render_done() { RENDER_STEP_LABEL=""; printf '  %b%s%b  %s\n' "$GR" "$RENDER_OK" "$NC" "${1:-}" >&2; return 0; }
-render_end() { RENDER_STEP_LABEL=""; return 0; }
+render_done() { printf '  %b%s%b  %s\n' "$GR" "$RENDER_OK" "$NC" "${1:-}" >&2; return 0; }
+render_end() { return 0; }
 render_note() { printf '  %b..%b    %s\n' "$GY" "$NC" "$1" >&2; return 0; }
 render_line() { _render_out "$*"; }
 render_blank() { printf '\n' >&2; }
@@ -290,7 +286,7 @@ render_kv() { printf '   %b%-*s%b %s\n' "$GY" "$RENDER_LABEL_W" "$1" "$NC" "$2" 
 render_kv_w() { printf '   %b%-*s%b %s\n' "$GY" "$1" "$2" "$NC" "$3" >&2; }
 render_key() { printf '   %b%-*s%b %b%s%b\n' "$GY" "$RENDER_LABEL_W" "$1" "$NC" "$B" "$2" "$NC" >&2; }
 render_url() { render_kv "$1" "$(_render_paint "$B" "$2")"; }
-render_fail() { RENDER_STEP_LABEL=""; printf '  %b%s%b %b%s%b  %s\n' "$RD" "$RENDER_BAD" "$NC" "$B" "$1" "$NC" "$2" >&2; return 0; }
+render_fail() { printf '  %b%s%b %b%s%b  %s\n' "$RD" "$RENDER_BAD" "$NC" "$B" "$1" "$NC" "$2" >&2; return 0; }
 render_next() { printf '  %bnext%b  %s · uninstall: %s\n' "$GY" "$NC" "$1" "$2" >&2; }
 render_ask() { printf '  %b%s%b %b[%s]%b: ' "$GY" "$1" "$NC" "$B" "$2" "$NC" >&2; }
 render_ask_note() { _render_out "$(_render_paint "$GY" "$1")"; }
@@ -400,7 +396,7 @@ setup_ssl_wizard() {
         input_ip="${input_ip// /}"
         if [[ -z "$input_ip" && -n "$detected_ip" ]]; then input_ip="$detected_ip"; fi
         if ! is_ipv4 "$input_ip"; then render_fail "IPv4" "invalid: $input_ip"; SSL_MODE="none"; return 0; fi
-        SSL_IP="$input_ip"; INSTALL_IP_SSL=1
+        SSL_IP="$input_ip"
         ;;
     3)
         SSL_MODE="custom"
@@ -729,9 +725,8 @@ show_install_summary() {
 }
 
 offer_node_and_logs() {
-    local mode port
-    # mode kept for call-site compatibility (native/docker currently identical)
-    mode="${1:-native}"
+    local port
+    # the first argument (native/docker) is kept for call-site compatibility
     port="$2" urlpath="$3" key="${4:-}" choice=""
     # PasarGuard-style: prompt even on a normal (non -i) install when a tty
     # is present; never block a piped/non-interactive run.
@@ -896,7 +891,7 @@ do_install() {
             if [[ "$purge" =~ ^[Yy]$ ]]; then
                 rm -rf "$DATA_DIR"; _ok "purged $DATA_DIR"
             fi
-            do_update "$@"
+            do_update
             return $?
         else
             render_warn "Aborted installation"; return 0
@@ -1126,20 +1121,20 @@ parse_args() {
             -y|--yes) YES=1; shift ;;
             -h|--help) usage ;;
             help) usage ;;
-            status) ACTION="status"; ACTION_GIVEN=1; shift ;;
-            version-script|script-version) ACTION="version-script"; ACTION_GIVEN=1; shift ;;
-            update) ACTION="update"; ACTION_GIVEN=1; shift; UPDATE_ARGS=("$@"); break ;;
-            uninstall) ACTION="uninstall"; ACTION_GIVEN=1; shift; UPDATE_ARGS=("$@"); break ;;
-            up) ACTION="up"; ACTION_GIVEN=1; shift; UPDATE_ARGS=("$@"); break ;;
-            down) ACTION="down"; ACTION_GIVEN=1; shift; UPDATE_ARGS=("$@"); break ;;
-            restart) ACTION="restart"; ACTION_GIVEN=1; shift; UPDATE_ARGS=("$@"); break ;;
-            logs) ACTION="logs"; ACTION_GIVEN=1; shift; UPDATE_ARGS=("$@"); break ;;
-            cli) ACTION="cli"; ACTION_GIVEN=1; shift; UPDATE_ARGS=("$@"); break ;;
-            backup) ACTION="backup"; ACTION_GIVEN=1; shift; UPDATE_ARGS=("$@"); break ;;
-            restore) ACTION="restore"; ACTION_GIVEN=1; shift; UPDATE_ARGS=("$@"); break ;;
-            edit-env) ACTION="edit-env"; ACTION_GIVEN=1; shift ;;
-            install-script) ACTION="install-script"; ACTION_GIVEN=1; shift ;;
-            install-node) ACTION="install-node"; ACTION_GIVEN=1; shift ;;
+            status) ACTION="status"; shift ;;
+            version-script|script-version) ACTION="version-script"; shift ;;
+            update) ACTION="update"; shift; UPDATE_ARGS=("$@"); break ;;
+            uninstall) ACTION="uninstall"; shift; UPDATE_ARGS=("$@"); break ;;
+            up) ACTION="up"; shift; UPDATE_ARGS=("$@"); break ;;
+            down) ACTION="down"; shift; UPDATE_ARGS=("$@"); break ;;
+            restart) ACTION="restart"; shift; UPDATE_ARGS=("$@"); break ;;
+            logs) ACTION="logs"; shift; UPDATE_ARGS=("$@"); break ;;
+            cli) ACTION="cli"; shift; UPDATE_ARGS=("$@"); break ;;
+            backup) ACTION="backup"; shift; UPDATE_ARGS=("$@"); break ;;
+            restore) ACTION="restore"; shift; UPDATE_ARGS=("$@"); break ;;
+            edit-env) ACTION="edit-env"; shift ;;
+            install-script) ACTION="install-script"; shift ;;
+            install-node) ACTION="install-node"; shift ;;
             install) shift; if [[ -t 0 && "$YES" -eq 0 ]]; then INTERACTIVE=1; fi ;;
             interactive) INTERACTIVE=1; shift ;;
             *) die "Unknown option: $1  (see --help)" ;;

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"math"
 	"net/http"
 	"os"
@@ -144,9 +145,10 @@ func (h *Handler) checkDatabase() check {
 	}
 	size := info.Size()
 	var raw any
-	_ = h.Svc.DB().QueryRowContext(context.Background(), `PRAGMA quick_check`).Scan(&raw)
 	resultText := "ok"
-	if raw != nil {
+	if err := h.Svc.DB().QueryRowContext(context.Background(), `PRAGMA quick_check`).Scan(&raw); err != nil {
+		resultText = "error: " + err.Error()
+	} else if raw != nil {
 		resultText = fmt.Sprint(raw)
 	}
 	detail := map[string]any{"path": path, "size_bytes": size, "quick_check": resultText}
@@ -398,9 +400,15 @@ func (h *Handler) loginDiagnostics(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) healthSetup(w http.ResponseWriter, r *http.Request) {
 	var nodeCount, activeNodeCount, userCount int
-	_ = h.Svc.DB().QueryRowContext(context.Background(), `SELECT COUNT(*) FROM Node`).Scan(&nodeCount)
-	_ = h.Svc.DB().QueryRowContext(context.Background(), `SELECT COUNT(*) FROM Node WHERE status = 1`).Scan(&activeNodeCount)
-	_ = h.Svc.DB().QueryRowContext(context.Background(), `SELECT COUNT(*) FROM User`).Scan(&userCount)
+	if err := h.Svc.DB().QueryRowContext(context.Background(), `SELECT COUNT(*) FROM Node`).Scan(&nodeCount); err != nil {
+		log.Printf("health: count nodes: %v", err)
+	}
+	if err := h.Svc.DB().QueryRowContext(context.Background(), `SELECT COUNT(*) FROM Node WHERE status = 1`).Scan(&activeNodeCount); err != nil {
+		log.Printf("health: count active nodes: %v", err)
+	}
+	if err := h.Svc.DB().QueryRowContext(context.Background(), `SELECT COUNT(*) FROM User`).Scan(&userCount); err != nil {
+		log.Printf("health: count users: %v", err)
+	}
 	plain(w, map[string]any{
 		"has_node": nodeCount > 0, "has_user": userCount > 0,
 		"has_active_node": activeNodeCount > 0,

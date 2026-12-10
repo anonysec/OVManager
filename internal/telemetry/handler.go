@@ -61,8 +61,7 @@ func (h *Handler) activity(w http.ResponseWriter, r *http.Request) {
 }
 
 // recentEvents mirrors audit.recent_events.
-func recentEvents(db *sql.DB, limit int, actor, action *string) []map[string]any {
-	_ = db
+func recentEvents(_ *sql.DB, limit int, actor, action *string) []map[string]any {
 	return recentFrom(audit.ReadLines(), limit, actor, action)
 }
 
@@ -196,7 +195,9 @@ var tablesReady sync.Once
 func EnsureExtraTables(db *sql.DB) {
 	tablesReady.Do(func() {
 		for _, ddl := range metricsTables {
-			_, _ = db.Exec(ddl)
+			if _, err := db.Exec(ddl); err != nil {
+				log.Printf("telemetry: create table: %v", err)
+			}
 		}
 	})
 }
@@ -310,7 +311,9 @@ func touchLastOnline(db *sql.DB, names []string, stamp string) {
 	for _, n := range names {
 		args = append(args, n)
 	}
-	_, _ = db.Exec(`UPDATE User SET last_online = ? WHERE name IN (`+placeholders+`)`, args...) // #nosec // placeholders only
+	if _, err := db.Exec(`UPDATE User SET last_online = ? WHERE name IN (`+placeholders+`)`, args...); err != nil { // #nosec // placeholders only
+		log.Printf("telemetry: update last_online: %v", err)
+	}
 }
 
 func CollectMetrics(db *sql.DB) {
@@ -418,11 +421,15 @@ func CollectMetrics(db *sql.DB) {
 
 	// One row per collect, not per node. ts is the primary key, so the old
 	// in-loop insert kept only the first node's row and failed the rest.
-	_, _ = db.Exec(`INSERT INTO TrafficStat (ts, total_used, active_connections) VALUES (?, ?, ?)`,
-		now, totalUsed, activeConnections)
+	if _, err := db.Exec(`INSERT INTO TrafficStat (ts, total_used, active_connections) VALUES (?, ?, ?)`,
+		now, totalUsed, activeConnections); err != nil {
+		log.Printf("telemetry: insert traffic stat: %v", err)
+	}
 	for _, row := range nodeRows {
-		_, _ = db.Exec(`INSERT INTO NodeStat (node_id, created_at, cpu, memory, live_count, reachable) VALUES (?, ?, ?, ?, ?, ?)`,
-			row["node_id"], now, row["cpu"], row["memory"], row["live_count"], row["reachable"])
+		if _, err := db.Exec(`INSERT INTO NodeStat (node_id, created_at, cpu, memory, live_count, reachable) VALUES (?, ?, ?, ?, ?, ?)`,
+			row["node_id"], now, row["cpu"], row["memory"], row["live_count"], row["reachable"]); err != nil {
+			log.Printf("telemetry: insert node stat: %v", err)
+		}
 	}
 }
 

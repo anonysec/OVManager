@@ -281,9 +281,6 @@ func applyTrafficUserTx(db *sql.DB, u trafficUser, contribs map[string]int64, ep
 	} else {
 		delete(data, EpochsKey)
 	}
-	for _, k := range []string{} {
-		_ = k
-	}
 	for nid, b := range baselines {
 		data[strconv.FormatInt(nid, 10)] = b
 	}

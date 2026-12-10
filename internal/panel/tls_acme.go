@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"log"
 	"net"
 	"os"
 	"path/filepath"
@@ -80,7 +81,9 @@ func saveACMEEnrollment(target string) {
 	if err != nil {
 		return
 	}
-	_ = atomicWrite(acmeEnrollmentPath(), append(body, '\n'), 0o600)
+	if err := atomicWrite(acmeEnrollmentPath(), append(body, '\n'), 0o600); err != nil {
+		log.Printf("acme: save enrollment: %v", err)
+	}
 }
 
 // acmeDirectoryURL overrides the CA directory (staging/test hook).
@@ -151,7 +154,9 @@ func (h *Handler) runIssuance(ctx context.Context, targets []string) (*x509.Cert
 		return nil, err
 	}
 	if len(res.AccountKeyPEM) > 0 {
-		_ = atomicWrite(acmeAccountKeyPath(), res.AccountKeyPEM, 0o600)
+		if err := atomicWrite(acmeAccountKeyPath(), res.AccountKeyPEM, 0o600); err != nil {
+			log.Printf("acme: save account key: %v", err)
+		}
 	}
 	parsed, err := writeManagedFiles(res.KeyPEM, res.CertPEM, "lets-encrypt")
 	if err != nil {

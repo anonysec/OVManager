@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"log"
 	"math"
 	"mime/multipart"
 	"modernc.org/sqlite"
@@ -137,7 +138,9 @@ func tgBotToken(db *sql.DB) (string, int64, bool) {
 
 func tgLastUpdate(db *sql.DB) int64 {
 	var v sql.NullInt64
-	_ = db.QueryRow(`SELECT telegram_last_update_id FROM Setting ORDER BY id LIMIT 1`).Scan(&v)
+	if err := db.QueryRow(`SELECT telegram_last_update_id FROM Setting ORDER BY id LIMIT 1`).Scan(&v); err != nil && err != sql.ErrNoRows {
+		log.Printf("telegram: read update offset: %v", err)
+	}
 	if v.Valid {
 		return v.Int64
 	}
@@ -145,7 +148,9 @@ func tgLastUpdate(db *sql.DB) int64 {
 }
 
 func tgSetLastUpdate(db *sql.DB, id int64) {
-	_, _ = db.Exec(`UPDATE Setting SET telegram_last_update_id = ? WHERE id = (SELECT MIN(id) FROM Setting)`, id)
+	if _, err := db.Exec(`UPDATE Setting SET telegram_last_update_id = ? WHERE id = (SELECT MIN(id) FROM Setting)`, id); err != nil {
+		log.Printf("telegram: save update offset: %v", err)
+	}
 }
 
 func formatBytes(n int64) string {
@@ -723,7 +728,12 @@ func cmdExtend(m *msgCtx) {
 			m.reply("⚠️ Unknown user: "+fields[0], ownerMenuKB())
 			return
 		}
-		u, _ = userByUUID(db, uuid)
+		var uerr error
+		u, uerr = userByUUID(db, uuid)
+		if uerr != nil {
+			m.reply("⚠️ Unknown user: "+fields[0], ownerMenuKB())
+			return
+		}
 	}
 	var gb float64
 	if len(fields) >= 3 {
@@ -740,11 +750,16 @@ func cmdExtend(m *msgCtx) {
 		}
 	}
 	expiryStr := newExpiry.Format("2006-01-02")
+	var execErr error
 	if len(fields) >= 3 {
 		addBytes := int64(gb * 1024 * 1024 * 1024)
-		_, _ = db.Exec(`UPDATE User SET expiry_date = ?, total = CASE WHEN total IS NULL THEN NULL ELSE total + ? END WHERE uuid = ?`, expiryStr, addBytes, u.UUID)
+		_, execErr = db.Exec(`UPDATE User SET expiry_date = ?, total = CASE WHEN total IS NULL THEN NULL ELSE total + ? END WHERE uuid = ?`, expiryStr, addBytes, u.UUID)
 	} else {
-		_, _ = db.Exec(`UPDATE User SET expiry_date = ? WHERE uuid = ?`, expiryStr, u.UUID)
+		_, execErr = db.Exec(`UPDATE User SET expiry_date = ? WHERE uuid = ?`, expiryStr, u.UUID)
+	}
+	if execErr != nil {
+		m.reply("❌ Could not extend this user.", ownerMenuKB())
+		return
 	}
 	audit.Record(db, "telegram-bot", "User.Extend", "info", "Extended via Telegram.", map[string]any{"target": u.Name, "days": days, "gb": gb})
 	m.reply("✅ Extended <b>"+html.EscapeString(u.Name)+"</b>\n\nExpires "+expiryStr+func() string {
@@ -848,9 +863,11 @@ func redeemActivation(ctx context.Context, db *sql.DB, token string, chatID int6
 				cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 				defer cancel()
 				if _, err := conn.ExecContext(cleanupCtx, `ROLLBACK`); err != nil {
-					_ = conn.Raw(func(driverConn any) error {
+					if rerr := conn.Raw(func(driverConn any) error {
 						return driver.ErrBadConn
-					})
+					}); rerr != nil {
+						log.Printf("telegram: mark connection bad: %v", rerr)
+					}
 				}
 				txOpen = false
 			}
@@ -939,9 +956,11 @@ func redeemActivation(ctx context.Context, db *sql.DB, token string, chatID int6
 			txOpen = false
 			if rerr != nil {
 				contaminated = true
-				_ = conn.Raw(func(driverConn any) error {
+				if err := conn.Raw(func(driverConn any) error {
 					return driver.ErrBadConn
-				})
+				}); err != nil {
+					log.Printf("telegram: mark connection bad: %v", err)
+				}
 			}
 			if isBusy(err) && rerr == nil {
 				timer := time.NewTimer(50 * time.Millisecond)
@@ -1082,7 +1101,10 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 			}
 		}
 		expiryStr := newExpiry.Format("2006-01-02")
-		_, _ = db.Exec(`UPDATE User SET expiry_date = ? WHERE uuid = ?`, expiryStr, u.UUID)
+		if _, err := db.Exec(`UPDATE User SET expiry_date = ? WHERE uuid = ?`, expiryStr, u.UUID); err != nil {
+			m.reply("❌ Could not extend this user.", ownerMenuKB())
+			return
+		}
 		audit.Record(db, "telegram-bot", "User.Extend", "info", "Extended via Telegram.", map[string]any{"target": u.Name, "days": days})
 		m.reply("✅ Extended <b>"+html.EscapeString(u.Name)+"</b>\n\nExpires "+expiryStr, ownerMenuKB())
 		return

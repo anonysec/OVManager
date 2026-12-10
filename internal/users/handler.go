@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -421,7 +422,10 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	}
 	if sent("expiry_date") {
 		var s string
-		_ = json.Unmarshal(raw["expiry_date"], &s)
+		if err := json.Unmarshal(raw["expiry_date"], &s); err != nil {
+			auth.WriteValidation(w, "expiry_date", "Input should be a valid string")
+			return
+		}
 		newDate := s[:min(10, len(s))]
 		oldDate := ""
 		if row.ExpiryDate.Valid && row.ExpiryDate.String != "" {
@@ -605,7 +609,9 @@ func (h *Handler) extend(w http.ResponseWriter, r *http.Request) {
 		auth.WriteDetail(w, http.StatusInternalServerError, "Could not extend user")
 		return
 	}
-	row, _ = h.byUUID(row.UUID)
+	if refreshed, ok := h.byUUID(row.UUID); ok {
+		row = refreshed
+	}
 	telemetry.Publish("users", telemetry.KV{Key: "op", Val: "extend"})
 	node.SyncUserPolicy(h.Svc.DB(), row.ID, time.Now())
 	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "User updated", Data: row.base()})
@@ -645,7 +651,9 @@ func aggregateNodeUsage(db *sql.DB, u userRow) (int64, []map[string]any) {
 				nodeNames[id] = name
 			}
 		}
-		_ = res.Err() // iteration errors are non-fatal here; partial node map is degraded but usable
+		if err := res.Err(); err != nil {
+			log.Printf("users: iterate node names: %v", err)
+		}
 	}
 	var usage map[string]json.RawMessage
 	if json.Unmarshal([]byte(u.NodeUsage), &usage) != nil {
@@ -674,8 +682,8 @@ func aggregateNodeUsage(db *sql.DB, u userRow) (int64, []map[string]any) {
 		}
 		if json.Unmarshal(raw, &state) == nil {
 			used = state.Total
-		} else {
-			_ = json.Unmarshal(raw, &used)
+		} else if err := json.Unmarshal(raw, &used); err != nil {
+			log.Printf("users: parse node usage: %v", err)
 		}
 		entry := map[string]any{"node_id": id, "name": name, "used": used}
 		perNode = append(perNode, entry)

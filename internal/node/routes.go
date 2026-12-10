@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -340,7 +341,10 @@ func (h *Handler) handleRepin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, _ = h.svc.DB().ExecContext(r.Context(), `UPDATE Node SET server_ca = ? WHERE id = ?`, newPEM, n.ID)
+	if _, err := h.svc.DB().ExecContext(r.Context(), `UPDATE Node SET server_ca = ? WHERE id = ?`, newPEM, n.ID); err != nil {
+		auth.WriteDetail(w, http.StatusInternalServerError, "Could not save node certificate")
+		return
+	}
 
 	actor := "system"
 	if h.svc != nil {
@@ -474,7 +478,9 @@ func (h *Handler) handleNodePorts(w http.ResponseWriter, r *http.Request) {
 	}
 	if success {
 		// Persist extra_ports in the database
-		_, _ = h.svc.DB().ExecContext(r.Context(), `UPDATE Node SET extra_ports = ? WHERE id = ?`, *req.ExtraPorts, n.ID)
+		if _, err := h.svc.DB().ExecContext(r.Context(), `UPDATE Node SET extra_ports = ? WHERE id = ?`, *req.ExtraPorts, n.ID); err != nil {
+			log.Printf("node %d: save extra ports: %v", n.ID, err)
+		}
 		n.ExtraPorts = *req.ExtraPorts
 	}
 	data := env["data"]

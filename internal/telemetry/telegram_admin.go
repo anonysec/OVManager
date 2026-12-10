@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -130,13 +131,19 @@ func cmdDashboard(m *msgCtx) {
 func dashboardText(db *sql.DB) string {
 	var users, active, expired int
 	var used int64
-	_ = db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END),0),
+	if err := db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN expiry_date IS NOT NULL AND expiry_date <> '' AND expiry_date < date('now') THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(used),0) FROM User`).Scan(&users, &active, &expired, &used)
+		COALESCE(SUM(used),0) FROM User`).Scan(&users, &active, &expired, &used); err != nil {
+		log.Printf("telegram: dashboard users: %v", err)
+	}
 	var nodes, online int
-	_ = db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END),0) FROM Node`).Scan(&nodes, &online)
+	if err := db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END),0) FROM Node`).Scan(&nodes, &online); err != nil {
+		log.Printf("telegram: dashboard nodes: %v", err)
+	}
 	var lastBackup sql.NullString
-	_ = db.QueryRow(`SELECT backup_last_success_day FROM Setting LIMIT 1`).Scan(&lastBackup)
+	if err := db.QueryRow(`SELECT backup_last_success_day FROM Setting LIMIT 1`).Scan(&lastBackup); err != nil && err != sql.ErrNoRows {
+		log.Printf("telegram: dashboard backup: %v", err)
+	}
 	backup := "—"
 	if lastBackup.Valid && lastBackup.String != "" {
 		backup = formatDate(lastBackup.String)
@@ -163,7 +170,9 @@ func cmdUsers(m *msgCtx) {
 		args = append(args, "%"+query+"%", "%"+query+"%")
 	}
 	var total int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM User `+where, args...).Scan(&total)
+	if err := db.QueryRow(`SELECT COUNT(*) FROM User `+where, args...).Scan(&total); err != nil {
+		log.Printf("telegram: count users: %v", err)
+	}
 	args = append(args, pageSize, offset)
 	rows, err := db.Query(`SELECT uuid, name, is_active, expiry_date, used, total FROM User `+where+` ORDER BY id LIMIT ? OFFSET ?`, args...)
 	if err != nil {
@@ -466,7 +475,9 @@ func tgResetUsage(db *sql.DB, u *tgUser) error {
 		return err
 	}
 	data := map[string]any{}
-	_ = json.Unmarshal([]byte(state.String), &data)
+	if err := json.Unmarshal([]byte(state.String), &data); err != nil {
+		log.Printf("telegram: parse node usage: %v", err)
+	}
 	data[node.ReseedMarkerKey] = true
 	merged, _ := json.Marshal(data)
 	if _, err := db.Exec(`UPDATE User SET used = 0, last_node_usage = 0, node_usage = ? WHERE id = ?`, string(merged), u.ID); err != nil {
@@ -607,8 +618,9 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 			tok := tgNewSubToken()
 			if tok == "" {
 				m.reply("❌ Could not rotate.", ownerMenuBackKB())
+			} else if _, err := db.Exec(`UPDATE User SET sub_token = ? WHERE id = ?`, tok, u.ID); err != nil {
+				m.reply("❌ Could not rotate.", ownerMenuBackKB())
 			} else {
-				_, _ = db.Exec(`UPDATE User SET sub_token = ? WHERE id = ?`, tok, u.ID)
 				audit.Record(db, "telegram-bot", "User.RotateSubscription", "info", "Subscription token rotated via Telegram.", map[string]any{"target": u.Name})
 				m.reply("🔄 New subscription link:\n"+subURL(db, tok), ownerMenuBackKB())
 			}

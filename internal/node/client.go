@@ -351,7 +351,11 @@ func (c *Client) send(hc *http.Client, method, path string, o reqOpts) (*envelop
 
 	var body []byte
 	if o.jsonBody != nil {
-		body, _ = json.Marshal(o.jsonBody)
+		var merr error
+		body, merr = json.Marshal(o.jsonBody)
+		if merr != nil {
+			return nil, merr
+		}
 	}
 	resp, err := c.roundtrip(hc, method, path, o, body)
 	if err != nil {

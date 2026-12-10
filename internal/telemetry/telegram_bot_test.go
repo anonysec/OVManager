@@ -799,3 +799,29 @@ func TestBotDelegatedAdminManagementMatchesOwner(t *testing.T) {
 		t.Fatalf("non-admin guided extend replied: %v", st.texts())
 	}
 }
+
+func TestBotExtendReportsWriteFailure(t *testing.T) {
+	conn := newBotDB(t)
+	if _, err := conn.Exec(`CREATE TRIGGER fail_user_update BEFORE UPDATE ON User BEGIN SELECT RAISE(ABORT, 'boom'); END`); err != nil {
+		t.Fatal(err)
+	}
+	st := startStub(t, nil)
+	TgHandleTextWithType(conn, "tok", 999, 999, "/extend u-aaa 30", "private")
+	got := st.texts()[0]
+	if !strings.Contains(got, "Could not extend") || strings.Contains(got, "Extended") {
+		t.Fatalf("reply = %q", got)
+	}
+}
+
+func TestBotRotateReportsWriteFailure(t *testing.T) {
+	conn := newBotDB(t)
+	if _, err := conn.Exec(`CREATE TRIGGER fail_user_update BEFORE UPDATE ON User BEGIN SELECT RAISE(ABORT, 'boom'); END`); err != nil {
+		t.Fatal(err)
+	}
+	st := startStub(t, nil)
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "u:rot:u-aaa", "cb-rot")
+	got := st.texts()[len(st.texts())-1]
+	if !strings.Contains(got, "Could not rotate") || strings.Contains(got, "subscription link") {
+		t.Fatalf("reply = %q", got)
+	}
+}

@@ -8,7 +8,6 @@ import (
 	"html/template"
 	"io"
 	"net/http"
-	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -489,5 +488,3 @@ func subErrorPage(safeTitle, safeMessage string) string {
 </body>
 </html>`
 }
-
-var _ = os.Getenv

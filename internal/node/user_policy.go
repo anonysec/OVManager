@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -247,10 +248,12 @@ func reconcilePolicyUsers(db *sql.DB, userID int64, now time.Time, force bool) (
 		}
 		data[PushHashKey] = merged
 		canonical, _ := json.Marshal(data)
-		_, _ = db.Exec(
+		if _, err := db.Exec(
 			`UPDATE User SET node_usage = ? WHERE id = ? AND COALESCE(node_usage,'{}') = ?`,
 			string(canonical), uid, oldState,
-		)
+		); err != nil {
+			log.Printf("user policy: save push hash for user %d: %v", uid, err)
+		}
 	}
 
 	res.Results = []any{}
