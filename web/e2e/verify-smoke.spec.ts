@@ -124,4 +124,24 @@ test('notification popover is a full-width sheet under the topbar on phones', as
   expect(box).not.toBeNull();
   expect(Math.round(box!.x)).toBe(12);
   expect(Math.round(390 - (box!.x + box!.width))).toBe(12);
+
+  // RTL must keep the same 12px sheet margins (logical insets, not physical).
+  await page.evaluate(() => {
+    document.documentElement.dir = 'rtl';
+    document.body.setAttribute('dir', 'rtl');
+  });
+  await page.waitForTimeout(100);
+  const rtlBox = await popover.boundingBox();
+  expect(rtlBox).not.toBeNull();
+  expect(Math.round(rtlBox!.x)).toBe(12);
+  expect(Math.round(390 - (rtlBox!.x + rtlBox!.width))).toBe(12);
+});
+
+test('notification popover closes on Escape and returns focus to the bell', async ({ page }) => {
+  const bell = page.locator('.notification-wrap .icon-btn');
+  await bell.click();
+  await expect(page.locator('.notification-popover')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.notification-popover')).toBeHidden();
+  await expect(bell).toBeFocused();
 });

@@ -191,7 +191,12 @@ const DashboardLayout = () => {
       if (!target?.closest('.lang-picker-wrap')) setLangOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setNotifOpen(false); setLangOpen(false); }
+      if (e.key !== 'Escape') return;
+      if (notifOpen) {
+        setNotifOpen(false);
+        bellRef.current?.focus();
+      }
+      setLangOpen(false);
     };
     document.addEventListener('mousedown', onDoc);
     document.addEventListener('keydown', onKey);
@@ -437,10 +442,10 @@ const DashboardLayout = () => {
                   <ThemeIcon aria-hidden="true" />
                 </button>
                 <div className="notification-wrap">
-                  <button type="button" ref={bellRef} className={`icon-btn${notifCount ? ' has-alerts' : ''}`} aria-label={notifLabel} aria-expanded={notifOpen} onClick={() => setNotifOpen((o) => !o)}>
+                  <button type="button" ref={bellRef} className={`icon-btn${notifCount ? ' has-alerts' : ''}`} aria-label={notifLabel} aria-expanded={notifOpen} aria-haspopup="dialog" aria-controls="notifications-popover" onClick={() => setNotifOpen((o) => !o)}>
                     <FiBell />{notifCount > 0 && <span className="icon-btn-badge">{notifCount > 9 ? t('notifCountCapped', '9+') : notifCount}</span>}
                   </button>
-                  <div className={`notification-popover ${notifOpen ? 'is-open' : ''}`} role="dialog" aria-hidden={!notifOpen} hidden={!notifOpen} inert={!notifOpen} aria-label={t('notifTitle', 'Notifications')}>
+                  <div id="notifications-popover" className={`notification-popover ${notifOpen ? 'is-open' : ''}`} role="dialog" aria-hidden={!notifOpen} hidden={!notifOpen} inert={!notifOpen} aria-label={t('notifTitle', 'Notifications')}>
                     <div className="notif-head">
                       <strong>{t('notifTitle')}</strong>
                       <div className="notif-head-actions">

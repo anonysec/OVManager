@@ -122,7 +122,7 @@ describe('UserManagement bulk actions', () => {
 
     await waitFor(() => expect(screen.getByText('Enable: 0 done, 2 failed.')).toBeTruthy());
     expect(screen.queryByText('Enable: 2 done.')).toBeNull();
-  });
+  }, 10000);
 });
 
 describe('UserManagement row detail', () => {

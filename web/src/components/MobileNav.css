@@ -171,12 +171,6 @@ html[dir="rtl"] .sp-field {
   text-align: start;
 }
 
-/* Notification popover + dropdowns anchor to the inline-start. */
-html[dir="rtl"] .notification-popover {
-  left: 0;
-  right: auto;
-}
-
 /* ═══════════════════════════════════════════════════════════
    UI CONCEPTS — route progress, count-up, meters, drawer,
    quick actions, filters, density, CSV, chart, mobile KPI

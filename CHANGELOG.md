@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.04 — 2026-12-10
+
+- Notification popover: Escape now returns focus to the bell, and the trigger
+  exposes `aria-haspopup`/`aria-controls` for assistive technology.
+- Fixed the RTL phone sheet collapsing to a narrow box; it now keeps the same
+  12px margins as LTR.
+- Updated frontend dev dependencies (Vite 8.4.2, oxlint 1.97.0, jsdom 31.1.0)
+  and `golang.org/x/crypto` 0.61.0 / `x/sys` 0.51.0. No vulnerabilities.
+- Added Playwright coverage for Escape focus return and the RTL mobile sheet.
+
 ## 2.1.03 — 2026-12-10
 
 - Reworked the topbar notification window: it now opens below the fixed
