@@ -562,7 +562,6 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	// Undo snapshot written inside DeleteAccount's transaction.
 	audit.Record(h.Svc.DB(), h.actor(r), "User.Delete", "warning",
 		"User deleted.", map[string]any{"target": row.Name})
 	telemetry.Publish("users", telemetry.KV{Key: "op", Val: "delete"})

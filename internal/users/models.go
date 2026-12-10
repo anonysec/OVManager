@@ -239,12 +239,6 @@ func DeleteAccount(db *sql.DB, userID int64, keepOne bool) (DeleteResult, error)
 		}
 	}
 
-	// Read the full undo snapshot outside the transaction for the same
-	// lock-upgrade reason; the insert still happens inside it.
-	snap, _ := scanUser(db.QueryRow(`SELECT id, uuid, COALESCE(sub_token, ''), name, total, used, last_node_usage, node_usage, max_logins, expiry_date, is_active, last_online, tag, NULL AS last_login_ip, telegram_chat_id, activation_token_hash FROM User WHERE id = ?`, userID))
-	if snap.ID == 0 {
-		snap = userRow{ID: userID, UUID: uuid, Name: name}
-	}
 	tx, err := db.Begin()
 	if err != nil {
 		return res, err
@@ -257,7 +251,6 @@ func DeleteAccount(db *sql.DB, userID int64, keepOne bool) (DeleteResult, error)
 	res.UserUUID = uuid
 	res.AccountUUID = uuid
 
-	_ = snap
 	if _, err := tx.Exec(`DELETE FROM UserTrafficDaily WHERE user_id = ?`, userID); err != nil {
 		return res, err
 	}
@@ -327,13 +320,9 @@ func DeleteAccount(db *sql.DB, userID int64, keepOne bool) (DeleteResult, error)
 		PRIMARY KEY (node_id, user_id))`); err != nil {
 		return res, err
 	}
-	hasPending := 1
-	_ = hasPending
 	for _, ni := range nodes {
-		if hasPending > 0 {
-			if _, err := tx.Exec(`INSERT OR IGNORE INTO PendingUserRevocation (node_id, user_id, user_uuid, user_name, created_at, last_error) VALUES (?, ?, ?, ?, ?, '')`, ni.id, userID, uuid, name, now); err != nil {
-				return res, err
-			}
+		if _, err := tx.Exec(`INSERT OR IGNORE INTO PendingUserRevocation (node_id, user_id, user_uuid, user_name, created_at, last_error) VALUES (?, ?, ?, ?, ?, '')`, ni.id, userID, uuid, name, now); err != nil {
+			return res, err
 		}
 		res.PendingNodes = append(res.PendingNodes, ni.name)
 		res.PendingNodeNames = append(res.PendingNodeNames, ni.name)
