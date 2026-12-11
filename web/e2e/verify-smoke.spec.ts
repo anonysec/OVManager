@@ -163,4 +163,18 @@ test('expiry accepts days, adds shortcuts, and keeps the calendar picker', async
   await expect(page.locator('#uf-expiry-date')).toHaveValue('2099-01-01');
   await expect(days).not.toHaveValue('');
   await expect(dialog).toContainText('2099-01-01');
+
+  // Only the wrapper may draw the focus ring; the inner input must not add a
+  // second halo when the user is typing.
+  await days.focus();
+  const focus = await page.evaluate(() => {
+    const input = document.querySelector('#uf-expiry-days') as HTMLElement;
+    const wrapper = input.closest('.uf-expiry-days') as HTMLElement;
+    return {
+      inputShadow: getComputedStyle(input).boxShadow,
+      wrapperShadow: getComputedStyle(wrapper).boxShadow,
+    };
+  });
+  expect(focus.wrapperShadow).not.toBe('none');
+  expect(focus.inputShadow).toBe('none');
 });

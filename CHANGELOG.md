@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.07 — 2026-12-11
+
+- Fixed the expiry days field showing a second focus border while typing. The
+  inner input no longer draws the global focus halo; only the wrapper draws the
+  ring.
+- Added a Playwright assertion that the inner input has no box shadow when the
+  wrapper is focused.
+
 ## 2.1.06 — 2026-12-11
 
 - Removed the expiry clear X; the **Never** chip is the single clear action.
