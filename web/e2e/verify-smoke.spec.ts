@@ -145,3 +145,22 @@ test('notification popover closes on Escape and returns focus to the bell', asyn
   await expect(page.locator('.notification-popover')).toBeHidden();
   await expect(bell).toBeFocused();
 });
+
+test('expiry accepts days, adds shortcuts, and keeps the calendar picker', async ({ page }) => {
+  await page.goto('users?add=1');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  const days = page.locator('#uf-expiry-days');
+  await days.fill('10');
+  await page.getByRole('button', { name: '+7d' }).click();
+  await expect(days).toHaveValue('17');
+
+  await page.locator('.uf-expiry-clear').click();
+  await expect(days).toHaveValue('');
+
+  await page.locator('#uf-expiry-date').fill('2099-01-01');
+  await expect(page.locator('#uf-expiry-date')).toHaveValue('2099-01-01');
+  await expect(days).not.toHaveValue('');
+  await expect(dialog).toContainText('2099-01-01');
+});

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.05 — 2026-12-11
+
+- Add/Edit user expiry is now a **days** field. The calendar icon still opens
+  the native date picker, and the exact date is shown under the field.
+- Quick expiry chips (`+1d`, `+7d`, `+30d`, `+90d`) now **add** to the current
+  day count instead of replacing it.
+- The inline clear X sits inside the days field, so it no longer overlaps the
+  calendar picker after the reposition.
+- Editing a user without touching expiry keeps the exact stored date.
+- Updated the expiry hint/heading in all four locales.
+
 ## 2.1.04 — 2026-12-10
 
 - Notification popover: Escape now returns focus to the bell, and the trigger

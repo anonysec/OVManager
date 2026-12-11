@@ -69,6 +69,35 @@ describe('UserFormModal', () => {
     expect(payload.expiry_date).toBe(addDaysLocal(30));
   });
 
+  it('adds expiry shortcuts to the current day count instead of replacing it', async () => {
+    renderCreate();
+    const days = document.querySelector('#uf-expiry-days') as HTMLInputElement;
+    fireEvent.click(screen.getByRole('button', { name: '+7d' }));
+    expect(days.value).toBe('7');
+    fireEvent.click(screen.getByRole('button', { name: '+7d' }));
+    expect(days.value).toBe('14');
+    const payload = await submit();
+    expect(payload.expiry_date).toBe(addDaysLocal(14));
+  });
+
+  it('accepts a typed day count', async () => {
+    renderCreate();
+    const days = document.querySelector('#uf-expiry-days') as HTMLInputElement;
+    fireEvent.change(days, { target: { value: '45' } });
+    expect(days.value).toBe('45');
+    const payload = await submit();
+    expect(payload.expiry_date).toBe(addDaysLocal(45));
+  });
+
+  it('clears expiry from the inline X', async () => {
+    renderCreate();
+    fireEvent.click(screen.getByRole('button', { name: '+30d' }));
+    fireEvent.click(document.querySelector('.uf-expiry-clear') as HTMLButtonElement);
+    expect((document.querySelector('#uf-expiry-days') as HTMLInputElement).value).toBe('');
+    const payload = await submit();
+    expect(payload.expiry_date).toBe('');
+  });
+
   it('submits a picked date unchanged', async () => {
     renderCreate();
     fireEvent.change(document.querySelector('#uf-expiry-date') as HTMLInputElement, { target: { value: '2099-01-01' } });
@@ -89,5 +118,7 @@ describe('UserFormModal', () => {
 
     fireEvent.submit(document.querySelector('.uf-form') as HTMLFormElement);
     await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith('/users/id/42', expect.any(Object)));
+    // Opening the form and saving must not shift the stored date.
+    expect((apiClient.put as any).mock.calls[0][1].expiry_date).toBe('2099-01-01');
   });
 });

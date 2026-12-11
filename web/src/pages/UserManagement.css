@@ -322,44 +322,137 @@
   overflow: hidden;
 }
 
-.uf-date-field {
-  position: relative;
+.uf-expiry-control {
   display: flex;
-  width: 100%;
-  min-width: 0;
+  align-items: stretch;
+  gap: 8px;
 }
 
-.uf-date-field .ui-input {
-  width: 100%;
+.uf-expiry-days {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
   min-width: 0;
-  padding-inline-end: 64px;
+  min-height: var(--control-h-md);
+  padding-inline: 12px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--input-bg);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.uf-date-clear {
-  position: absolute;
-  inset-inline-end: 30px;
-  top: 50%;
+.uf-expiry-days:hover {
+  border-color: var(--border-strong);
+}
+
+.uf-expiry-days:focus-within {
+  border-color: var(--focus-ring);
+  box-shadow: var(--focus-ring-shadow);
+}
+
+.uf-expiry-days input[type="number"] {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.uf-expiry-days input[type="number"]::-webkit-outer-spin-button,
+.uf-expiry-days input[type="number"]::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.uf-expiry-days input::placeholder {
+  color: var(--text-muted);
+}
+
+.uf-expiry-unit {
+  flex: 0 0 auto;
+  padding-inline: 2px 6px;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.uf-expiry-clear {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  transform: translateY(-50%);
 }
 
-.uf-date-clear:hover {
+.uf-expiry-clear:hover {
   background: var(--surface-2);
   color: var(--text-primary);
 }
 
-.uf-date-clear:focus-visible {
+.uf-expiry-clear:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring-shadow);
+}
+
+.uf-expiry-calendar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--control-h-md);
+  min-height: var(--control-h-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--input-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.uf-expiry-calendar:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.uf-expiry-calendar:focus-within {
+  border-color: var(--focus-ring);
+  box-shadow: var(--focus-ring-shadow);
+}
+
+.uf-expiry-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.uf-expiry-native::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.uf-expiry-date-value {
+  color: var(--text-muted);
+  font-weight: var(--font-weight-medium);
 }
 
 .uf-expiry-warn {
@@ -1132,5 +1225,21 @@ input[type="checkbox"]:indeterminate::after {
     height: 30px;
     min-height: 30px;
     justify-content: center;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .uf-expiry-days,
+  .uf-expiry-calendar {
+    min-height: var(--control-h-lg);
+  }
+
+  .uf-expiry-calendar {
+    width: var(--control-h-lg);
+  }
+
+  .uf-expiry-clear {
+    width: 36px;
+    height: 36px;
   }
 }
