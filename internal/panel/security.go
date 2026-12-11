@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/anonysec/OVManager/internal/audit"
 	"github.com/anonysec/OVManager/internal/node"
 )
 
@@ -212,6 +213,68 @@ func nodeEvents(s *node.SessionsResponse, nodeName string, tz *time.Location, id
 	return rows
 }
 
+// panelAuthEvents reads failed panel sign-ins and claim attempts from the
+// audit trail. These are separate from tunnel authentication: a bad panel
+// password and a rejected VPN client should never be added together.
+func panelAuthEvents(hours int, tz *time.Location) (int, []map[string]any, []map[string]any) {
+	cutoff := float64(time.Now().Add(-time.Duration(hours) * time.Hour).Unix())
+	byIP := map[string]int{}
+	rows := []map[string]any{}
+	for _, obj := range audit.ReadLines() {
+		action := stringOr(obj["action"], "")
+		if action != "Auth.LoginFailed" && action != "Auth.ClaimFailed" {
+			continue
+		}
+		ts := numberOr(obj["ts"], 0)
+		if ts < cutoff {
+			continue
+		}
+		meta := map[string]any{}
+		if m, ok := obj["meta"].(map[string]any); ok {
+			meta = m
+		}
+		ip := stringOr(meta["ip"], "")
+		if ip != "" {
+			byIP[ip]++
+		}
+		target := stringOr(obj["target"], stringOr(meta["target"], "unknown"))
+		rows = append(rows, map[string]any{
+			"ts":         ts,
+			"time_local": time.Unix(int64(ts), 0).In(tz).Format("2006-01-02 15:04:05"),
+			"action":     action,
+			"target":     target,
+			"ip":         ip,
+			"user_agent": stringOr(meta["user_agent"], ""),
+			"reason":     stringOr(meta["reason"], ""),
+		})
+	}
+	sort.SliceStable(rows, func(i, j int) bool {
+		return numberOr(rows[i]["ts"], 0) > numberOr(rows[j]["ts"], 0)
+	})
+	type ipCount struct {
+		ip    string
+		count int
+	}
+	list := make([]ipCount, 0, len(byIP))
+	for ip, count := range byIP {
+		list = append(list, ipCount{ip, count})
+	}
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].count != list[j].count {
+			return list[i].count > list[j].count
+		}
+		return list[i].ip < list[j].ip
+	})
+	byIPRows := []map[string]any{}
+	for i, row := range list {
+		if i >= 10 {
+			break
+		}
+		byIPRows = append(byIPRows, map[string]any{"ip": row.ip, "count": row.count})
+	}
+	return len(rows), headEvents(rows, 50), byIPRows
+}
+
 // allNodes loads every node row (crud.get_all_nodes).
 func (h *Handler) allNodes() []*node.Node {
 	rows, err := h.Svc.DB().QueryContext(context.Background(),
@@ -277,7 +340,7 @@ func (h *Handler) securitySummary(w http.ResponseWriter, r *http.Request) {
 	events := []map[string]any{}
 	unclassified := []string{}
 	totals := map[string]int{
-		"auth_failures": 0, "policy_rejects": 0, "warn_events": 0, "stale_markers": 0, "rejects": 0,
+		"auth_failures": 0, "tls_failures": 0, "policy_rejects": 0, "warn_events": 0, "stale_markers": 0, "rejects": 0,
 	}
 
 	for _, item := range node.GatherNodes(calls, node.RequestFanoutDeadline) {
@@ -302,12 +365,21 @@ func (h *Handler) securitySummary(w http.ResponseWriter, r *http.Request) {
 		}
 
 		var authFailures, policyRejects, warnEvents int
+		tlsFailures := sess.TLSFailures
 		classified := hasEvents
 		if hasEvents {
 			authFailures = sess.AuthErrors
 			policyRejects = sess.PolicyRejects
 			warnEvents = sess.WarnRejects
 		} else {
+			// Older nodes do not send tls_failures; recover it from the event
+			// stream so TLS and credential failures stay separated.
+			for _, e := range nodeEventsList {
+				switch stringOr(e["action"], "") {
+				case "tls", "tls_auth":
+					tlsFailures++
+				}
+			}
 			seenFailures, seenWarns := 0, 0
 			for _, e := range nodeEventsList {
 				switch e["severity"] {
@@ -326,6 +398,7 @@ func (h *Handler) securitySummary(w http.ResponseWriter, r *http.Request) {
 		}
 
 		totals["auth_failures"] += authFailures
+		totals["tls_failures"] += tlsFailures
 		totals["policy_rejects"] += policyRejects
 		totals["warn_events"] += warnEvents
 		totals["stale_markers"] += stale
@@ -341,8 +414,13 @@ func (h *Handler) securitySummary(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		events = append(events, nodeEventsList...)
+		tunnelAuth := authFailures - tlsFailures
+		if tunnelAuth < 0 {
+			tunnelAuth = 0
+		}
 		perNode = append(perNode, map[string]any{
 			"node": nodeName, "auth_errors": authFailures, "auth_failures": authFailures,
+			"tls_failures": tlsFailures, "tunnel_auth_failures": tunnelAuth,
 			"policy_rejects": policyRejects, "warn_events": warnEvents, "rejects": rejects,
 			"stale_markers": stale, "live": sess.LiveCount,
 			"ongoing": ongoing, "classified": classified,
@@ -353,21 +431,32 @@ func (h *Handler) securitySummary(w http.ResponseWriter, r *http.Request) {
 		return numberOr(events[i]["ts"], 0) > numberOr(events[j]["ts"], 0)
 	})
 
+	panelAuthTotal, panelAuthList, panelAuthByIP := panelAuthEvents(hours, tz)
+	tunnelAuthTotal := totals["auth_failures"] - totals["tls_failures"]
+	if tunnelAuthTotal < 0 {
+		tunnelAuthTotal = 0
+	}
+
 	envelope(w, true, "Security summary", map[string]any{
-		"hours":              hours,
-		"timezone":           tz.String(),
-		"auth_errors":        totals["auth_failures"],
-		"auth_failures":      totals["auth_failures"],
-		"policy_rejects":     totals["policy_rejects"],
-		"warn_events":        totals["warn_events"],
-		"rejects":            totals["rejects"],
-		"stale_markers":      totals["stale_markers"],
-		"per_node":           perNode,
-		"events":             headEvents(events, securityEventsLimit),
-		"ongoing_users":      ongoingUsers(events),
-		"unclassified_nodes": unclassified,
-		"last_errors":        headEvents(events, securityLastErrors),
-		"top_common_names":   topCommonNames(events),
+		"hours":                hours,
+		"timezone":             tz.String(),
+		"panel_auth_failures":  panelAuthTotal,
+		"panel_auth_events":    panelAuthList,
+		"panel_auth_by_ip":     panelAuthByIP,
+		"tunnel_auth_failures": tunnelAuthTotal,
+		"tls_failures":         totals["tls_failures"],
+		"auth_errors":          totals["auth_failures"],
+		"auth_failures":        totals["auth_failures"],
+		"policy_rejects":       totals["policy_rejects"],
+		"warn_events":          totals["warn_events"],
+		"rejects":              totals["rejects"],
+		"stale_markers":        totals["stale_markers"],
+		"per_node":             perNode,
+		"events":               headEvents(events, securityEventsLimit),
+		"ongoing_users":        ongoingUsers(events),
+		"unclassified_nodes":   unclassified,
+		"last_errors":          headEvents(events, securityLastErrors),
+		"top_common_names":     topCommonNames(events),
 	})
 }
 

@@ -1,8 +1,11 @@
 package panel
 
 import (
+	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/anonysec/OVManager/internal/audit"
 )
 
 func TestLegacySecurityLogParsing(t *testing.T) {
@@ -30,5 +33,28 @@ func TestOngoingUsersSkipsDeviceLimit(t *testing.T) {
 	got := ongoingUsers(events)
 	if len(got) != 1 || got[0] != "bob" {
 		t.Fatalf("ongoing users = %v, want [bob]", got)
+	}
+}
+
+func TestPanelAuthEventsReadsFailedSignIns(t *testing.T) {
+	t.Setenv(audit.PathEnv, filepath.Join(t.TempDir(), "audit.jsonl"))
+	audit.Record(nil, "system", "Auth.LoginFailed", "warning", "Sign-in failed.",
+		map[string]any{"target": "admin", "ip": "203.0.113.9", "reason": "invalid credentials"})
+	audit.Record(nil, "system", "Auth.ClaimFailed", "warning", "Claim failed.",
+		map[string]any{"target": "owner", "ip": "203.0.113.9", "reason": "invalid setup key"})
+	audit.Record(nil, "admin", "Auth.Login", "info", "Signed in.",
+		map[string]any{"target": "admin", "ip": "203.0.113.9"})
+
+	count, rows, byIP := panelAuthEvents(8, time.UTC)
+	if count != 2 || len(rows) != 2 {
+		t.Fatalf("panel auth count=%d rows=%d, want 2/2", count, len(rows))
+	}
+	if len(byIP) != 1 || byIP[0]["ip"] != "203.0.113.9" || byIP[0]["count"] != 2 {
+		t.Fatalf("by ip = %v", byIP)
+	}
+	for _, row := range rows {
+		if row["action"] == "Auth.Login" {
+			t.Fatal("successful sign-in leaked into panel auth failures")
+		}
 	}
 }

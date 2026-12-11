@@ -332,6 +332,8 @@ const DashboardLayout = () => {
       }
       const authFailures = Number(security.auth_failures ?? security.auth_errors ?? 0);
       if (authFailures > 0) out.push({ id: 'auth', level: 'danger', title: t('notifAuthErrors', '{{count}} auth errors (8h)', { count: authFailures }), detail: t('notifAuthErrorsDetail', 'Failed authentications across nodes') });
+      const panelAuthFailures = Number(security.panel_auth_failures ?? 0);
+      if (panelAuthFailures > 0) out.push({ id: 'panel-auth', level: 'danger', title: t('notifPanelAuth', '{{count}} panel sign-in failures (8h)', { count: panelAuthFailures }), detail: t('notifPanelAuthDetail', 'Check Security → Panel authentication') });
       const prefs = readPrefs();
       setNotifications(out.filter((n) => {
         const pref = alertPrefKey(n.id);

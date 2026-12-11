@@ -533,6 +533,7 @@ type SessionsResponse struct {
 	StaleMarkerCount int             `json:"stale_marker_count"`
 	AuthErrors       int             `json:"auth_errors"`
 	AuthErrorsByCN   map[string]int  `json:"auth_errors_by_cn"`
+	TLSFailures      int             `json:"tls_failures"`
 	Rejects          int             `json:"rejects"`
 	PolicyRejects    int             `json:"policy_rejects"`
 	WarnRejects      int             `json:"warn_rejects"`

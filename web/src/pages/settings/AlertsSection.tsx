@@ -7,8 +7,9 @@ import { readPrefs, writePref } from '../../utils/notifPrefs';
 import { errorMessageOf } from '../../utils/errorMessage';
 import apiClient from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { Link } from 'react-router-dom';
 import { FiBell, FiAlertTriangle, FiSend, FiShield } from 'react-icons/fi';
-import { Card } from './shared';
+import { Card, Stat } from './shared';
 import { Button } from '../../components/ui';
 import ErrorState from '../../components/ui/ErrorState';
 
@@ -49,6 +50,7 @@ const AlertsSection = () => {
   const [telegramReady, setTelegramReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [savingThresholds, setSavingThresholds] = useState(false);
+  const [security, setSecurity] = useState<any>(null);
 
   const load = useCallback(async () => {
     setLoadError(false);
@@ -75,6 +77,14 @@ const AlertsSection = () => {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiClient.get('/security/summary?hours=8')
+      .then((res) => { if (!cancelled) setSecurity(res?.data?.data || null); })
+      .catch(() => { /* non-owner or transient: keep the status card hidden */ });
+    return () => { cancelled = true; };
+  }, []);
 
   const toggle = (key: string, value: boolean) => {
     writePref(key, value);
@@ -145,6 +155,19 @@ const AlertsSection = () => {
 
   return (
     <div className="sp-cards">
+      {security && (
+        <Card title={t('alertsCurrentStatus', 'Current security status (8h)')} icon={FiShield}>
+          <div className="sp-stats-grid">
+            <Stat label={t('secPanelAuth', 'Panel sign-in failures')} value={security.panel_auth_failures ?? 0} tone={(security.panel_auth_failures ?? 0) > 0 ? 'danger' : null} />
+            <Stat label={t('secTunnelAuth', 'Tunnel auth failures')} value={security.tunnel_auth_failures ?? 0} tone={(security.tunnel_auth_failures ?? 0) > 0 ? 'danger' : null} />
+            <Stat label={t('secTlsFailures', 'TLS failures')} value={security.tls_failures ?? 0} tone={(security.tls_failures ?? 0) > 0 ? 'warn' : null} />
+            <Stat label={t('policyRejects', 'Blocked by policy')} value={security.policy_rejects ?? 0} tone={(security.policy_rejects ?? 0) > 0 ? 'warn' : null} />
+          </div>
+          <p className="sp-hint sp-mt-12">{t('alertsSecurityHint', 'Panel sign-ins and tunnel authentication are counted separately. These values feed the bell and the dashboard alerts.')}</p>
+          <Link className="sp-link sp-mt-12" to="/settings?tab=logs&logtab=security">{t('alertsOpenSecurity', 'Open security logs')}</Link>
+        </Card>
+      )}
+
       <Card title={t('alertsCard', 'Alert Types')} icon={FiBell}>
         <p className="sp-hint sp-mb-12">{t('alertsDesc', 'Choose which alerts appear in the topbar bell and the dashboard strip.')}</p>
         <div className="sp-alert-list">

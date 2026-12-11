@@ -542,6 +542,19 @@ html[dir="rtl"] .sp-toggle input:checked ~ .sp-toggle-track .sp-toggle-thumb { t
   margin-bottom: var(--space-3);
 }
 
+.sec-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+.sec-toolbar .sp-hours-toggle {
+  margin-bottom: 0;
+}
+
 .sp-hour-btn {
   padding: var(--space-2) var(--space-3);
   min-height: 44px;

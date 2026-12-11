@@ -40,7 +40,7 @@ export const writePref = (key: string, value: unknown): void => {
 
 export const alertPrefKey = (id: string | number): string | null => {
   if (String(id).startsWith('node-')) return 'nodeDown';
-  if (id === 'auth') return 'authErrors';
+  if (id === 'auth' || id === 'panel-auth') return 'authErrors';
   if (String(id).startsWith('quota-')) return 'quota';
   if (String(id).startsWith('tls-')) return 'tlsProbes';
   return null;

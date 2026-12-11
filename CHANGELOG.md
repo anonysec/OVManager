@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.13 — 2026-12-11
+
+- Security logs overhaul:
+  - Panel sign-in failures are separated from tunnel authentication and TLS
+    failures. Panel rows show target, time, source IP and reason; top source
+    IPs are summarized.
+  - Per-node rows show tunnel auth, TLS, blocked and live counts separately.
+  - Added a direct **Configure alerts** link and an Alerts-page security status
+    card with the same 8h numbers.
+  - Panel sign-in failures now feed the notification bell (under the existing
+    Authentication errors preference).
+- Backend: `tls_failures` is read from the node and kept separate from auth
+  failures; failed panel sign-ins/claim attempts are read from the audit trail
+  as `panel_auth_events` with source metadata.
+- Added backend and Playwright coverage for panel auth separation and alert
+  status.
+
 ## 2.1.12 — 2026-12-11
 
 - Removed CSV export from the project entirely. The audit log keeps severity,

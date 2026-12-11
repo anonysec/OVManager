@@ -220,3 +220,29 @@ test('audit log shows severity and structured source detail', async ({ page }) =
   await severity.selectOption('all');
   await expect(page.getByRole('button', { name: /Export CSV/i })).toHaveCount(0);
 });
+
+test('security separates panel sign-ins and exposes alert status', async ({ page }) => {
+  const origin = new URL(page.url()).origin;
+  const res = await page.request.post(new URL('/api/login', page.url()).toString(), {
+    form: { username: 'ghost-audit-e2e', password: 'wrong-password' },
+    headers: { Origin: origin },
+  });
+  expect([401, 429]).toContain(res.status());
+
+  await page.goto('settings?tab=logs&logtab=security');
+  await expect(page.locator('.sp-stat').filter({ hasText: 'Panel sign-in failures' })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('link', { name: 'Configure alerts' })).toBeVisible();
+  if (res.status() === 401) {
+    await expect(page.getByText('Top source IPs')).toBeVisible();
+    await expect(page.locator('.sp-ev-tags').filter({ hasText: 'Failed sign-in' }).first()).toBeVisible();
+
+    await page.evaluate(() => window.dispatchEvent(new Event('ovmanager-prefs-changed')));
+    await page.waitForTimeout(1200);
+    await page.locator('.notification-wrap .icon-btn').click();
+    await expect(page.locator('.notification-popover')).toContainText('panel sign-in failures');
+  }
+
+  await page.goto('settings?tab=notifications');
+  await expect(page.getByText('Current security status')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('link', { name: 'Open security logs' })).toBeVisible();
+});
