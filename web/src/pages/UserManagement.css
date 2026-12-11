@@ -334,7 +334,7 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: var(--control-h-md);
-  padding-inline: 12px 4px;
+  padding-inline: 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--input-bg);
@@ -381,30 +381,6 @@
   color: var(--text-muted);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-}
-
-.uf-expiry-clear {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.uf-expiry-clear:hover {
-  background: var(--surface-2);
-  color: var(--text-primary);
-}
-
-.uf-expiry-clear:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring-shadow);
 }
 
 .uf-expiry-calendar {
@@ -1236,10 +1212,5 @@ input[type="checkbox"]:indeterminate::after {
 
   .uf-expiry-calendar {
     width: var(--control-h-lg);
-  }
-
-  .uf-expiry-clear {
-    width: 36px;
-    height: 36px;
   }
 }

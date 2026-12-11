@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import apiClient from '../services/api';
 import { useTranslation } from 'react-i18next';
-import { FiCalendar, FiCheck, FiCheckCircle, FiCopy, FiPlus, FiX } from 'react-icons/fi';
+import { FiCalendar, FiCheck, FiCheckCircle, FiCopy, FiPlus } from 'react-icons/fi';
 import Modal from './Modal';
 import { Button, Field } from './ui';
 import { copyText } from '../utils/clipboard';
@@ -243,18 +243,7 @@ const UserFormModal = ({ user, isOpen, onClose, onSaved, defaults, linkForUser }
                 placeholder={t('expiryNever', 'Never')}
                 aria-describedby="uf-expiry-hint"
               />
-              <span className="uf-expiry-unit" aria-hidden="true">d</span>
-              {expiryDate !== '' && (
-                <button
-                  type="button"
-                  className="uf-expiry-clear"
-                  onClick={() => setExpiryDate('')}
-                  aria-label={t('expiryNever', 'Never')}
-                  title={t('expiryNever', 'Never')}
-                >
-                  <FiX size={14} aria-hidden="true" />
-                </button>
-              )}
+              {daysValue !== '' && <span className="uf-expiry-unit" aria-hidden="true">d</span>}
             </div>
             <label className="uf-expiry-calendar" title={t('expiry_date', 'Expiry')}>
               <FiCalendar size={18} aria-hidden="true" />
@@ -290,7 +279,7 @@ const UserFormModal = ({ user, isOpen, onClose, onSaved, defaults, linkForUser }
           </div>
           <p className="ui-field-hint" id="uf-expiry-hint">{t('expiryHintDate', 'Days until expiry. Use the calendar for an exact date.')}</p>
           {expiryDate !== '' && !pastDate && Number.isFinite(remainingDays) && (
-            <p className="uf-expiry-preview">
+            <p className="uf-expiry-preview" aria-live="polite">
               {t('expiresIn', 'Expires in {{days}} days', { days: remainingDays })}
               <span className="uf-expiry-date-value"> · {expiryDate}</span>
             </p>

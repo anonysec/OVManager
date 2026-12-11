@@ -156,7 +156,7 @@ test('expiry accepts days, adds shortcuts, and keeps the calendar picker', async
   await page.getByRole('button', { name: '+7d' }).click();
   await expect(days).toHaveValue('17');
 
-  await page.locator('.uf-expiry-clear').click();
+  await page.getByRole('button', { name: 'Never' }).click();
   await expect(days).toHaveValue('');
 
   await page.locator('#uf-expiry-date').fill('2099-01-01');

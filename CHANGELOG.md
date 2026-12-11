@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.06 — 2026-12-11
+
+- Removed the expiry clear X; the **Never** chip is the single clear action.
+  The days unit hides when the field is empty, so it no longer reads “Never d”.
+- Expiry preview is announced to screen readers (`aria-live`).
+- Reviewed the Add/Edit user window at 320, 390 and 1440px: no horizontal
+  overflow, calendar keeps a visible focus ring, sticky footer intact.
+- Updated the unit/e2e checks to clear via **Never**.
+
 ## 2.1.05 — 2026-12-11
 
 - Add/Edit user expiry is now a **days** field. The calendar icon still opens

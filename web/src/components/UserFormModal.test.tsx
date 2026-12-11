@@ -89,10 +89,10 @@ describe('UserFormModal', () => {
     expect(payload.expiry_date).toBe(addDaysLocal(45));
   });
 
-  it('clears expiry from the inline X', async () => {
+  it('clears expiry with the Never chip', async () => {
     renderCreate();
     fireEvent.click(screen.getByRole('button', { name: '+30d' }));
-    fireEvent.click(document.querySelector('.uf-expiry-clear') as HTMLButtonElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Never' }));
     expect((document.querySelector('#uf-expiry-days') as HTMLInputElement).value).toBe('');
     const payload = await submit();
     expect(payload.expiry_date).toBe('');
