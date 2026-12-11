@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog — OVManager docs</title>
-<meta name="description" content="OVManager release changelog, including 2.1.0 and archived pre-reset history.">
+<meta name="description" content="OVManager release changelog, including 2.1.1, 2.1.0 and archived pre-reset history.">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 </head>
@@ -23,7 +23,29 @@
 <li><a href="decisions.html">Decisions</a></li><li><a href="changelog.html" aria-current="page">Changelog</a></li><li><a href="faq.html">FAQ</a></li>
 </ul></nav>
 <h1>Changelog</h1>
-<p class="lede">2.1.0 is the operations-console release: refreshed login, dashboard, users, nodes and settings; node session device identity; Telegram management; and a set of hotfixes. OVNode 2.0.25 provides the device identity fields. Older 2.0.x notes follow below; the 2.1–2.4 entries further down are the archived pre-reset line.</p>
+<p class="lede">2.1.1 is the security and audit release: a structured audit log, panel sign-in failures separated from tunnel auth/TLS, sign-in alerts, and expiry by days. OVNode 2.0.28 is the matching node release, with graceful management-socket closes and stronger installer/PKI error reporting. 2.1.0 was the operations-console refresh; older notes follow below.</p>
+<h2>2.1.1 — 2026-12-11</h2>
+<h3>Security and audit</h3>
+<ul>
+<li><strong>Audit log rebuilt.</strong> Severity column and filter, event ID, source IP/user agent, readable metadata and a collapsible raw event. Failed sign-ins and claim attempts are audited; request metadata is attached to auth, user, settings, node and backup events. No CSV export.</li>
+<li><strong>Security logs split.</strong> Panel sign-in failures are separate from tunnel authentication and TLS failures, with top source IPs and per-node auth/TLS/blocked/live counts.</li>
+<li><strong>Alerts.</strong> The Alerts page shows the current 8h security status and links to the security log; panel sign-in failures feed the notification bell.</li>
+<li><strong>Hardening.</strong> Panel systemd unit hardening from the 2.1.01 line.</li>
+</ul>
+<h3>UI</h3>
+<ul>
+<li>Notification popover below the topbar, full-width sheet on phones, RTL margins, and Escape restores focus to the bell.</li>
+<li>Add/Edit user expiry is a days field with the native calendar picker, +1d/+7d/+30d/+90d chips, Never as the only clear action, and a single focus ring.</li>
+<li>Users list filters wrap into view on mobile; avatar selectors show a checkbox affordance; the disruptive Select page action is removed.</li>
+<li>Input border contrast raised in dark and light themes.</li>
+</ul>
+<h3>Reliability</h3>
+<ul>
+<li>Backend error-handling sweep: ignored errors are handled or logged; backup/restore checksum reads and PKI writes fail honestly; management sockets close with quit; the management probe no longer causes recurring resets.</li>
+<li>Dependencies updated; lint gates preserve tool failures; gosec, deadcode, vet and staticcheck are clean.</li>
+<li>Release binaries are built with Go 1.27.5, which includes the standard-library security fixes missing from the previous toolchain.</li>
+</ul>
+<p><strong>Upgrade notes:</strong> Panel-only update; database schema unchanged. Existing audit rows remain readable; older rows may not carry source IP/UA. OVNode 2.0.28 is recommended for the exact TLS/auth split and graceful management close; older nodes stay compatible with estimated TLS counts. Updating OVNode restarts OpenVPN and briefly reconnects clients.</p>
 <h2>2.1.0 — 2026-12-08</h2>
 <h3>Major</h3>
 <ul>
@@ -148,7 +170,7 @@
 <li>Owner-only administrative model.</li>
 </ul>
 <h2>Pre-reset (archived)</h2>
-<p>The 2.1.x–2.4.x entries below are the historical pre-reset line; 2.1.0 above starts the current post-reset line.</p>
+<p>The 2.1.x–2.4.x entries below are the historical pre-reset line; the 2.1.1 and 2.1.0 entries above start the current post-reset line.</p>
 </div></main>
 <footer class="site-foot"><div class="wrap">
 <p>OVManager is MIT-licensed. Pairs with <a href="https://github.com/anonysec/OVNode">OVNode</a>.</p>

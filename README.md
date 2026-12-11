@@ -2,6 +2,13 @@
 
 Self-hosted OpenVPN admin panel: users, traffic quotas, expiry dates, device limits, and live sessions, across one server or many.
 
+**Latest: 2.1.1** — structured audit log with severity and request metadata,
+security logs split into panel sign-in vs tunnel auth/TLS, sign-in alerts, and
+days-based expiry. Pairs with OVNode 2.0.25+; **2.0.28** is recommended.
+
+The panel listens on **2096**; subscription links use **2053**. There is no
+443 listener.
+
 **2.0.0 is the first supported release.** The database (`app.db`), schema and
 state formats start here; pre-2.0.0 installs are not upgradable. The panel
 terminates TLS itself — there is no reverse-proxy mode. OpenVPN tuning is set

@@ -27,7 +27,7 @@
 
     <section class="hero">
       <ul class="badges">
-        <li class="badge">2.0.2</li>
+        <li class="badge">2.1.1</li>
         <li class="badge">MIT</li>
         <li class="badge">Go · React 19 · SQLite</li>
       </ul>
@@ -61,12 +61,14 @@
     </figure>
 
     <div class="note">
-      <h3>Current release: v2.0.2</h3>
+      <h3>Current release: v2.1.1</h3>
       <p>
         Single-binary, native systemd panel. Assets:
         <code>ovmanager-linux-amd64</code> /
         <code>ovmanager-linux-arm64</code>, built from the
-        <code>v2.0.2</code> tag. Install from <code>main</code> (latest):
+        <code>v2.1.1</code> tag. The matching node release is
+        <a href="https://github.com/anonysec/OVNode/releases/tag/v2.0.28">OVNode v2.0.28</a>.
+        Install from <code>main</code> (latest):
         <code>bash &lt;(curl -sSL https://raw.githubusercontent.com/anonysec/OVManager/main/install.sh)</code>
       </p>
     </div>
@@ -124,6 +126,15 @@
           <code>ovmanager backup</code> writes a checked database bundle, a daily
           timer can keep it fresh, and a scheduled backup can push the newest
           copy offsite over SSH.
+        </p>
+      </li>
+
+      <li class="card">
+        <h3>Audit and security</h3>
+        <p>
+          A structured audit trail with severity, event ID, source IP and user
+          agent. Panel sign-in failures are kept separate from tunnel auth and
+          TLS errors, and they raise a notification.
         </p>
       </li>
 
@@ -188,7 +199,7 @@
       <li class="card"><h3><a href="wiki/tls.html">TLS certificates</a></h3><p>Self-signed, Let's Encrypt, renewals, and the certificate on the node side.</p></li>
       <li class="card"><h3><a href="wiki/backup.html">Backups &amp; restore</a></h3><p>Bundles, schedules, offsite copies, and restoring an upload safely.</p></li>
       <li class="card"><h3><a href="wiki/troubleshooting.html">Troubleshooting</a></h3><p>Lost URL, forgotten password, red nodes, no internet through the tunnel.</p></li>
-      <li class="card"><h3><a href="wiki/changelog.html">Changelog</a></h3><p>2.0.2, 2.0.1, 2.0.0, and the archived pre-reset line.</p></li>
+      <li class="card"><h3><a href="wiki/changelog.html">Changelog</a></h3><p>2.1.1, 2.1.0, the 2.0.x line, and archived history.</p></li>
       <li class="card"><h3><a href="wiki/faq.html">FAQ</a></h3><p>The recurring questions, answered from the code.</p></li>
       <li class="card"><h3><a href="wiki/cli.html">CLI reference</a></h3><p>Every <code>ovmanager</code> command, the installer's three flags, and the <code>OVM_*</code> settings.</p></li>
     </ul>

@@ -34,6 +34,8 @@
   with `quit`; management probe no longer causes recurring resets.
 - Dependencies updated (Vite, oxlint, jsdom, x/crypto, x/sys).
 - Lint gates preserve tool failures; gosec/deadcode/vet/staticcheck clean.
+- Release binaries built with Go 1.27.5, which includes the standard-library
+  security fixes that failed the previous 1.27.4 scan.
 
 ### Upgrade notes
 
