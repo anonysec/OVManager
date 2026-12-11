@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.10 — 2026-12-11
+
+- Removed **Select page** entirely. The filter row now contains only filter
+  chips (plus the contextual Clear action); row selection stays on the
+  individual avatar checkboxes.
+- Added an e2e assertion that no select-page action exists in the filter row.
+
 ## 2.1.09 — 2026-12-11
 
 - Users list on phones: all seven filter chips now wrap instead of hiding

@@ -194,9 +194,6 @@ test('users list exposes every filter and bulk selection on phones', async ({ pa
   await avatar.click();
   await expect(page.locator('.um-bulkbar')).toContainText('1 selected');
 
-  const cards = await page.locator('.um-mobile-card').count();
-  await page.locator('.um-select-page').click();
-  await expect(page.locator('.um-bulkbar')).toContainText(`${cards} selected`);
-  await page.locator('.um-select-page').click();
-  await expect(page.locator('.um-bulkbar')).toHaveCount(0);
+  // The filter row is filters only; no Select page action may sit in it.
+  await expect(page.locator('.um-select-page')).toHaveCount(0);
 });

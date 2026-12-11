@@ -1226,8 +1226,3 @@ input[type="checkbox"]:indeterminate::after {
     width: var(--control-h-lg);
   }
 }
-
-.um-select-page[aria-pressed="true"] {
-  background: var(--accent-soft);
-  color: var(--text-primary);
-}

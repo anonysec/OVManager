@@ -731,15 +731,6 @@ const UserManagement = () => {
     },
   ], [t, rowMenu, openRowMenu, handleUserClick, handleEdit, handleDelete, keepOneUser, liveUsers, selected, selectUser]);
 
-  const allPageKeys = pagedUsers.map((u) => String(u.uuid));
-  const allSelected = allPageKeys.length > 0 && allPageKeys.every((k) => selected.has(k));
-  const selectPage = (checked: boolean) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      allPageKeys.forEach((k) => { if (checked) next.add(k); else next.delete(k); });
-      return next;
-    });
-  };
   const totalPages = Math.max(1, Math.ceil(sortedUsers.length / pageSize));
 
   const renderMobileUser = (u: any) => {
@@ -879,16 +870,6 @@ const UserManagement = () => {
           {(searchTerm || view !== 'all') && (
             <button type="button" className="um-clear" onClick={clearFilters}>
               {t('clear', 'Clear')}
-            </button>
-          )}
-          {pagedUsers.length > 0 && (
-            <button
-              type="button"
-              className={`um-clear um-select-page${allSelected ? ' is-active' : ''}`}
-              aria-pressed={allSelected}
-              onClick={() => selectPage(!allSelected)}
-            >
-              {allSelected ? t('clear', 'Clear') : t('selectPage', 'Select page')}
             </button>
           )}
         </div>
