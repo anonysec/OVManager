@@ -800,21 +800,30 @@ input[type="checkbox"]:indeterminate::after {
   position: absolute;
   inset-inline-end: -1px;
   bottom: -1px;
-  display: none;
+  display: grid;
+  place-items: center;
   width: 13px;
   height: 13px;
+  border: 1.5px solid var(--border-strong);
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--surface-1);
+  color: transparent;
   font-size: 9px;
   font-weight: var(--font-weight-bold);
-  line-height: 13px;
-  text-align: center;
+  line-height: 1;
   box-shadow: 0 0 0 2px var(--surface-1);
 }
 
+.um-avatar-select:hover .um-avatar-checkmark,
+.um-avatar-select:focus-visible .um-avatar-checkmark {
+  border-color: var(--accent);
+}
+
 .um-avatar-select.is-selected .um-avatar-checkmark {
-  display: block;
+  display: grid;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .um-name-cell {
@@ -925,14 +934,9 @@ input[type="checkbox"]:indeterminate::after {
     width: 100%;
     max-width: 100%;
     min-width: 0;
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    overflow: visible;
     padding-bottom: 2px;
-    scrollbar-width: none;
-  }
-
-  .um-filters::-webkit-scrollbar {
-    display: none;
   }
 
   .um-chip {
@@ -1221,4 +1225,9 @@ input[type="checkbox"]:indeterminate::after {
   .uf-expiry-calendar {
     width: var(--control-h-lg);
   }
+}
+
+.um-select-page[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--text-primary);
 }

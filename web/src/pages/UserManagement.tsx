@@ -733,6 +733,13 @@ const UserManagement = () => {
 
   const allPageKeys = pagedUsers.map((u) => String(u.uuid));
   const allSelected = allPageKeys.length > 0 && allPageKeys.every((k) => selected.has(k));
+  const selectPage = (checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      allPageKeys.forEach((k) => { if (checked) next.add(k); else next.delete(k); });
+      return next;
+    });
+  };
   const totalPages = Math.max(1, Math.ceil(sortedUsers.length / pageSize));
 
   const renderMobileUser = (u: any) => {
@@ -874,17 +881,14 @@ const UserManagement = () => {
               {t('clear', 'Clear')}
             </button>
           )}
-          {!isMobile && pagedUsers.length > 0 && !allSelected && (
+          {pagedUsers.length > 0 && (
             <button
               type="button"
-              className="um-clear um-select-page"
-              onClick={() => setSelected((prev) => {
-                const next = new Set(prev);
-                allPageKeys.forEach((k) => next.add(k));
-                return next;
-              })}
+              className={`um-clear um-select-page${allSelected ? ' is-active' : ''}`}
+              aria-pressed={allSelected}
+              onClick={() => selectPage(!allSelected)}
             >
-              {t('selectPage', 'Select page')}
+              {allSelected ? t('clear', 'Clear') : t('selectPage', 'Select page')}
             </button>
           )}
         </div>

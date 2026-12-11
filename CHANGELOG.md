@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.09 — 2026-12-11
+
+- Users list on phones: all seven filter chips now wrap instead of hiding
+  behind a horizontal scroll; no filter is off-screen.
+- Avatar row selectors now show a visible empty checkbox ring before selection
+  and a filled check when selected, so bulk selection is discoverable.
+- **Select page** moved into the filter row and toggles to **Clear**; it works
+  on desktop and mobile.
+- The rows-per-page select now uses the shared field border token.
+- Added Playwright coverage for the mobile filters, avatar affordance and
+  select/clear-page flow.
+
 ## 2.1.08 — 2026-12-11
 
 - Audited every form field across the app in dark and light themes (104 fields,

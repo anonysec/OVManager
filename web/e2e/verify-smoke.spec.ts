@@ -178,3 +178,25 @@ test('expiry accepts days, adds shortcuts, and keeps the calendar picker', async
   expect(focus.wrapperShadow).not.toBe('none');
   expect(focus.inputShadow).toBe('none');
 });
+
+test('users list exposes every filter and bulk selection on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('users');
+  await expect(page.locator('.um-mobile-card').first()).toBeVisible({ timeout: 15000 });
+
+  for (const label of ['All', 'Online', 'Active', 'Disabled', 'Expiring', 'Expired', 'Out of data']) {
+    await expect(page.getByRole('button', { name: new RegExp(`^${label}\\b`) }).first()).toBeVisible();
+  }
+  expect(await page.locator('.um-filters').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+
+  const avatar = page.locator('.um-avatar-select').first();
+  await expect(avatar.locator('.um-avatar-checkmark')).toBeVisible();
+  await avatar.click();
+  await expect(page.locator('.um-bulkbar')).toContainText('1 selected');
+
+  const cards = await page.locator('.um-mobile-card').count();
+  await page.locator('.um-select-page').click();
+  await expect(page.locator('.um-bulkbar')).toContainText(`${cards} selected`);
+  await page.locator('.um-select-page').click();
+  await expect(page.locator('.um-bulkbar')).toHaveCount(0);
+});
