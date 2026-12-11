@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.12 — 2026-12-11
+
+- Removed CSV export from the project entirely. The audit log keeps severity,
+  structured source detail and raw event view, but has no export action and no
+  CSV i18n key.
+- Added an e2e assertion that no Export CSV control exists.
+
 ## 2.1.11 — 2026-12-11
 
 - Audit log is now structured and exportable:

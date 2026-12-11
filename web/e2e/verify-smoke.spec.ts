@@ -198,7 +198,7 @@ test('users list exposes every filter and bulk selection on phones', async ({ pa
   await expect(page.locator('.um-select-page')).toHaveCount(0);
 });
 
-test('audit log shows severity, structured source detail and CSV export', async ({ page }) => {
+test('audit log shows severity and structured source detail', async ({ page }) => {
   await page.goto('settings?tab=logs&logtab=audit');
   await expect(page.locator('#audit-view .dt-row').first()).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#audit-view .dt-th').filter({ hasText: 'Severity' })).toBeVisible();
@@ -218,10 +218,5 @@ test('audit log shows severity, structured source detail and CSV export', async 
   await severity.selectOption('warning');
   await expect(severity).toHaveValue('warning');
   await severity.selectOption('all');
-
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export CSV' }).click(),
-  ]);
-  expect(download.suggestedFilename()).toMatch(/^ovmanager-audit-\d{4}-\d{2}-\d{2}\.csv$/);
+  await expect(page.getByRole('button', { name: /Export CSV/i })).toHaveCount(0);
 });

@@ -834,7 +834,6 @@
   "auditSeverity_warning": "هشدار",
   "auditSeverity_error": "خطا",
   "auditSeverity_critical": "بحرانی",
-  "auditExportCsv": "خروجی CSV",
   "auditEventId": "شناسه رویداد",
   "auditMessage": "پیام",
   "auditSource": "منبع",

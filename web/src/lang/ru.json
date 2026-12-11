@@ -834,7 +834,6 @@
   "auditSeverity_warning": "Предупреждение",
   "auditSeverity_error": "Ошибка",
   "auditSeverity_critical": "Критично",
-  "auditExportCsv": "Экспорт CSV",
   "auditEventId": "ID события",
   "auditMessage": "Сообщение",
   "auditSource": "Источник",

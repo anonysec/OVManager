@@ -834,7 +834,6 @@
   "auditSeverity_warning": "警告",
   "auditSeverity_error": "错误",
   "auditSeverity_critical": "严重",
-  "auditExportCsv": "导出 CSV",
   "auditEventId": "事件 ID",
   "auditMessage": "消息",
   "auditSource": "来源",

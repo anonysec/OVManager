@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
-import { FiActivity, FiRefreshCw, FiCopy, FiCheck, FiFilter, FiDownload } from 'react-icons/fi';
+import { FiActivity, FiRefreshCw, FiCopy, FiCheck, FiFilter } from 'react-icons/fi';
 import { fmtDateTime, fmtRelative } from '../utils/time';
 import { copyText } from '../utils/clipboard';
 import EmptyState from '../components/ui/EmptyState';
@@ -81,13 +81,6 @@ const MetaValue = ({ value }: { value: any }) => {
   }
   if (typeof value === 'object') return <pre className="adt-meta-json">{JSON.stringify(value, null, 2)}</pre>;
   return <>{String(value)}</>;
-};
-
-const csvCell = (value: any) => {
-  let text = String(value ?? '');
-  // Spreadsheet formula injection guard for exported audit data.
-  if (/^[=+\-@]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
 };
 
 const AuditLog = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
@@ -237,26 +230,6 @@ const AuditLog = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
     const ok = await copyText(JSON.stringify(detailEvent, null, 2));
     setCopied(ok);
     setTimeout(() => setCopied(false), 1500);
-  };
-
-  const exportCsv = () => {
-    const head = ['id', 'time_utc', 'actor', 'action', 'target', 'severity', 'message', 'ip', 'user_agent', 'metadata'];
-    const rows = sorted.map((e) => {
-      const view = parseEvent(e);
-      return [
-        e.id ?? '', e.ts ? new Date(e.ts * 1000).toISOString() : '', e.actor || 'system',
-        e.action || '', e.target || '', view.severity, view.message,
-        view.meta.ip || '', view.meta.user_agent || '', JSON.stringify(view.meta),
-      ];
-    });
-    const csv = [head, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
-    const blob = new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `ovmanager-audit-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const columns = useMemo(() => [
@@ -410,14 +383,6 @@ const AuditLog = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
               {t('clear', 'Clear')}
             </button>
           )}
-          <Button
-            variant="secondary" size="sm"
-            icon={<FiDownload size={14} aria-hidden="true" />}
-            onClick={exportCsv}
-            disabled={sorted.length === 0}
-          >
-            {t('auditExportCsv', 'Export CSV')}
-          </Button>
           {hideHeader && (
             <Button
               variant="secondary" size="sm"

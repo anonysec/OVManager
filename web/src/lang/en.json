@@ -834,7 +834,6 @@
   "auditSeverity_warning": "Warning",
   "auditSeverity_error": "Error",
   "auditSeverity_critical": "Critical",
-  "auditExportCsv": "Export CSV",
   "auditEventId": "Event ID",
   "auditMessage": "Message",
   "auditSource": "Source",
