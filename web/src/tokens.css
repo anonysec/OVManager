@@ -133,6 +133,10 @@
 
   /* ── Form controls ──────────────────────────────────────────────────── */
   --input-bg: var(--surface-2);
+  /* Field boundaries need more contrast than layout dividers: at 1.26:1 the
+     old --border blended into --input-bg. 2.08:1 keeps the control visible
+     without turning every table line heavy. */
+  --input-border: #4a5566;
 
   /* ── Extended foundation scale ──────────────────────────────────────────
      Added for the Step 3 redesign. Purely additive: nothing above is renamed
@@ -344,6 +348,8 @@ html[data-theme="light"] {
 
   --sidebar-active-bg: rgba(232, 106, 12, 0.14);
   --input-bg: #ffffff;
+  /* 2.10:1 against the white input fill; --border is only 1.36:1. */
+  --input-border: #a9b4c4;
 
   /* Extended neutrals + shadows for the foundation scale (dark values that
      would not read on a bright surface are repainted here). */

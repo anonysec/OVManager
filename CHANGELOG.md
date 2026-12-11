@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.08 — 2026-12-11
+
+- Audited every form field across the app in dark and light themes (104 fields,
+  14 views): text and placeholder contrast already pass AA, no horizontal
+  overflow, focus indicators present.
+- Raised the form-field border contrast from 1.26:1/1.36:1 to **2.08:1**
+  (dark) and **2.10:1** (light). Applied to shared inputs, Settings fields,
+  Logs filters and the expiry control; section/table dividers keep the quieter
+  `--border` token.
+
 ## 2.1.07 — 2026-12-11
 
 - Fixed the expiry days field showing a second focus border while typing. The
