@@ -11,7 +11,7 @@ describe('formatAuditAction', () => {
   });
 
   it('falls back to title-cased words for unknown actions', () => {
-    expect(formatAuditAction(t, 'Node.Repin')).toBe('Node Repin');
+    expect(formatAuditAction(t, 'Unknown.Action')).toBe('Unknown Action');
     expect(formatAuditAction(t, null)).toBe('—');
   });
 });

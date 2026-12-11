@@ -126,7 +126,7 @@ func (h *Handler) handleAddNode(w http.ResponseWriter, r *http.Request) {
 		auth.WriteJSON(w, http.StatusOK, auth.Response{Success: false, Msg: fmt.Sprintf("A node named '%s' already exists. Choose a different name.", req.Name)})
 		return
 	}
-	ok, msg := AddNodeHandler(req, h.svc.DB())
+	ok, msg := AddNodeHandler(req, h.svc.DB(), audit.RequestMeta(r))
 	if ok {
 		h.notifyChange("create")
 		auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "Node added successfully"})
@@ -270,7 +270,7 @@ func (h *Handler) handleNodeSettings(w http.ResponseWriter, r *http.Request) {
 		auth.WriteJSON(w, http.StatusOK, auth.Response{Success: false, Msg: "Settings applied on the node but not saved in the panel."})
 		return
 	}
-	audit.Record(h.svc.DB(), "admin", "Node.Settings", "info", "Node OpenVPN settings updated.", map[string]any{"target": n.Name})
+	audit.RecordRequest(r, h.svc.DB(), "admin", "Node.Settings", "info", "Node OpenVPN settings updated.", map[string]any{"target": n.Name})
 	h.notifyChange("settings")
 	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "OpenVPN settings applied.", Data: map[string]any{"settings": settings}})
 }
@@ -352,7 +352,7 @@ func (h *Handler) handleRepin(w http.ResponseWriter, r *http.Request) {
 			actor = u.Username
 		}
 	}
-	audit.Record(h.svc.DB(), actor, "Node.Repin", "warning",
+	audit.RecordRequest(r, h.svc.DB(), actor, "Node.Repin", "warning",
 		fmt.Sprintf("Node %s (ID %d) certificate repinned by %s. Old fingerprint: %s, New fingerprint: %s", n.Name, n.ID, actor, oldFP, newFP),
 		map[string]any{
 			"node_id":         n.ID,
@@ -526,7 +526,7 @@ func (h *Handler) handleDeleteNode(w http.ResponseWriter, r *http.Request) {
 		auth.WriteJSON(w, http.StatusOK, auth.Response{Success: false, Msg: "Failed to delete node"})
 		return
 	}
-	ok := DeleteNodeHandler(n.ID, h.svc.DB())
+	ok := DeleteNodeHandler(n.ID, h.svc.DB(), audit.RequestMeta(r))
 	msg := "Node deleted successfully"
 	if !ok {
 		msg = "Failed to delete node"

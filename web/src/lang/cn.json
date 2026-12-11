@@ -827,5 +827,19 @@
   "limits": "限制",
   "loginAuthorized": "仅限授权管理员",
   "loginSetupFoot": "使用安装密钥进行一次性设置",
-  "capsLockOn": "大写锁定已开启。"
+  "capsLockOn": "大写锁定已开启。",
+  "auditColSeverity": "严重性",
+  "auditAllSeverities": "所有严重性",
+  "auditSeverity_info": "信息",
+  "auditSeverity_warning": "警告",
+  "auditSeverity_error": "错误",
+  "auditSeverity_critical": "严重",
+  "auditExportCsv": "导出 CSV",
+  "auditEventId": "事件 ID",
+  "auditMessage": "消息",
+  "auditSource": "来源",
+  "auditIp": "IP 地址",
+  "auditUserAgent": "用户代理",
+  "auditMetadata": "元数据",
+  "auditRawEvent": "原始事件"
 }

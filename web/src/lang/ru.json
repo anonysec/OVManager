@@ -827,5 +827,19 @@
   "limits": "Лимиты",
   "loginAuthorized": "Только для администраторов",
   "loginSetupFoot": "Однократная настройка с ключом установщика",
-  "capsLockOn": "Caps Lock включён."
+  "capsLockOn": "Caps Lock включён.",
+  "auditColSeverity": "Важность",
+  "auditAllSeverities": "Все уровни",
+  "auditSeverity_info": "Инфо",
+  "auditSeverity_warning": "Предупреждение",
+  "auditSeverity_error": "Ошибка",
+  "auditSeverity_critical": "Критично",
+  "auditExportCsv": "Экспорт CSV",
+  "auditEventId": "ID события",
+  "auditMessage": "Сообщение",
+  "auditSource": "Источник",
+  "auditIp": "IP-адрес",
+  "auditUserAgent": "User-Agent",
+  "auditMetadata": "Метаданные",
+  "auditRawEvent": "Исходное событие"
 }

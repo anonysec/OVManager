@@ -827,5 +827,19 @@
   "limits": "Limits",
   "loginAuthorized": "Authorized administrators only",
   "loginSetupFoot": "One-time setup with the installer key",
-  "capsLockOn": "Caps Lock is on."
+  "capsLockOn": "Caps Lock is on.",
+  "auditColSeverity": "Severity",
+  "auditAllSeverities": "All severities",
+  "auditSeverity_info": "Info",
+  "auditSeverity_warning": "Warning",
+  "auditSeverity_error": "Error",
+  "auditSeverity_critical": "Critical",
+  "auditExportCsv": "Export CSV",
+  "auditEventId": "Event ID",
+  "auditMessage": "Message",
+  "auditSource": "Source",
+  "auditIp": "IP address",
+  "auditUserAgent": "User agent",
+  "auditMetadata": "Metadata",
+  "auditRawEvent": "Raw event"
 }

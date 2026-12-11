@@ -197,3 +197,31 @@ test('users list exposes every filter and bulk selection on phones', async ({ pa
   // The filter row is filters only; no Select page action may sit in it.
   await expect(page.locator('.um-select-page')).toHaveCount(0);
 });
+
+test('audit log shows severity, structured source detail and CSV export', async ({ page }) => {
+  await page.goto('settings?tab=logs&logtab=audit');
+  await expect(page.locator('#audit-view .dt-row').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#audit-view .dt-th').filter({ hasText: 'Severity' })).toBeVisible();
+  await expect(page.locator('.adt-sev').first()).toBeVisible();
+
+  await page.locator('.adt-search input').fill('Signed in.');
+  await expect(page.locator('#audit-view .dt-row').first()).toBeVisible();
+  await page.locator('#audit-view .dt-row').first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('IP address');
+  await expect(dialog).toContainText('User agent');
+  await expect(dialog).toContainText('Raw event');
+  await page.locator('.modal-close').click();
+
+  const severity = page.locator('.adt-filter').filter({ hasText: 'Severity' }).locator('select');
+  await severity.selectOption('warning');
+  await expect(severity).toHaveValue('warning');
+  await severity.selectOption('all');
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export CSV' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^ovmanager-audit-\d{4}-\d{2}-\d{2}\.csv$/);
+});

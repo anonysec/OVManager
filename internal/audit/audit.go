@@ -7,6 +7,8 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -106,6 +108,35 @@ func dataDir() string {
 		return v
 	}
 	return "/var/lib/ovmanager"
+}
+
+// RequestMeta returns the non-secret request context worth keeping on an
+// audit row. The panel terminates TLS itself, so RemoteAddr is the peer.
+func RequestMeta(r *http.Request) map[string]any {
+	if r == nil {
+		return map[string]any{}
+	}
+	ip := r.RemoteAddr
+	if host, _, err := net.SplitHostPort(ip); err == nil {
+		ip = host
+	}
+	meta := map[string]any{"ip": ip}
+	if ua := strings.TrimSpace(r.UserAgent()); ua != "" {
+		meta["user_agent"] = ua
+	}
+	if rid := strings.TrimSpace(r.Header.Get("X-Request-ID")); rid != "" {
+		meta["request_id"] = rid
+	}
+	return meta
+}
+
+// RecordRequest records an event with the request's IP/user-agent attached.
+func RecordRequest(r *http.Request, db interface{}, actor, kind, severity, message string, meta map[string]any) {
+	merged := RequestMeta(r)
+	for k, v := range meta {
+		merged[k] = v
+	}
+	Record(db, actor, kind, severity, message, merged)
 }
 
 // Record writes one audit line. actor is the authenticated username; an empty

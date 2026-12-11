@@ -218,7 +218,7 @@ func (h *Handler) issueActivationToken(w http.ResponseWriter, r *http.Request) {
 		auth.WriteDetail(w, http.StatusInternalServerError, "could not persist token")
 		return
 	}
-	audit.Record(h.Svc.DB(), h.actor(r), "User.ActivationIssue", "info",
+	audit.RecordRequest(r, h.Svc.DB(), h.actor(r), "User.ActivationIssue", "info",
 		"Activation token issued.", map[string]any{"target": uuidStr})
 	link := ""
 	var botToken string
@@ -251,7 +251,7 @@ func (h *Handler) revokeActivationToken(w http.ResponseWriter, r *http.Request) 
 		userNotFound(w)
 		return
 	}
-	audit.Record(h.Svc.DB(), h.actor(r), "User.ActivationRevoke", "info",
+	audit.RecordRequest(r, h.Svc.DB(), h.actor(r), "User.ActivationRevoke", "info",
 		"Activation token revoked.", map[string]any{"target": uuidStr})
 	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "Activation token revoked."})
 }
@@ -320,7 +320,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	id, _ := res.LastInsertId()
 	row, _ := scanUser(h.Svc.DB().QueryRowContext(r.Context(), `SELECT `+userCols+` FROM User WHERE id = ?`, id))
-	audit.Record(h.Svc.DB(), h.actor(r), "User.Create", "info",
+	audit.RecordRequest(r, h.Svc.DB(), h.actor(r), "User.Create", "info",
 		"User created.", map[string]any{"target": name, "max_logins": maxLogins})
 	telemetry.Publish("users", telemetry.KV{Key: "op", Val: "create"})
 	node.SyncUserPolicy(h.Svc.DB(), id, time.Now())
@@ -461,7 +461,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	if len(diffs) > 0 {
 		updateMsg = fmt.Sprintf("User updated: %s", strings.Join(diffs, ", "))
 	}
-	audit.Record(h.Svc.DB(), h.actor(r), "User.Update", "info",
+	audit.RecordRequest(r, h.Svc.DB(), h.actor(r), "User.Update", "info",
 		updateMsg, map[string]any{"target": row.Name, "active": row.IsActive != 0, "changes": diffs})
 	telemetry.Publish("users", telemetry.KV{Key: "op", Val: "update"})
 	node.SyncUserPolicy(h.Svc.DB(), row.ID, time.Now())
@@ -502,7 +502,7 @@ func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
 		auth.WriteDetail(w, http.StatusInternalServerError, "Could not change user status")
 		return
 	}
-	audit.Record(h.Svc.DB(), h.actor(r), "User.Status", "info",
+	audit.RecordRequest(r, h.Svc.DB(), h.actor(r), "User.Status", "info",
 		"User enabled or disabled.", map[string]any{"target": row.Name, "active": *req.Status})
 	telemetry.Publish("users", telemetry.KV{Key: "op", Val: "status"})
 	node.SyncUserPolicy(h.Svc.DB(), row.ID, time.Now())
@@ -539,7 +539,7 @@ func (h *Handler) resetUsage(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if n, _ := res.RowsAffected(); n == 1 {
-			audit.Record(h.Svc.DB(), h.actor(r), "User.ResetUsage", "info",
+			audit.RecordRequest(r, h.Svc.DB(), h.actor(r), "User.ResetUsage", "info",
 				"User usage reset.", map[string]any{"target": row.Name})
 			telemetry.Publish("users", telemetry.KV{Key: "op", Val: "reset-usage"})
 			node.SyncUserPolicy(h.Svc.DB(), row.ID, time.Now())
@@ -566,7 +566,7 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	audit.Record(h.Svc.DB(), h.actor(r), "User.Delete", "warning",
+	audit.RecordRequest(r, h.Svc.DB(), h.actor(r), "User.Delete", "warning",
 		"User deleted.", map[string]any{"target": row.Name})
 	telemetry.Publish("users", telemetry.KV{Key: "op", Val: "delete"})
 	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "User deleted successfully"})

@@ -827,5 +827,19 @@
   "limits": "محدودیت‌ها",
   "loginAuthorized": "فقط مدیران مجاز",
   "loginSetupFoot": "راه‌اندازی یک‌باره با کلید نصب",
-  "capsLockOn": "Caps Lock روشن است."
+  "capsLockOn": "Caps Lock روشن است.",
+  "auditColSeverity": "شدت",
+  "auditAllSeverities": "همه سطوح",
+  "auditSeverity_info": "اطلاعات",
+  "auditSeverity_warning": "هشدار",
+  "auditSeverity_error": "خطا",
+  "auditSeverity_critical": "بحرانی",
+  "auditExportCsv": "خروجی CSV",
+  "auditEventId": "شناسه رویداد",
+  "auditMessage": "پیام",
+  "auditSource": "منبع",
+  "auditIp": "نشانی IP",
+  "auditUserAgent": "عامل کاربر",
+  "auditMetadata": "فراداده",
+  "auditRawEvent": "رویداد خام"
 }

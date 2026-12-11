@@ -5,6 +5,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'Auth.Login': 'Sign In',
   'Auth.Claim': 'Administrator Claim',
   'Auth.Recover': 'Account Recovery',
+  'Auth.LoginFailed': 'Failed Sign In',
+  'Auth.ClaimFailed': 'Claim Attempt Failed',
   'User.Create': 'Create User',
   'User.Update': 'Update User',
   'User.Delete': 'Delete User',
@@ -14,11 +16,14 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'Node.Create': 'Add Node',
   'Node.Update': 'Update Node',
   'Node.Delete': 'Delete Node',
+  'Node.Repin': 'Re-pin Node Certificate',
+  'Node.Settings': 'Update Node Settings',
   'Admin.Settings': 'Change Settings',
   'Admin.UrlPath': 'Change URL Path',
   'db_restore': 'DB Restore',
   'Backup.Create': 'Create Backup',
   'Backup.Delete': 'Delete Backup',
+  'Backup.Failed': 'Backup Failed',
   'Backup.Restore': 'Restore Backup',
   'Setting.Update': 'Change Settings',
   'threshold_usage': 'Usage Alert',
@@ -28,6 +33,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'User.ActivationIssue': 'Issue Invite',
   'User.ActivationRevoke': 'Revoke Invite',
   'User.RotateSubscription': 'Rotate Subscription',
+  'User.Kick': 'Kick Sessions',
+  'Panel.Update': 'Panel Update',
+  'Panel.UpdateFailed': 'Panel Update Failed',
 };
 
 export const formatAuditAction = (t: TFunction, action?: string | null) => {

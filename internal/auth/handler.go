@@ -73,13 +73,15 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 		s.incrementBucket(s.rateKey(ip, username))
 		s.incrementBucket(s.ipKey(ip))
 		s.incrementBucket(s.userKey(username))
+		audit.RecordRequest(r, s.DB(), "system", "Auth.LoginFailed", "warning",
+			"Sign-in failed.", map[string]any{"target": strings.TrimSpace(username), "reason": "invalid credentials"})
 		w.Header().Set("WWW-Authenticate", "Bearer")
 		writeDetail(w, http.StatusUnauthorized, "The username or password is incorrect")
 		return
 	}
 	s.clearBucket(s.rateKey(ip, username))
 	s.clearBucket(s.userKey(username))
-	audit.Record(s.DB(), ident.Username, "Auth.Login", "info",
+	audit.RecordRequest(r, s.DB(), ident.Username, "Auth.Login", "info",
 		"Signed in.", map[string]any{"target": ident.Username, "role": ident.Type})
 	s.IssueSession(w, r, ident.Username, ident.Type)
 }

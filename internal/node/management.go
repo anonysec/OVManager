@@ -559,7 +559,7 @@ func (r nodeCreate) status() bool {
 
 // AddNodeHandler registers a new node. A node-side 409 surfaces the node's own
 // phase): country_code comes from the manual override only.
-func AddNodeHandler(req nodeCreate, db *sql.DB) (bool, string) {
+func AddNodeHandler(req nodeCreate, db *sql.DB, requestMeta ...map[string]any) (bool, string) {
 	serverCA := ""
 	if req.Cert != nil && strings.TrimSpace(*req.Cert) != "" {
 		serverCA = strings.TrimSpace(*req.Cert)
@@ -596,7 +596,13 @@ func AddNodeHandler(req nodeCreate, db *sql.DB) (bool, string) {
 	if _, err := createNode(db, req, serverCA); err != nil {
 		return false, err.Error()
 	}
-	audit.Record(db, "admin", "Node.Create", "info", fmt.Sprintf("Node added: %s (%s:%d)", req.Name, req.Address, req.port()), map[string]any{"target": req.Name, "address": req.Address, "port": req.port()})
+	meta := map[string]any{"target": req.Name, "address": req.Address, "port": req.port()}
+	if len(requestMeta) > 0 {
+		for k, v := range requestMeta[0] {
+			meta[k] = v
+		}
+	}
+	audit.Record(db, "admin", "Node.Create", "info", fmt.Sprintf("Node added: %s (%s:%d)", req.Name, req.Address, req.port()), meta)
 	return true, "Node added successfully"
 }
 
@@ -641,7 +647,7 @@ func UpdateNodeHandler(nodeID int64, req nodeCreate, db *sql.DB) (bool, string) 
 // It also cleans up the node's traffic baselines and push hashes from all users.
 // The row is snapshotted to deleted_nodes so it can be restored within
 // deletedNodeTTLSeconds (undo window, under 30 seconds).
-func DeleteNodeHandler(nodeID int64, db *sql.DB) bool {
+func DeleteNodeHandler(nodeID int64, db *sql.DB, requestMeta ...map[string]any) bool {
 	if db == nil {
 		return false
 	}
@@ -680,7 +686,13 @@ func DeleteNodeHandler(nodeID int64, db *sql.DB) bool {
 		log.Printf("node %d: drop push hashes from users: %v", nodeID, err)
 	}
 
-	audit.Record(db, "admin", "Node.Delete", "warning", fmt.Sprintf("Node deleted (ID: %d)", nodeID), map[string]any{"node_id": nodeID})
+	meta := map[string]any{"node_id": nodeID}
+	if len(requestMeta) > 0 {
+		for k, v := range requestMeta[0] {
+			meta[k] = v
+		}
+	}
+	audit.Record(db, "admin", "Node.Delete", "warning", fmt.Sprintf("Node deleted (ID: %d)", nodeID), meta)
 
 	return true
 }

@@ -87,6 +87,7 @@ func loginReq(t *testing.T, svc *Service, username, password, remote string) *ht
 	req := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Origin", "http://localhost")
+	req.Header.Set("User-Agent", "ovmanager-test")
 	req.Host = "localhost"
 	req.RemoteAddr = remote
 	w := httptest.NewRecorder()
@@ -167,5 +168,33 @@ func TestDistributedFailuresDoNotBlockOwner(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("audit record missing on success")
+	}
+}
+
+func TestFailedLoginIsAuditedWithSource(t *testing.T) {
+	t.Setenv(audit.PathEnv, filepath.Join(t.TempDir(), "audit.jsonl"))
+	d := setupAuthTestDB(t)
+	seedUser(t, d, "owner", "owner_password_456")
+	svc := NewService(d, t.TempDir())
+	w := loginReq(t, svc, "owner", "wrong_password", "203.0.113.9:12345")
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("bad login status = %d, want 401", w.Code)
+	}
+	found := false
+	for _, obj := range audit.ReadLines() {
+		if obj["action"] != "Auth.LoginFailed" {
+			continue
+		}
+		found = true
+		meta, _ := obj["meta"].(map[string]any)
+		if meta["ip"] != "203.0.113.9" {
+			t.Fatalf("failed-login ip = %v", meta["ip"])
+		}
+		if meta["user_agent"] != "ovmanager-test" {
+			t.Fatalf("failed-login user_agent = %v", meta["user_agent"])
+		}
+	}
+	if !found {
+		t.Fatal("Auth.LoginFailed audit row missing")
 	}
 }

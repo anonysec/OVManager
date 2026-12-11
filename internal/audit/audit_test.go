@@ -4,6 +4,7 @@
 package audit
 
 import (
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -77,5 +78,22 @@ func TestPathStaysOutOfHostTrail(t *testing.T) {
 	}
 	if strings.HasPrefix(p, "/var/lib/ovmanager") || strings.HasPrefix(p, "/var/log/ovmanager") {
 		t.Fatalf("test audit path points at the host trail: %q", p)
+	}
+}
+
+func TestRequestMetaCapturesSource(t *testing.T) {
+	req := httptest.NewRequest("POST", "/api/login", nil)
+	req.RemoteAddr = "203.0.113.9:4321"
+	req.Header.Set("User-Agent", "probe/1.0")
+	req.Header.Set("X-Request-ID", "req-123")
+	meta := RequestMeta(req)
+	if meta["ip"] != "203.0.113.9" {
+		t.Fatalf("ip = %v", meta["ip"])
+	}
+	if meta["user_agent"] != "probe/1.0" {
+		t.Fatalf("user_agent = %v", meta["user_agent"])
+	}
+	if meta["request_id"] != "req-123" {
+		t.Fatalf("request_id = %v", meta["request_id"])
 	}
 }

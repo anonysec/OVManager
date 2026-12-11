@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.11 — 2026-12-11
+
+- Audit log is now structured and exportable:
+  - **Severity** column and filter (info/warning/error/critical).
+  - Detail shows the message, source **IP**, **user agent**, event ID and a
+    metadata table; raw JSON stays available in a collapsible block.
+  - **Export CSV** for the filtered/sorted trail with formula-injection
+    protection.
+  - Loads the latest 500 events instead of 200.
+- Audit rows now carry request source metadata for sign-in, claim/recover,
+  user mutations, settings, node create/delete/re-pin/settings and backup
+  create/delete. Failed sign-ins and failed claims are recorded with source
+  IP/user agent.
+- Added backend tests for request metadata and failed-login auditing, plus
+  Playwright coverage for detail, severity filter and CSV export.
+
 ## 2.1.10 — 2026-12-11
 
 - Removed **Select page** entirely. The filter row now contains only filter

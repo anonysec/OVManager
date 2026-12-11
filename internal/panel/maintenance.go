@@ -149,6 +149,8 @@ func (h *Handler) backupCreate(w http.ResponseWriter, r *http.Request) {
 		return h.createPanelBackup(0, "backup")
 	}()
 	if err != nil {
+		audit.RecordRequest(r, h.Svc.DB(), panelActor(h, r), "Backup.Failed", "error",
+			"Backup failed.", map[string]any{"error": err.Error()})
 		envelope(w, false, "Backup failed: "+err.Error(), nil)
 		return
 	}
@@ -156,6 +158,8 @@ func (h *Handler) backupCreate(w http.ResponseWriter, r *http.Request) {
 		envelope(w, false, "Database file not found", nil)
 		return
 	}
+	audit.RecordRequest(r, h.Svc.DB(), panelActor(h, r), "Backup.Create", "info",
+		"Backup created.", map[string]any{"target": filepath.Base(path)})
 	envelope(w, true, "Backup created successfully",
 		map[string]any{"filename": filepath.Base(path), "path": path})
 }
@@ -196,7 +200,7 @@ func (h *Handler) backupDelete(w http.ResponseWriter, r *http.Request) {
 			envelope(w, false, "Could not delete the backup", nil)
 			return
 		}
-		audit.Record(h.Svc.DB(), panelActor(h, r), "Backup.Delete", "warning",
+		audit.RecordRequest(r, h.Svc.DB(), panelActor(h, r), "Backup.Delete", "warning",
 			"Backup deleted.", map[string]any{"target": name})
 		envelope(w, true, "Backup deleted", nil)
 		return

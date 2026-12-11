@@ -129,6 +129,8 @@ func (s *Service) handleClaimOwner(w http.ResponseWriter, r *http.Request) {
 	}
 	if !hmac.Equal([]byte(key), []byte(strings.TrimSpace(req.ClaimKey))) {
 		s.noteClaimFailure(r)
+		audit.RecordRequest(r, s.DB(), "system", "Auth.ClaimFailed", "warning",
+			"Administrator claim failed.", map[string]any{"target": strings.TrimSpace(req.Username), "reason": "invalid setup key"})
 		writeDetail(w, http.StatusUnauthorized, "That claim key is not valid")
 		return
 	}
@@ -162,7 +164,7 @@ func (s *Service) handleClaimOwner(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = os.Remove(s.claimKeyPath())
-	audit.Record(s.DB(), chosen, "Auth.Claim", "warning",
+	audit.RecordRequest(r, s.DB(), chosen, "Auth.Claim", "warning",
 		"Panel claimed.", map[string]any{"target": chosen})
 	s.IssueSession(w, r, chosen, "admin")
 }
@@ -181,6 +183,8 @@ func (s *Service) recoverOwner(w http.ResponseWriter, r *http.Request, req claim
 	}
 	if !hmac.Equal([]byte(key), []byte(strings.TrimSpace(req.ClaimKey))) {
 		s.noteClaimFailure(r)
+		audit.RecordRequest(r, s.DB(), "system", "Auth.ClaimFailed", "warning",
+			"Administrator recovery failed.", map[string]any{"target": strings.TrimSpace(req.Username), "reason": "invalid setup key"})
 		writeDetail(w, http.StatusUnauthorized, "That setup key is not valid")
 		return
 	}
@@ -213,7 +217,7 @@ func (s *Service) recoverOwner(w http.ResponseWriter, r *http.Request, req claim
 		s.RevokeUserSessions(chosen)
 	}
 	_ = os.Remove(s.claimKeyPath())
-	audit.Record(s.DB(), chosen, "Auth.Recover", "warning",
+	audit.RecordRequest(r, s.DB(), chosen, "Auth.Recover", "warning",
 		"Administrator credentials reset with a fresh setup key.", map[string]any{"target": chosen})
 	s.IssueSession(w, r, chosen, "admin")
 }
