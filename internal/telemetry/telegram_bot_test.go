@@ -825,3 +825,37 @@ func TestBotRotateReportsWriteFailure(t *testing.T) {
 		t.Fatalf("reply = %q", got)
 	}
 }
+
+func TestBotCallbackExtDaysExtends(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	// alice starts at expiry 2030-01-01; the +7d button must extend her by a week.
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "ext:days:u-aaa:7", "cb-extdays")
+	var expiry string
+	if err := conn.QueryRow(`SELECT expiry_date FROM User WHERE uuid='u-aaa'`).Scan(&expiry); err != nil {
+		t.Fatal(err)
+	}
+	if expiry != "2030-01-08" {
+		t.Fatalf("expiry after +7d = %s, want 2030-01-08 (sent=%v)", expiry, st.texts())
+	}
+	if len(st.texts()) == 0 || !strings.Contains(st.texts()[len(st.texts())-1], "Extended") {
+		t.Fatalf("reply = %v", st.texts())
+	}
+}
+
+func TestBotCallbackUserRowOpensDetail(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "u:u-aaa", "cb-row")
+	if len(st.sent) == 0 {
+		t.Fatal("user-row tap replied nothing")
+	}
+	joined := strings.Join(st.texts(), "\n")
+	if !strings.Contains(joined, "alice") {
+		t.Fatalf("detail reply = %q", joined)
+	}
+	markup := fmt.Sprint(st.sent[len(st.sent)-1]["reply_markup"])
+	if !strings.Contains(markup, "u:toggle:u-aaa") {
+		t.Fatalf("detail keyboard = %v", markup)
+	}
+}

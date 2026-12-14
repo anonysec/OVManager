@@ -1069,7 +1069,8 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 		return
 	}
 	// Guided extend: tapping a user row shows day shortcuts.
-	if strings.HasPrefix(data, "ext:") {
+	// ext:days: must not match here — it is handled below.
+	if strings.HasPrefix(data, "ext:") && !strings.HasPrefix(data, "ext:days:") {
 		uuid := strings.TrimPrefix(data, "ext:")
 		u, err := userByUUID(db, uuid)
 		if err != nil {

@@ -576,6 +576,16 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 		cmdAudit(m)
 	case strings.HasPrefix(data, "u:"):
 		parts := strings.Split(data, ":")
+		if len(parts) == 2 {
+			// Plain user-row tap (and delete-confirm Cancel): open the detail view.
+			u, err := tgFindUser(db, parts[1])
+			if err != nil {
+				m.reply("⚠️ User not found.", ownerMenuBackKB())
+				return true
+			}
+			m.reply(tgUserDetail(u), tgUserKeyboard(u))
+			return true
+		}
 		if len(parts) < 3 {
 			return true
 		}
