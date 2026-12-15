@@ -540,7 +540,7 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 	// who tapped, not by the chat, then send admin output privately.
 	adminUser := tgIsAdmin(db, fromID) || (fromID == 0 && tgIsAdmin(db, chatID))
 	// Admin-only namespaces. A non-admin gets no mutation path.
-	adminAction := strings.HasPrefix(data, "u:") || strings.HasPrefix(data, "n:") || strings.HasPrefix(data, "users:") ||
+	adminAction := strings.HasPrefix(data, "u:") || strings.HasPrefix(data, "n:") || strings.HasPrefix(data, "users:") || strings.HasPrefix(data, "ext:") ||
 		data == "dash" || data == "backup" || data == "backup:run" || data == "newhelp" || data == "settings" || data == "top" || data == "backups" || data == "audit"
 	if adminAction && !adminUser {
 		tgAnswerCallback(token, callbackID, "Admin only")
@@ -574,6 +574,46 @@ func tgHandleAdminCallback(db *sql.DB, token string, ownerID, chatID, fromID int
 		cmdBackups(m)
 	case data == "audit":
 		cmdAudit(m)
+	case strings.HasPrefix(data, "ext:days:"):
+		parts := strings.Split(data, ":")
+		if len(parts) != 4 {
+			return true
+		}
+		u, err := tgFindUser(db, parts[2])
+		if err != nil {
+			m.reply("⚠️ User not found.", ownerMenuBackKB())
+			return true
+		}
+		if !tgMarkExtDays(chatID, data) {
+			m.reply("ℹ️ Already applied.", ownerMenuBackKB())
+			return true
+		}
+		days, _ := strconv.Atoi(parts[3])
+		newExpiry := time.Now().UTC().AddDate(0, 0, days)
+		if u.Expiry.Valid && u.Expiry.String != "" {
+			if cur, err := time.Parse("2006-01-02", u.Expiry.String); err == nil && cur.After(time.Now()) {
+				newExpiry = cur.AddDate(0, 0, days)
+			}
+		}
+		expiryStr := newExpiry.Format("2006-01-02")
+		if _, err := db.Exec(`UPDATE User SET expiry_date = ? WHERE uuid = ?`, expiryStr, u.UUID); err != nil {
+			m.reply("❌ Could not extend this user.", ownerMenuBackKB())
+			return true
+		}
+		audit.Record(db, "telegram-bot", "User.Extend", "info", "Extended via Telegram.", map[string]any{"target": u.Name, "days": days})
+		m.reply("✅ Extended <b>"+tgEsc(u.Name)+"</b>\n\nExpires "+expiryStr, ownerMenuBackKB())
+	case strings.HasPrefix(data, "ext:"):
+		uuid := strings.TrimPrefix(data, "ext:")
+		u, err := tgFindUser(db, uuid)
+		if err != nil {
+			m.reply("⚠️ User not found.", ownerMenuBackKB())
+			return true
+		}
+		kbd := map[string]any{"inline_keyboard": [][]map[string]any{
+			{{"text": "+7 days", "callback_data": "ext:days:" + uuid + ":7"}, {"text": "+30 days", "callback_data": "ext:days:" + uuid + ":30"}},
+			{{"text": "+90 days", "callback_data": "ext:days:" + uuid + ":90"}, {"text": "Cancel", "callback_data": "list"}},
+		}}
+		m.reply("✏️ <b>Extend "+tgEsc(u.Name)+"</b>\n\nChoose duration:", kbd)
 	case strings.HasPrefix(data, "u:"):
 		parts := strings.Split(data, ":")
 		if len(parts) == 2 {

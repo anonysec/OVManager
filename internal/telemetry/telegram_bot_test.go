@@ -239,7 +239,7 @@ func TestTgPollHandlesUpdate(t *testing.T) {
 		Type string `json:"type"`
 	}{ID: 42, Type: "private"}
 	st := startStub(t, []tgUpdate{*msg})
-	if n := tgPollOnceCtx(context.Background(), conn, "tok", 999); n != 1 {
+	if n, err := tgPollOnceCtx(context.Background(), conn, "tok", 999); err != nil || n != 1 {
 		t.Fatalf("handled %d, want 1", n)
 	}
 	if len(st.sent) == 0 {
@@ -974,5 +974,14 @@ func TestBotCallbackDeleteUndoFlow(t *testing.T) {
 	tgExecutePendingDelete(999, "tok", pend)
 	if count() != 1 {
 		t.Fatalf("queued delete hook calls = %d, want 1", count())
+	}
+}
+
+func TestTgPollBackoff(t *testing.T) {
+	cases := map[int]time.Duration{0: 0, 1: time.Second, 2: 2 * time.Second, 3: 4 * time.Second, 5: 16 * time.Second, 6: 30 * time.Second, 100: 30 * time.Second}
+	for in, want := range cases {
+		if got := tgPollBackoff(in); got != want {
+			t.Errorf("tgPollBackoff(%d) = %v, want %v", in, got, want)
+		}
 	}
 }

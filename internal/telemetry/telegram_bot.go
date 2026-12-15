@@ -1030,7 +1030,21 @@ func tgHandleEditedText(db *sql.DB, token string, ownerID, chatID int64, text, c
 	TgHandleTextWithType(db, token, ownerID, chatID, text, chatType)
 }
 
-func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64) int {
+// tgPollBackoff returns the delay before the next poll after consecutive
+// failures: 1s doubling to a 30s cap. The 50s long-poll normally blocks, so
+// this only governs fast error returns (network down, revoked token).
+func tgPollBackoff(consecutive int) time.Duration {
+	if consecutive <= 0 {
+		return 0
+	}
+	d := time.Second << min(consecutive-1, 5)
+	if d > 30*time.Second {
+		d = 30 * time.Second
+	}
+	return d
+}
+
+func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64) (int, error) {
 	offset := tgLastUpdate(db) + 1
 	u := fmt.Sprintf("%s/bot%s/getUpdates", telegramAPIBase, token)
 	q := url.Values{}
@@ -1039,19 +1053,19 @@ func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64)
 	reqURL := u + "?" + q.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
-		return 0
+		return 0, err
 	}
 	resp, err := telegramClient.Do(req)
 	if err != nil {
-		return 0
+		return 0, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return 0
+		return 0, fmt.Errorf("telegram poll status %d", resp.StatusCode)
 	}
 	var out tgPollResult
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
-		return 0
+		return 0, err
 	}
 	handled := 0
 	for _, up := range out.Result {
@@ -1079,7 +1093,7 @@ func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64)
 		}
 		handled++
 	}
-	return handled
+	return handled, nil
 }
 
 var tgExtDaysSeen sync.Map // "chatID|data" -> time.Time of last applied extend tap
@@ -1114,56 +1128,6 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 		return
 	}
 	tgAnswerCallback(token, callbackID, "")
-	m := &msgCtx{db: db, token: token, ownerID: ownerID, chatID: chatID, messageID: mid}
-	if strings.HasPrefix(data, "ext:") && !tgIsAdmin(db, chatID) {
-		return
-	}
-	// Guided extend: tapping a user row shows day shortcuts.
-	// ext:days: must not match here — it is handled below.
-	if strings.HasPrefix(data, "ext:") && !strings.HasPrefix(data, "ext:days:") {
-		uuid := strings.TrimPrefix(data, "ext:")
-		u, err := userByUUID(db, uuid)
-		if err != nil {
-			m.reply("⚠️ User not found.", ownerMenuKB())
-			return
-		}
-		kbd := map[string]any{"inline_keyboard": [][]map[string]any{
-			{{"text": "+7 days", "callback_data": "ext:days:" + uuid + ":7"}, {"text": "+30 days", "callback_data": "ext:days:" + uuid + ":30"}},
-			{{"text": "+90 days", "callback_data": "ext:days:" + uuid + ":90"}, {"text": "Cancel", "callback_data": "list"}},
-		}}
-		m.reply("✏️ <b>Extend "+html.EscapeString(u.Name)+"</b>\n\nChoose duration:", kbd)
-		return
-	}
-	if strings.HasPrefix(data, "ext:days:") {
-		parts := strings.Split(data, ":")
-		if len(parts) != 4 {
-			return
-		}
-		u, err := userByUUID(db, parts[2])
-		if err != nil {
-			m.reply("⚠️ User not found.", ownerMenuKB())
-			return
-		}
-		if !tgMarkExtDays(chatID, data) {
-			m.reply("ℹ️ Already applied.", ownerMenuKB())
-			return
-		}
-		days, _ := strconv.Atoi(parts[3])
-		newExpiry := time.Now().UTC().AddDate(0, 0, days)
-		if u.Expiry.Valid && u.Expiry.String != "" {
-			if cur, err := time.Parse("2006-01-02", u.Expiry.String); err == nil && cur.After(time.Now()) {
-				newExpiry = cur.AddDate(0, 0, days)
-			}
-		}
-		expiryStr := newExpiry.Format("2006-01-02")
-		if _, err := db.Exec(`UPDATE User SET expiry_date = ? WHERE uuid = ?`, expiryStr, u.UUID); err != nil {
-			m.reply("❌ Could not extend this user.", ownerMenuKB())
-			return
-		}
-		audit.Record(db, "telegram-bot", "User.Extend", "info", "Extended via Telegram.", map[string]any{"target": u.Name, "days": days})
-		m.reply("✅ Extended <b>"+html.EscapeString(u.Name)+"</b>\n\nExpires "+expiryStr, ownerMenuKB())
-		return
-	}
 	var cmdText string
 	switch data {
 	case "me":
@@ -1266,9 +1230,31 @@ func tgBotLoop(getDB func() *sql.DB, ctx context.Context, changed <-chan struct{
 			}
 			tgSetMyCommands(token, tgAdminIDs(db))
 		}
+		pollErrs := 0
+	pollLoop:
 		for {
 			db = getDB()
-			tgPollOnceCtx(ctx, db, token, ownerID)
+			_, perr := tgPollOnceCtx(ctx, db, token, ownerID)
+			if perr != nil && ctx.Err() == nil {
+				pollErrs++
+				if pollErrs == 1 || pollErrs%10 == 0 {
+					log.Printf("telegram: poll failed (attempt %d): %v", pollErrs, perr)
+				}
+				select {
+				case <-ctx.Done():
+					return
+				case <-changed:
+					db = getDB()
+					token, ownerID, ok = tgBotToken(db)
+					pollErrs = 0
+				case <-time.After(tgPollBackoff(pollErrs)):
+				}
+				if !ok {
+					break pollLoop
+				}
+				continue
+			}
+			pollErrs = 0
 			select {
 			case <-ctx.Done():
 				return
