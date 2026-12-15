@@ -27,26 +27,31 @@ type tgPendingDelete struct {
 	id   int64
 	name string
 	uuid string
+	run  func() error
 }
 
 var tgPendingDeletes sync.Map // chatID -> *tgPendingDelete
 
 func tgQueueDelete(chatID int64, token, kind string, id int64, uuid, name string, run func() error) {
 	tgCancelDelete(chatID)
-	p := &tgPendingDelete{kind: kind, id: id, uuid: uuid, name: name}
+	p := &tgPendingDelete{kind: kind, id: id, uuid: uuid, name: name, run: run}
 	tgPendingDeletes.Store(chatID, p)
-	time.AfterFunc(tgUndoWindow, func() {
-		cur, ok := tgPendingDeletes.Load(chatID)
-		if !ok || cur != p {
-			return
-		}
-		tgPendingDeletes.Delete(chatID)
-		if err := run(); err != nil {
-			tgSend(token, chatID, "❌ Delete failed for <b>"+tgEsc(name)+"</b>: "+tgEsc(err.Error()))
-			return
-		}
-		tgSend(token, chatID, "🗑 Deleted <b>"+tgEsc(name)+"</b>.")
-	})
+	time.AfterFunc(tgUndoWindow, func() { tgExecutePendingDelete(chatID, token, p) })
+}
+
+// tgExecutePendingDelete runs a queued delete unless it was cancelled or
+// replaced. The timer calls it when the undo window expires.
+func tgExecutePendingDelete(chatID int64, token string, p *tgPendingDelete) {
+	cur, ok := tgPendingDeletes.Load(chatID)
+	if !ok || cur != p {
+		return
+	}
+	tgPendingDeletes.Delete(chatID)
+	if err := p.run(); err != nil {
+		tgSend(token, chatID, "❌ Delete failed for <b>"+tgEsc(p.name)+"</b>: "+tgEsc(err.Error()))
+		return
+	}
+	tgSend(token, chatID, "🗑 Deleted <b>"+tgEsc(p.name)+"</b>.")
 }
 
 func tgCancelDelete(chatID int64) bool {

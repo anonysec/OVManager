@@ -635,6 +635,12 @@ func cmdOVPN(m *msgCtx) {
 func cmdNodes(m *msgCtx) {
 	db, chatID := m.db, m.chatID
 	isAdmin := tgIsAdmin(db, chatID)
+	if !isAdmin {
+		if u, err := userByChat(db, chatID); err != nil || u == nil {
+			m.reply("👋 Send /start <token> to link your account.\n\nNeed help? Ask your operator.", retryKB())
+			return
+		}
+	}
 	backKB := singleBackKB("dash")
 	if !isAdmin {
 		backKB = singleBackKB("me")
@@ -1003,6 +1009,27 @@ func redeemActivation(ctx context.Context, db *sql.DB, token string, chatID int6
 	return result, nil
 }
 
+// tgMutationCommands have side effects; an edited message must never re-apply
+// them (editing "/extend ..." would otherwise add the days again).
+var tgMutationCommands = map[string]bool{
+	"/new": true, "/create": true, "/invite": true, "/activate": true,
+	"/revoke": true, "/rotate": true, "/extend": true, "/set": true, "/backup": true,
+}
+
+// tgHandleEditedText routes edited messages: read-only commands pass through,
+// mutation commands are refused instead of re-executed.
+func tgHandleEditedText(db *sql.DB, token string, ownerID, chatID int64, text, chatType string) {
+	cmd, _, _ := strings.Cut(strings.TrimSpace(text), " ")
+	if i := strings.Index(cmd, "@"); i > 0 {
+		cmd = cmd[:i]
+	}
+	if tgMutationCommands[cmd] {
+		tgSend(token, chatID, "ℹ️ Edited action commands are ignored — send it as a new message.")
+		return
+	}
+	TgHandleTextWithType(db, token, ownerID, chatID, text, chatType)
+}
+
 func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64) int {
 	offset := tgLastUpdate(db) + 1
 	u := fmt.Sprintf("%s/bot%s/getUpdates", telegramAPIBase, token)
@@ -1043,7 +1070,7 @@ func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64)
 			}
 			TgHandleCallbackQuery(db, token, ownerID, chatID, senderID, up.CallbackQuery.Data, up.CallbackQuery.ID, messageID)
 		} else if up.EditedMessage != nil && up.EditedMessage.Chat != nil {
-			TgHandleTextWithType(db, token, ownerID, up.EditedMessage.Chat.ID, up.EditedMessage.Text, up.EditedMessage.Chat.Type)
+			tgHandleEditedText(db, token, ownerID, up.EditedMessage.Chat.ID, up.EditedMessage.Text, up.EditedMessage.Chat.Type)
 		} else if up.Message != nil && up.Message.Chat != nil {
 			TgHandleTextWithType(db, token, ownerID, up.Message.Chat.ID, up.Message.Text, up.Message.Chat.Type)
 		}
@@ -1053,6 +1080,29 @@ func tgPollOnceCtx(ctx context.Context, db *sql.DB, token string, ownerID int64)
 		handled++
 	}
 	return handled
+}
+
+var tgExtDaysSeen sync.Map // "chatID|data" -> time.Time of last applied extend tap
+
+// tgMarkExtDays reports the first application of an ext:days tap; rapid
+// repeats (double-tap before the keyboard edit lands) are refused so the
+// days never apply twice.
+func tgMarkExtDays(chatID int64, data string) bool {
+	key := strconv.FormatInt(chatID, 10) + "|" + data
+	now := time.Now()
+	tgExtDaysSeen.Range(func(k, v any) bool {
+		if ts, ok := v.(time.Time); ok && now.Sub(ts) >= 10*time.Second {
+			tgExtDaysSeen.Delete(k)
+		}
+		return true
+	})
+	if v, ok := tgExtDaysSeen.Load(key); ok {
+		if ts, ok2 := v.(time.Time); ok2 && now.Sub(ts) < 10*time.Second {
+			return false
+		}
+	}
+	tgExtDaysSeen.Store(key, now)
+	return true
 }
 
 func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int64, data, callbackID string, messageID ...int) {
@@ -1092,6 +1142,10 @@ func TgHandleCallbackQuery(db *sql.DB, token string, ownerID, chatID, fromID int
 		u, err := userByUUID(db, parts[2])
 		if err != nil {
 			m.reply("⚠️ User not found.", ownerMenuKB())
+			return
+		}
+		if !tgMarkExtDays(chatID, data) {
+			m.reply("ℹ️ Already applied.", ownerMenuKB())
 			return
 		}
 		days, _ := strconv.Atoi(parts[3])

@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -826,7 +827,12 @@ func TestBotRotateReportsWriteFailure(t *testing.T) {
 	}
 }
 
+func resetExtDaysSeen() {
+	tgExtDaysSeen.Range(func(k, v any) bool { tgExtDaysSeen.Delete(k); return true })
+}
+
 func TestBotCallbackExtDaysExtends(t *testing.T) {
+	resetExtDaysSeen()
 	conn := newBotDB(t)
 	st := startStub(t, nil)
 	// alice starts at expiry 2030-01-01; the +7d button must extend her by a week.
@@ -857,5 +863,116 @@ func TestBotCallbackUserRowOpensDetail(t *testing.T) {
 	markup := fmt.Sprint(st.sent[len(st.sent)-1]["reply_markup"])
 	if !strings.Contains(markup, "u:toggle:u-aaa") {
 		t.Fatalf("detail keyboard = %v", markup)
+	}
+}
+
+func TestBotEditedMutationIgnored(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	tgHandleEditedText(conn, "tok", 999, 999, "/extend u-aaa 7", "private")
+	var expiry string
+	_ = conn.QueryRow(`SELECT expiry_date FROM User WHERE uuid='u-aaa'`).Scan(&expiry)
+	if expiry != "2030-01-01" {
+		t.Fatalf("edited /extend mutated expiry to %s", expiry)
+	}
+	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Edited action commands are ignored") {
+		t.Fatalf("edited reply = %v", st.texts())
+	}
+	// Read-only edited commands still pass through.
+	st.sent = nil
+	tgHandleEditedText(conn, "tok", 999, 999, "/me", "private")
+	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Not linked") {
+		t.Fatalf("edited /me reply = %v", st.texts())
+	}
+}
+
+func TestBotNodesStrangerGated(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	_, _ = conn.Exec(`INSERT INTO Node (id, name, status) VALUES (1, 'secret-node', 1)`)
+	TgHandleTextWithType(conn, "tok", 999, 42, "/nodes", "private")
+	joined := strings.Join(st.texts(), "\n")
+	if strings.Contains(joined, "secret-node") || strings.Contains(joined, "online") {
+		t.Fatalf("stranger saw nodes: %q", joined)
+	}
+	// The linked customer still sees node status.
+	_, _ = conn.Exec(`UPDATE User SET telegram_chat_id = 42 WHERE uuid = 'u-aaa'`)
+	st.sent = nil
+	TgHandleTextWithType(conn, "tok", 999, 42, "/nodes", "private")
+	if !strings.Contains(strings.Join(st.texts(), "\n"), "secret-node") {
+		t.Fatalf("linked customer nodes = %v", st.texts())
+	}
+}
+
+func TestBotCallbackExtDaysDoubleTap(t *testing.T) {
+	resetExtDaysSeen()
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	data := "ext:days:u-aaa:7"
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, data, "cb-tap1")
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, data, "cb-tap2")
+	var expiry string
+	_ = conn.QueryRow(`SELECT expiry_date FROM User WHERE uuid='u-aaa'`).Scan(&expiry)
+	if expiry != "2030-01-08" {
+		t.Fatalf("expiry after double tap = %s, want single +7d (2030-01-08)", expiry)
+	}
+	if !strings.Contains(st.texts()[len(st.texts())-1], "Already applied") {
+		t.Fatalf("second reply = %v", st.texts())
+	}
+}
+
+func TestBotCallbackKickAndBackupRun(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "u:kick:u-aaa", "cb-kick")
+	if !strings.Contains(strings.Join(st.texts(), "\n"), "Kicked 0 session") {
+		t.Fatalf("kick reply = %v", st.texts())
+	}
+	oldBackup := TgAdminBackup
+	TgAdminBackup = func() (string, error) { return "/var/backups/panel/test.tar.gz", nil }
+	t.Cleanup(func() { TgAdminBackup = oldBackup })
+	st.sent = nil
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "backup:run", "cb-backup")
+	if !strings.Contains(strings.Join(st.texts(), "\n"), "Backup created") {
+		t.Fatalf("backup reply = %v", st.texts())
+	}
+}
+
+func TestBotCallbackDeleteUndoFlow(t *testing.T) {
+	conn := newBotDB(t)
+	st := startStub(t, nil)
+	var mu sync.Mutex
+	var deleted []int64
+	oldHook, oldWindow := TgAdminDeleteUser, tgUndoWindow
+	TgAdminDeleteUser = func(_ *sql.DB, id int64) error {
+		mu.Lock()
+		defer mu.Unlock()
+		deleted = append(deleted, id)
+		return nil
+	}
+	tgUndoWindow = 40 * time.Millisecond
+	t.Cleanup(func() { TgAdminDeleteUser = oldHook; tgUndoWindow = oldWindow })
+	count := func() int { mu.Lock(); defer mu.Unlock(); return len(deleted) }
+
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "u:del:u-aaa", "cb-del")
+	if !strings.Contains(strings.Join(st.texts(), "\n"), "Delete") {
+		t.Fatalf("confirm reply = %v", st.texts())
+	}
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "u:delok:u-aaa", "cb-delok")
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "u:undel:u-aaa", "cb-undel")
+	if count() != 0 {
+		t.Fatalf("undo failed, hook called %d times", count())
+	}
+	// Without undo, the queued delete executes when the window expires
+	// (driven synchronously here; the timer calls the same function).
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "u:delok:u-aaa", "cb-delok2")
+	v, ok := tgPendingDeletes.Load(int64(999))
+	if !ok {
+		t.Fatal("no pending delete queued")
+	}
+	pend, _ := v.(*tgPendingDelete)
+	tgExecutePendingDelete(999, "tok", pend)
+	if count() != 1 {
+		t.Fatalf("queued delete hook calls = %d, want 1", count())
 	}
 }
