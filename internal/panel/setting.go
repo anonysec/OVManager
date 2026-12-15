@@ -1,7 +1,6 @@
 package panel
 
 import (
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -131,8 +130,7 @@ func (h *Handler) getSettings(w http.ResponseWriter, r *http.Request) {
 		"default_traffic_gb":        orDefault(s.num("default_traffic_gb", 100), 100),
 		"default_max_users":         s.numOrNull("default_max_users"),
 		"offsite_backup_target":     s.strOr("offsite_backup_target"),
-		"owner_telegram_id":         s.numOrNull("owner_telegram_id"),
-		"telegram_admin_ids":        telegramAdminIDsCSV(h.Svc.DB()),
+		"admin_telegram_id":         s.numOrNull("owner_telegram_id"),
 		"urlpath":                   urlpath,
 		"panel_domain":              s.nullStr("panel_domain"),
 		"sub_profile_title":         s.strOr("sub_profile_title"),
@@ -321,7 +319,7 @@ type botConfigUpdate struct {
 	DefaultTrafficGB      *int    `json:"default_traffic_gb"`
 	DefaultMaxUsers       *int    `json:"default_max_users"`
 	OffsiteBackupTarget   *string `json:"offsite_backup_target"`
-	OwnerTelegramID       *int    `json:"owner_telegram_id"`
+	AdminTelegramID       *int    `json:"admin_telegram_id"`
 	NotifyExpiry          *bool   `json:"notify_expiry"`
 	NotifyNodeDown        *bool   `json:"notify_node_down"`
 	AlertUsageEnabled     *bool   `json:"alert_usage_enabled"`
@@ -335,7 +333,6 @@ type botConfigUpdate struct {
 	AutoBackupTime        *string `json:"auto_backup_time"`
 	AutoBackupKeep        *int    `json:"auto_backup_keep"`
 	TelegramBackupEnabled *bool   `json:"telegram_backup_enabled"`
-	TelegramAdminIDs      *string `json:"telegram_admin_ids"`
 }
 
 // encryptBotToken is a seam for the failure path.
@@ -352,7 +349,7 @@ var botConfigColumns = []struct {
 	{"default_traffic_gb", "default_traffic_gb", func(p botConfigUpdate) (any, bool) { return intOrNil(p.DefaultTrafficGB) }},
 	{"default_max_users", "default_max_users", func(p botConfigUpdate) (any, bool) { return intOrNil(p.DefaultMaxUsers) }},
 	{"offsite_backup_target", "offsite_backup_target", func(p botConfigUpdate) (any, bool) { return strOrNil(p.OffsiteBackupTarget) }},
-	{"owner_telegram_id", "owner_telegram_id", func(p botConfigUpdate) (any, bool) { return intOrNil(p.OwnerTelegramID) }},
+	{"admin_telegram_id", "owner_telegram_id", func(p botConfigUpdate) (any, bool) { return intOrNil(p.AdminTelegramID) }},
 	{"notify_expiry", "notify_expiry", func(p botConfigUpdate) (any, bool) { return boolOrNil(p.NotifyExpiry) }},
 	{"notify_node_down", "notify_node_down", func(p botConfigUpdate) (any, bool) { return boolOrNil(p.NotifyNodeDown) }},
 	{"alert_usage_enabled", "alert_usage_enabled", func(p botConfigUpdate) (any, bool) { return boolOrNil(p.AlertUsageEnabled) }},
@@ -455,26 +452,17 @@ func (h *Handler) updateBotConfig(w http.ResponseWriter, r *http.Request) {
 		if payload.BotToken != nil && strings.TrimSpace(*payload.BotToken) != "" {
 			token = strings.TrimSpace(*payload.BotToken)
 		}
-		ownerID := current.numOrNull("owner_telegram_id")
-		if payload.OwnerTelegramID != nil {
-			ownerID = *payload.OwnerTelegramID
+		adminID := current.numOrNull("owner_telegram_id")
+		if payload.AdminTelegramID != nil {
+			adminID = *payload.AdminTelegramID
 		}
-		if token == "" || ownerID == nil {
+		if token == "" || adminID == nil {
 			envelope(w, false,
-				"Configure the Telegram bot token and primary chat before enabling Telegram backups", nil)
+				"Configure the Telegram bot token and admin chat before enabling Telegram backups", nil)
 			return
 		}
 	}
 
-	var telegramAdminIDs []int64
-	if payload.TelegramAdminIDs != nil {
-		ids, err := parseTelegramAdminIDs(*payload.TelegramAdminIDs)
-		if err != nil {
-			envelope(w, false, err.Error(), nil)
-			return
-		}
-		telegramAdminIDs = ids
-	}
 	updates := map[string]any{}
 	// Encrypt the token before any column is written, so a failure aborts the
 	// update instead of clearing a working token and reporting success.
@@ -499,12 +487,6 @@ func (h *Handler) updateBotConfig(w http.ResponseWriter, r *http.Request) {
 		envelope(w, false, "Bot config update failed", nil)
 		return
 	}
-	if payload.TelegramAdminIDs != nil {
-		if err := replaceTelegramAdminIDs(h.Svc.DB(), telegramAdminIDs); err != nil {
-			envelope(w, false, "Telegram accounts update failed", nil)
-			return
-		}
-	}
 	telemetry.NotifyBotSettingsChanged()
 
 	s := h.settings()
@@ -514,8 +496,7 @@ func (h *Handler) updateBotConfig(w http.ResponseWriter, r *http.Request) {
 		"default_days":              s.numOrNull("default_days"),
 		"default_traffic_gb":        s.numOrNull("default_traffic_gb"),
 		"default_max_users":         s.numOrNull("default_max_users"),
-		"owner_telegram_id":         s.numOrNull("owner_telegram_id"),
-		"telegram_admin_ids":        telegramAdminIDsCSV(h.Svc.DB()),
+		"admin_telegram_id":         s.numOrNull("owner_telegram_id"),
 		"notify_expiry":             s.boolean("notify_expiry", true),
 		"notify_node_down":          s.boolean("notify_node_down", true),
 		"auto_backup_enabled":       s.boolean("auto_backup_enabled", false),
@@ -709,58 +690,4 @@ func sign(v float64) float64 {
 		return -1
 	}
 	return 1
-}
-
-func telegramAdminIDsCSV(db *sql.DB) string {
-	rows, err := db.Query(`SELECT chat_id FROM TelegramAdmin ORDER BY added_at, chat_id`)
-	if err != nil {
-		return ""
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id int64
-		if rows.Scan(&id) == nil && id > 0 {
-			ids = append(ids, strconv.FormatInt(id, 10))
-		}
-	}
-	return strings.Join(ids, ",")
-}
-
-func parseTelegramAdminIDs(raw string) ([]int64, error) {
-	fields := strings.FieldsFunc(raw, func(r rune) bool { return r == ',' || r == ' ' || r == ';' || r == '\n' || r == '\t' })
-	seen := map[int64]bool{}
-	ids := make([]int64, 0, len(fields))
-	for _, f := range fields {
-		id, err := strconv.ParseInt(strings.TrimSpace(f), 10, 64)
-		if err != nil || id <= 0 {
-			return nil, fmt.Errorf("telegram chat IDs must be positive numeric IDs")
-		}
-		if !seen[id] {
-			seen[id] = true
-			ids = append(ids, id)
-		}
-	}
-	if len(ids) > 20 {
-		return nil, fmt.Errorf("at most 20 Telegram accounts are allowed")
-	}
-	return ids, nil
-}
-
-func replaceTelegramAdminIDs(db *sql.DB, ids []int64) error {
-	tx, err := db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if _, err := tx.Exec(`DELETE FROM TelegramAdmin`); err != nil {
-		return err
-	}
-	now := float64(time.Now().Unix())
-	for _, id := range ids {
-		if _, err := tx.Exec(`INSERT INTO TelegramAdmin (chat_id, label, added_at) VALUES (?, '', ?)`, id, now); err != nil {
-			return err
-		}
-	}
-	return tx.Commit()
 }

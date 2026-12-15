@@ -37,7 +37,7 @@ const settings = {
   subscription_url_prefix: '',
   timezone: 'UTC',
   bot_enabled: false,
-  owner_telegram_id: null,
+  admin_telegram_id: null,
   default_days: 30,
   default_traffic_gb: 100,
   default_max_users: 1,

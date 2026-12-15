@@ -18,7 +18,7 @@ import TelegramSection from './TelegramSection';
 const shared = {
   loading: false,
   error: false,
-  data: { bot_enabled: false, owner_telegram_id: 123, telegram_admin_ids: '456', bot_token: '••1234' },
+  data: { bot_enabled: false, admin_telegram_id: 123, bot_token: '••1234' },
   reload: vi.fn(),
 };
 
@@ -27,29 +27,30 @@ beforeEach(() => {
   (apiClient.put as any).mockResolvedValue({ data: { success: true, data: {} } });
 });
 
-describe('TelegramSection chat IDs', () => {
-  it('shows the primary and linked Telegram IDs in one field', () => {
+describe('TelegramSection admin chat ID', () => {
+  it('shows the single admin chat ID in one field', () => {
     render(<ToastProvider><TelegramSection shared={shared} /></ToastProvider>);
-    expect((screen.getByLabelText('Chat IDs') as HTMLInputElement).value).toBe('123, 456');
-    expect(screen.queryByLabelText('Additional Telegram admins')).toBeNull();
+    expect((screen.getByLabelText('Admin Chat ID') as HTMLInputElement).value).toBe('123');
   });
 
-  it('saves the first ID as owner and the rest as admins', async () => {
+  it('saves the single admin chat ID', async () => {
     render(<ToastProvider><TelegramSection shared={shared} /></ToastProvider>);
-    fireEvent.change(screen.getByLabelText('Chat IDs'), { target: { value: '123, 456, 789' } });
+    fireEvent.change(screen.getByLabelText('Admin Chat ID'), { target: { value: '456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(apiClient.put).toHaveBeenCalled());
     expect(apiClient.put).toHaveBeenCalledWith('/server/settings/bot', expect.objectContaining({
-      owner_telegram_id: 123,
-      telegram_admin_ids: '456,789',
+      admin_telegram_id: 456,
     }));
+    const payload = (apiClient.put as any).mock.calls[0][1];
+    expect(payload).not.toHaveProperty('telegram_admin_ids');
+    expect(payload).not.toHaveProperty('owner_telegram_id');
   });
 
-  it('rejects non-numeric IDs before calling the API', async () => {
+  it('rejects a non-numeric admin chat ID before calling the API', async () => {
     render(<ToastProvider><TelegramSection shared={shared} /></ToastProvider>);
-    fireEvent.change(screen.getByLabelText('Chat IDs'), { target: { value: '123, nope' } });
+    fireEvent.change(screen.getByLabelText('Admin Chat ID'), { target: { value: 'nope' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Chat IDs must be numbers separated by commas.')).toBeTruthy();
+    expect(await screen.findByText('Admin Chat ID must be a number.')).toBeTruthy();
     expect(apiClient.put).not.toHaveBeenCalled();
   });
 });

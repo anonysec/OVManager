@@ -32,7 +32,6 @@ CREATE TABLE Setting (id INTEGER PRIMARY KEY, bot_token VARCHAR, bot_enabled BOO
 CREATE TABLE User (id INTEGER PRIMARY KEY, uuid VARCHAR, sub_token VARCHAR DEFAULT '', name VARCHAR, total BIGINT, used BIGINT, last_node_usage BIGINT DEFAULT 0, node_usage VARCHAR DEFAULT '{}', expiry_date VARCHAR, is_active BOOLEAN DEFAULT 1, max_logins INTEGER DEFAULT 1, telegram_chat_id INTEGER, activation_token_hash VARCHAR(64), activation_token_expires_at REAL);
 CREATE TABLE Node (id INTEGER PRIMARY KEY, name VARCHAR, address VARCHAR, tunnel_address VARCHAR DEFAULT '', protocol VARCHAR DEFAULT 'tcp', ovpn_port INTEGER DEFAULT 1194, port INTEGER DEFAULT 2083, key VARCHAR DEFAULT '', status BOOLEAN DEFAULT 1, server_ca VARCHAR, country_code VARCHAR, latitude REAL, longitude REAL, extra_ports VARCHAR DEFAULT '', settings TEXT DEFAULT '{}');
 CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, actor VARCHAR, action VARCHAR, target VARCHAR, detail VARCHAR);
-CREATE TABLE TelegramAdmin (chat_id INTEGER PRIMARY KEY, label VARCHAR DEFAULT '', added_at REAL DEFAULT 0);
 CREATE TABLE UserExpiryAlert (user_id INTEGER NOT NULL, step INTEGER NOT NULL, expires_on TEXT NOT NULL, sent_at REAL NOT NULL, PRIMARY KEY(user_id, step, expires_on));
 	`)
 	if err != nil {
@@ -543,30 +542,25 @@ func TestBotInlineActionFromOtherChatAuthorizedByUser(t *testing.T) {
 	}
 }
 
-func TestBotMultipleAdmins(t *testing.T) {
+func TestBotSingleAdminOnly(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	if _, err := conn.Exec(`INSERT INTO TelegramAdmin (chat_id,label,added_at) VALUES (777,'reviewer',0)`); err != nil {
-		t.Fatal(err)
-	}
-	TgHandleCallbackQuery(conn, "tok", 999, 777, 777, "u:toggle:u-aaa", "ma1")
+	// The settings admin (999) is the only administrator.
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "u:toggle:u-aaa", "sa1")
 	var active int
 	_ = conn.QueryRow(`SELECT is_active FROM User WHERE uuid='u-aaa'`).Scan(&active)
 	if active != 0 {
-		t.Fatalf("delegated admin action failed, active=%d", active)
+		t.Fatalf("admin action failed, active=%d", active)
 	}
-	if len(st.sent) == 0 {
-		t.Fatal("no delegated admin response")
-	}
-	if got, _ := st.sent[len(st.sent)-1]["chat_id"].(float64); int64(got) != 777 {
-		t.Fatalf("response chat = %v, want 777", st.sent[len(st.sent)-1]["chat_id"])
-	}
-	// Non-admin still blocked.
+	// Any other chat is not an administrator, whatever it claims.
 	_, _ = conn.Exec(`UPDATE User SET is_active=1 WHERE uuid='u-aaa'`)
-	TgHandleCallbackQuery(conn, "tok", 999, 42, 42, "u:toggle:u-aaa", "ma2")
+	TgHandleCallbackQuery(conn, "tok", 999, 777, 777, "u:toggle:u-aaa", "sa2")
 	_ = conn.QueryRow(`SELECT is_active FROM User WHERE uuid='u-aaa'`).Scan(&active)
 	if active != 1 {
-		t.Fatalf("non-admin mutated, active=%d", active)
+		t.Fatalf("second chat mutated, active=%d", active)
+	}
+	if len(st.callbacks) == 0 {
+		t.Fatal("denied callback was not answered")
 	}
 }
 
@@ -763,41 +757,28 @@ func TestBotAdminCannotRedeemCustomerActivation(t *testing.T) {
 	}
 }
 
-func TestBotDelegatedAdminManagementMatchesOwner(t *testing.T) {
+func TestBotNonAdminCannotManage(t *testing.T) {
 	conn := newBotDB(t)
 	st := startStub(t, nil)
-	if _, err := conn.Exec(`INSERT INTO TelegramAdmin (chat_id,label,added_at) VALUES (777,'reviewer',0)`); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := conn.Exec(`INSERT INTO Node (id,name,address,status) VALUES (1,'edge','127.0.0.1',1)`); err != nil {
 		t.Fatal(err)
 	}
-
+	// Stranger /nodes is gated: no node names leak.
 	TgHandleTextWithType(conn, "tok", 999, 777, "/nodes", "private")
-	if len(st.sent) == 0 {
-		t.Fatal("delegated admin /nodes returned nothing")
+	if strings.Contains(strings.Join(st.texts(), "\n"), "edge") {
+		t.Fatalf("stranger /nodes leaked: %v", st.texts())
 	}
-	markup := fmt.Sprint(st.sent[len(st.sent)-1]["reply_markup"])
-	if !strings.Contains(markup, "n:show:1") || !strings.Contains(markup, "dash") {
-		t.Fatalf("delegated admin node keyboard = %s", markup)
-	}
-
-	st.sent = nil
-	TgHandleCallbackQuery(conn, "tok", 999, 777, 777, "ext:u-aaa", "d-ext")
-	if len(st.sent) == 0 {
-		t.Fatal("delegated admin guided extend returned nothing")
-	}
-	if txt := st.texts()[0]; !strings.Contains(txt, "Extend") {
-		t.Fatalf("delegated admin extend = %q", txt)
-	}
-	if !strings.Contains(fmt.Sprint(st.sent[len(st.sent)-1]["reply_markup"]), "ext:days:u-aaa:7") {
-		t.Fatalf("delegated admin extend keyboard = %v", st.sent[len(st.sent)-1]["reply_markup"])
-	}
-
+	// Guided extend from a non-admin chat is denied without a reply message.
 	st.sent = nil
 	TgHandleCallbackQuery(conn, "tok", 999, 42, 42, "ext:u-aaa", "non-admin-ext")
 	if len(st.sent) != 0 {
 		t.Fatalf("non-admin guided extend replied: %v", st.texts())
+	}
+	// The single admin still gets the guided extend.
+	st.sent = nil
+	TgHandleCallbackQuery(conn, "tok", 999, 999, 999, "ext:u-aaa", "admin-ext")
+	if len(st.sent) == 0 || !strings.Contains(st.texts()[0], "Extend") {
+		t.Fatalf("admin extend = %v", st.texts())
 	}
 }
 
