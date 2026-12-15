@@ -770,7 +770,7 @@
   "logsPause": "Pause",
   "auditEventDetail": "Event detail",
   "back": "Back",
-  "telegramChatIds": "Chat IDs",
+  "telegramChatIds": "Admin Chat IDs",
   "telegramChatIdsHint": "Comma-separated numeric Telegram user IDs for the same administrator. The first ID receives alerts; every ID has the same access.",
   "invalidChatIds": "Chat IDs must be numbers separated by commas.",
   "logsSecuritySubtitle": "Panel sign-ins, tunnel authentication, TLS and policy events.",

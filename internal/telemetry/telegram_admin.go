@@ -909,14 +909,26 @@ func cmdTop(m *msgCtx) {
 	m.reply("📈 <b>Top users by traffic</b>\n\n"+strings.Join(lines, "\n"), ownerMenuBackKB())
 }
 
-// tgAdminIDs returns the single administrator: the admin chat ID stored in
-// Setting. There is no delegated-admin tier.
+// tgAdminIDs returns every Telegram account belonging to the single
+// administrator: the primary chat ID in Setting (which also receives all
+// alerts) plus any additional account IDs in TelegramAdmin. All accounts
+// have identical access; there are no tiers or other administrators.
 func tgAdminIDs(db *sql.DB) map[int64]bool {
 	out := map[int64]bool{}
-	var admin sql.NullInt64
-	_ = db.QueryRow(`SELECT owner_telegram_id FROM Setting LIMIT 1`).Scan(&admin)
-	if admin.Valid && admin.Int64 != 0 {
-		out[admin.Int64] = true
+	var owner sql.NullInt64
+	_ = db.QueryRow(`SELECT owner_telegram_id FROM Setting LIMIT 1`).Scan(&owner)
+	if owner.Valid && owner.Int64 != 0 {
+		out[owner.Int64] = true
+	}
+	rows, err := db.Query(`SELECT chat_id FROM TelegramAdmin`)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var id int64
+			if rows.Scan(&id) == nil && id != 0 {
+				out[id] = true
+			}
+		}
 	}
 	return out
 }

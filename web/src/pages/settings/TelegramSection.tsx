@@ -14,7 +14,7 @@ import { errorMessageOf } from '../../utils/errorMessage';
 /* ═══════════════════════════════════════════════════════
    TELEGRAM — ops notification channel (plan Task 4):
    expiry reminders for linked users, quota/node/CPU alerts
-   for the admin, and the send-test probe.
+   for the owner, and the send-test probe.
 ════════════════════════════════════════════════════════ */
 type SharedState = {
   loading?: boolean;
@@ -42,27 +42,30 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
     if (!d || synced.current) return;
     synced.current = true;
     setEnabled(d.bot_enabled || false);
-    setChatId(d.admin_telegram_id != null ? String(d.admin_telegram_id) : '');
+    const owner = d.admin_telegram_id != null ? String(d.admin_telegram_id) : '';
+    const admins = String(d.telegram_admin_ids || '').split(',').map((v) => v.trim()).filter(Boolean);
+    setChatId([owner, ...admins].filter(Boolean).join(', '));
     // bot_token arrives masked (last 4 chars) as a placeholder, never the secret.
   }, [shared]);
 
-  const parseChatId = () => {
-    const v = chatId.trim();
-    if (v === '') return '';
-    return /^\d+$/.test(v) ? v : null;
+  const parseChatIds = () => {
+    const parts = chatId.split(/[\s,]+/).map((v) => v.trim()).filter(Boolean);
+    if (parts.some((v) => !/^\d+$/.test(v))) return null;
+    return [...new Set(parts)];
   };
 
   const save = async () => {
-    const id = parseChatId();
-    if (id === null) {
-      addToast(t('invalidChatId', 'Admin Chat ID must be a number.'), 'error');
+    const ids = parseChatIds();
+    if (!ids) {
+      addToast(t('invalidChatIds', 'Chat IDs must be numbers separated by commas.'), 'error');
       return;
     }
     setSaving(true);
     try {
       const payload: Record<string, any> = {
         bot_enabled: enabled,
-        admin_telegram_id: id ? Number(id) : null,
+        admin_telegram_id: ids[0] ? Number(ids[0]) : null,
+        telegram_admin_ids: ids.slice(1).join(','),
         ...(token ? { bot_token: token } : {}),
       };
       const r = await apiClient.put('/server/settings/bot', payload);
@@ -112,8 +115,8 @@ const TelegramSection = ({ shared }: { shared?: SharedState }) => {
             placeholder={shared?.data?.bot_token ? `••${shared.data.bot_token}` : '123456789:ABC…'} />
         </Field>
 
-        <Field label={t('telegramChatId', 'Admin Chat ID')} hint={t('telegramChatIdHint', 'Your numeric Telegram user ID. Receives all bot alerts and administers the bot.')} inputId="telegram-chat-id">
-          <input id="telegram-chat-id" className="sp-input" type="text" autoComplete="off" spellCheck={false} value={chatId} onChange={e => setChatId(e.target.value)} placeholder="123456789" />
+        <Field label={t('telegramChatIds', 'Admin Chat IDs')} hint={t('telegramChatIdsHint', 'Your Telegram user IDs (all your accounts), comma-separated. The first ID receives alerts; every ID has the same access — there is only one administrator.')} inputId="telegram-chat-id">
+          <input id="telegram-chat-id" className="sp-input" type="text" autoComplete="off" spellCheck={false} value={chatId} onChange={e => setChatId(e.target.value)} placeholder="123456789, 987654321" />
         </Field>
 
         <div className="sp-btn-group sp-mt-20">
