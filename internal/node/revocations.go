@@ -74,6 +74,17 @@ func ProcessPendingRevocations(db *sql.DB, limit int) RevocationResult {
 		revocationTried[j.revocationKey] = revocationSeq
 		n := GetNodeByID(db, j.nodeID)
 		if n == nil {
+			// Only a deleted node makes a job stale. A node that exists but
+			// cannot be read (e.g. wrong secret.key) keeps its revocation.
+			var exists int
+			if err := db.QueryRow(`SELECT COUNT(*) FROM Node WHERE id = ?`, j.nodeID).Scan(&exists); err != nil || exists > 0 {
+				res.Failed++
+				res.Failures = append(res.Failures, "node "+strconv.FormatInt(j.nodeID, 10)+":"+strconv.FormatInt(j.userID, 10))
+				if _, err := db.Exec(`UPDATE PendingUserRevocation SET last_error = ? WHERE node_id = ? AND user_id = ?`, "node record could not be read", j.nodeID, j.userID); err != nil {
+					log.Printf("revocations: record failure: %v", err)
+				}
+				continue
+			}
 			if _, err := db.Exec(`DELETE FROM PendingUserRevocation WHERE node_id = ? AND user_id = ?`, j.nodeID, j.userID); err != nil {
 				log.Printf("revocations: drop stale marker: %v", err)
 			}
