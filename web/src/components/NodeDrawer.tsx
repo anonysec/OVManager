@@ -10,6 +10,7 @@ import { errorMessageOf } from '../utils/errorMessage';
 import { fmtDate } from '../utils/time';
 import { downloadBlob } from '../utils/downloadBlob';
 import { Button, Field, Tabs } from './ui';
+import ConfirmModal from './ConfirmModal';
 import './NodeDrawer.css';
 
 const FOCUSABLE = [
@@ -107,6 +108,7 @@ const NodeDrawer = ({
   const [extraPorts, setExtraPorts] = useState(node?.extra_ports || '');
   const [ovpn, setOvpn] = useState({ ...OVPN_DEFAULTS });
   const [repinPrompt, setRepinPrompt] = useState<any>(null);
+  const [restartConfirm, setRestartConfirm] = useState<any>(null);
 
   const setOvpnField = (key: any, value: any) => setOvpn((prev) => ({ ...prev, [key]: value }));
 
@@ -129,6 +131,70 @@ const NodeDrawer = ({
   }, [node]);
 
   const setResult = (key: any, ok: any, text: any) => setResults((prev: any) => ({ ...prev, [key]: { ok, text } }));
+
+  // Restart-safety: an apply that restarts OpenVPN drops every live
+  // session. Preview classifies the change on the node (nodes >= 2.0.29);
+  // older nodes fall back to a local prediction.
+  const liveCount = () => {
+    const d = status?.session_diagnostics;
+    return d?.live_count ?? (Array.isArray(d?.live_sessions) ? d.live_sessions.length : 0);
+  };
+
+  const kindNote = (data: any) => {
+    if (!data) return '';
+    if (data.restart_required) {
+      const n = Number(data.live_sessions);
+      return ' ' + (Number.isFinite(n) && n > 0
+        ? t('nodeRestartedClientsReconnect', '{{count}} live session(s) were connected and will reconnect.', { count: n })
+        : t('nodeRestartedReconnecting', 'Clients are reconnecting.'));
+    }
+    if (data.hot_reload) return ' ' + t('nodeHotReloaded', 'Hot-reloaded — no disconnect.');
+    return '';
+  };
+
+  const previewRestart = async (body: any, fallbackRestart: boolean) => {
+    const fallback = { changed: fallbackRestart, restart: fallbackRestart, live: liveCount() };
+    const version = status?.node_info?.version;
+    if (version && !versionAtLeast(String(version), '2.0.29')) return fallback;
+    try {
+      const res = await apiClient.post(`/nodes/${node.id}/config-preview`, body);
+      const data = res.data?.data;
+      if (!data || data.preview_supported === false) return fallback;
+      return {
+        changed: Boolean(data.changed),
+        restart: Boolean(data.restart_required),
+        live: Number.isFinite(data.live_sessions) ? data.live_sessions : liveCount(),
+      };
+    } catch {
+      return fallback;
+    }
+  };
+
+  const restartMessage = (count: any) => t(
+    'restartConfirmBody',
+    'This will restart OpenVPN on {{node}}. {{count}} live session(s) will drop and reconnect — clients usually reconnect on their own within a few minutes.',
+    { node: node.name, count },
+  );
+
+  // Run fn now, or first confirm with the live count when the change
+  // restarts OpenVPN while sessions are connected.
+  const guardRestart = async (opts: any) => {
+    const pre = await previewRestart(opts.body, opts.fallbackRestart);
+    if (pre.changed && pre.restart && pre.live > 0) {
+      setRestartConfirm({ title: opts.title, message: restartMessage(pre.live), run: opts.run });
+      return;
+    }
+    await opts.run();
+  };
+
+  const guardActionRestart = (title: any, run: any) => {
+    const count = liveCount();
+    if (count > 0) {
+      setRestartConfirm({ title, message: restartMessage(count), run });
+      return;
+    }
+    void run();
+  };
 
   const loadStatus = useCallback(async () => {
     if (!node) return;
@@ -203,7 +269,7 @@ const NodeDrawer = ({
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const applyNodeEdit = () => run('edit', async () => {
+  const doApplyNodeEdit = () => run('edit', async () => {
     const payload: any = {
       name: formData.name.trim(),
       address: formData.address.trim(),
@@ -222,27 +288,44 @@ const NodeDrawer = ({
     if (ok) onChanged?.();
   });
 
+  const applyNodeEdit = () => guardRestart({
+    title: t('restartConfirmTitle', 'Restart OpenVPN?'),
+    body: { protocol: formData.protocol || 'udp', ovpn_port: Number(formData.ovpn_port) },
+    fallbackRestart: (formData.protocol || 'udp') !== (node.protocol || 'udp')
+      || Number(formData.ovpn_port) !== Number(node.ovpn_port || 1194),
+    run: doApplyNodeEdit,
+  });
+
   const applyDns = () => run('dns', async () => {
     const body: any = {};
     if (dns1.trim()) body.dns1 = dns1.trim();
     if (dns2.trim()) body.dns2 = dns2.trim();
     const res = await apiClient.put(`/nodes/${node.id}/dns`, body);
-    setResult('dns', Boolean(res.data?.success), res.data?.msg || '');
+    setResult('dns', Boolean(res.data?.success), (res.data?.msg || '') + (res.data?.success ? kindNote(res.data?.data) : ''));
     if (res.data?.success) { setDns1(''); setDns2(''); }
   });
 
-  const applyIpv6 = () => run('ipv6', async () => {
+  const doApplyIpv6 = () => run('ipv6', async () => {
     const body: any = { enable_ipv6: ipv6On };
     if (ipv6Prefix.trim()) body.ipv6_prefix = ipv6Prefix.trim();
     const res = await apiClient.put(`/nodes/${node.id}/ipv6`, body);
-    setResult('ipv6', Boolean(res.data?.success), res.data?.msg || '');
+    setResult('ipv6', Boolean(res.data?.success), (res.data?.msg || '') + (res.data?.success ? kindNote(res.data?.data) : ''));
     if (res.data?.success) setIpv6Prefix('');
+  });
+
+  const applyIpv6 = () => guardRestart({
+    title: t('restartConfirmTitle', 'Restart OpenVPN?'),
+    body: { enable_ipv6: ipv6On, ...(ipv6Prefix.trim() ? { ipv6_prefix: ipv6Prefix.trim() } : {}) },
+    // The drawer never loads the current IPv6 state, so on nodes without
+    // preview any IPv6 apply is treated as restart-causing.
+    fallbackRestart: true,
+    run: doApplyIpv6,
   });
 
   const applyPorts = () => run('ports', async () => {
     const res = await apiClient.put(`/nodes/${node.id}/ports`, { extra_ports: extraPorts.trim() });
     const ok = Boolean(res.data?.success);
-    setResult('ports', ok, res.data?.msg || (ok ? t('saved', 'Saved.') : t('nodePortsSaveFailed', 'Failed to save extra ports')));
+    setResult('ports', ok, (res.data?.msg || (ok ? t('saved', 'Saved.') : t('nodePortsSaveFailed', 'Failed to save extra ports'))) + (ok ? kindNote(res.data?.data) : ''));
     if (ok) onChanged?.();
   });
 
@@ -262,7 +345,7 @@ const NodeDrawer = ({
     };
     const res = await apiClient.put(`/nodes/${node.id}/settings`, { settings });
     const ok = Boolean(res.data?.success);
-    setResult('tuning', ok, res.data?.msg || (ok ? t('saved', 'Saved.') : t('nodeUpdateFailed', 'Could not update the node.')));
+    setResult('tuning', ok, (res.data?.msg || (ok ? t('saved', 'Saved.') : t('nodeUpdateFailed', 'Could not update the node.'))) + (ok ? kindNote(res.data?.data) : ''));
     if (ok) onChanged?.();
   });
 
@@ -272,7 +355,7 @@ const NodeDrawer = ({
     setResult('check', Boolean(res.data?.success), res.data?.msg || t('nodeStatusCheckDone', 'Status check complete.'));
   });
 
-  const restartVpn = () => run('restart', async () => {
+  const doRestartVpn = () => run('restart', async () => {
     const res = await apiClient.post(`/nodes/${node.id}/restart`);
     const data = res.data || {};
     const msg = data.msg || t('nodeRequestFailed', 'The panel could not reach the node.');
@@ -282,7 +365,9 @@ const NodeDrawer = ({
     onChanged?.();
   });
 
-  const renewCert = () => run('renewCert', async () => {
+  const restartVpn = () => guardActionRestart(t('nodeRestartTitle', 'Restart VPN'), doRestartVpn);
+
+  const doRenewCert = () => run('renewCert', async () => {
     const res = await apiClient.post(`/nodes/${node.id}/renew-cert`);
     const data = res.data || {};
     const msg = data.msg || t('nodeRequestFailed', 'The panel could not reach the node.');
@@ -292,6 +377,8 @@ const NodeDrawer = ({
       : msg);
     onChanged?.();
   });
+
+  const renewCert = () => guardActionRestart(t('nodeRenewCertTitle', 'Renew server certificate'), doRenewCert);
 
   const repinCert = (expectedFingerprint?: string) => run('repin', async () => {
     const body = expectedFingerprint ? { expected_fingerprint: expectedFingerprint } : {};
@@ -313,11 +400,13 @@ const NodeDrawer = ({
     repinCert(repinPrompt.new);
   };
 
-  const updateSoftware = () => run('update', async () => {
+  const doUpdateSoftware = () => run('update', async () => {
     const res = await apiClient.post(`/nodes/${node.id}/update`);
     const data = res.data || {};
     setResult('update', Boolean(data.success), data.msg || t('nodeRequestFailed', 'The panel could not reach the node.'));
   });
+
+  const updateSoftware = () => guardActionRestart(t('nodeUpdateTitle', 'Update node software'), doUpdateSoftware);
 
   const downloadAll = async () => {
     setBusy('download');
@@ -730,6 +819,18 @@ const NodeDrawer = ({
           {tab === 'logs' && <NodeLogsTab nodeId={node.id} />}
         </div>
       </aside>
+      <ConfirmModal
+        open={Boolean(restartConfirm)}
+        onClose={() => setRestartConfirm(null)}
+        onConfirm={async () => {
+          const fn = restartConfirm?.run;
+          setRestartConfirm(null);
+          if (fn) await fn();
+        }}
+        title={restartConfirm?.title}
+        message={restartConfirm?.message}
+        confirmLabel={t('restartAndContinue', 'Restart and continue')}
+      />
     </>
   );
 };
