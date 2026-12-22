@@ -4,8 +4,10 @@
 package node
 
 import (
+	"cmp"
 	"database/sql"
 	"log"
+	"slices"
 	"strconv"
 	"sync"
 )
@@ -21,6 +23,21 @@ type RevocationResult struct {
 }
 
 var revocationPassMu sync.Mutex
+
+type revocationKey struct{ nodeID, userID int64 }
+
+// revocationTried records when each job was last attempted in this process.
+// Guarded by revocationPassMu.
+var (
+	revocationTried = map[revocationKey]uint64{}
+	revocationSeq   uint64
+)
+
+type revocationJob struct {
+	revocationKey
+	tried uint64
+	rank  int // position within the node's own queue
+}
 
 func ProcessPendingRevocations(db *sql.DB, limit int) RevocationResult {
 	res := RevocationResult{
@@ -44,30 +61,17 @@ func ProcessPendingRevocations(db *sql.DB, limit int) RevocationResult {
 		return res
 	}
 	// If the table does not exist yet, there is nothing to retry.
-	rows, err := db.Query(`SELECT node_id, user_id, user_uuid, user_name FROM PendingUserRevocation ORDER BY created_at, node_id, user_id LIMIT ?`, limit)
+	jobs, err := pendingRevocations(db, limit)
 	if err != nil {
 		log.Printf("revocations: query failed: %v", err)
 		return res
 	}
-	type job struct {
-		nodeID int64
-		userID int64
-		uuid   string
-		name   string
-	}
-	var jobs []job
-	for rows.Next() {
-		var j job
-		if err := rows.Scan(&j.nodeID, &j.userID, &j.uuid, &j.name); err != nil {
-			continue
-		}
-		jobs = append(jobs, j)
-	}
-	_ = rows.Close()
 
 	res.Attempted = len(jobs)
 	pid := PanelIDFor(db)
 	for _, j := range jobs {
+		revocationSeq++
+		revocationTried[j.revocationKey] = revocationSeq
 		n := GetNodeByID(db, j.nodeID)
 		if n == nil {
 			if _, err := db.Exec(`DELETE FROM PendingUserRevocation WHERE node_id = ? AND user_id = ?`, j.nodeID, j.userID); err != nil {
@@ -98,4 +102,36 @@ func ProcessPendingRevocations(db *sql.DB, limit int) RevocationResult {
 	}
 
 	return res
+}
+
+// pendingRevocations picks the next jobs: least recently attempted first, and
+// round-robin across nodes among equals. Failed jobs stay in the table, so
+// taking simply the oldest rows would let one dead node starve all others.
+func pendingRevocations(db *sql.DB, limit int) ([]revocationJob, error) {
+	rows, err := db.Query(`SELECT node_id, user_id FROM PendingUserRevocation ORDER BY created_at, node_id, user_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var jobs []revocationJob
+	ranks := map[int64]int{}
+	for rows.Next() {
+		var j revocationJob
+		if err := rows.Scan(&j.nodeID, &j.userID); err != nil {
+			return nil, err
+		}
+		j.tried = revocationTried[j.revocationKey]
+		if j.tried == 0 {
+			j.rank = ranks[j.nodeID]
+			ranks[j.nodeID]++
+		}
+		jobs = append(jobs, j)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	slices.SortStableFunc(jobs, func(a, b revocationJob) int {
+		return cmp.Or(cmp.Compare(a.tried, b.tried), cmp.Compare(a.rank, b.rank))
+	})
+	return jobs[:min(limit, len(jobs))], nil
 }
