@@ -12,6 +12,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'User.Delete': 'Delete User',
   'User.Status': 'Toggle User Status',
   'User.Restore': 'Restore User',
+  'User.Extend': 'Extended User',
   'User.ResetUsage': 'Reset User Usage',
   'Node.Create': 'Add Node',
   'Node.Update': 'Update Node',

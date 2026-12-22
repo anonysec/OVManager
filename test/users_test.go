@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -534,4 +535,48 @@ func TestUsersActivationInviteAndRevoke(t *testing.T) {
 	if hash.Valid && hash.String != "" {
 		t.Fatalf("invite not revoked: %v", hash)
 	}
+}
+
+func TestUsersExtendIsAuditedBoundedAndAdditive(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(audit.PathEnv, dir+"/audit.jsonl")
+	conn, base, token := authedServer(t)
+	res, _ := doJSON(t, http.MethodPost, base+"/api/users/", token, map[string]any{"name": "carol", "expiry_date": "2030-01-01", "total": 1000})
+	res.Body.Close()
+	var uuid string
+	if err := conn.QueryRow(`SELECT uuid FROM User WHERE name='carol'`).Scan(&uuid); err != nil {
+		t.Fatal(err)
+	}
+	url := base + "/api/users/" + uuid + "/extend"
+
+	for _, body := range []map[string]any{{"days": 36501}, {"bytes": int64(1)<<50 + 1}} {
+		res, _ := doJSON(t, http.MethodPost, url, token, body)
+		res.Body.Close()
+		if res.StatusCode != 422 {
+			t.Fatalf("extend %v = %d, want 422", body, res.StatusCode)
+		}
+	}
+
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			res, _ := doJSON(t, http.MethodPost, url, token, map[string]any{"days": 1, "bytes": 10})
+			res.Body.Close()
+		})
+	}
+	wg.Wait()
+	var expiry string
+	var total int64
+	if err := conn.QueryRow(`SELECT substr(expiry_date,1,10) || '', total FROM User WHERE uuid=?`, uuid).Scan(&expiry, &total); err != nil {
+		t.Fatal(err)
+	}
+	if expiry != "2030-01-09" || total != 1080 {
+		t.Fatalf("after 8 extensions: expiry %s total %d, want 2030-01-09 and 1080", expiry, total)
+	}
+	for _, row := range audit.ReadLines() {
+		if row["action"] == "User.Extend" {
+			return
+		}
+	}
+	t.Fatal("no User.Extend audit row")
 }

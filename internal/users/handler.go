@@ -572,6 +572,12 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
 	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "User deleted successfully"})
 }
 
+// Upper bounds for one extension: 100 years and 1 PiB.
+const (
+	maxExtendDays  = 36500
+	maxExtendBytes = int64(1) << 50
+)
+
 func (h *Handler) extend(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Days  int64 `json:"days"`
@@ -584,34 +590,30 @@ func (h *Handler) extend(w http.ResponseWriter, r *http.Request) {
 		auth.WriteDetail(w, http.StatusUnprocessableEntity, "days or bytes must be greater than 0")
 		return
 	}
+	if req.Days > maxExtendDays || req.Bytes > maxExtendBytes {
+		auth.WriteDetail(w, http.StatusUnprocessableEntity, "days or bytes is too large")
+		return
+	}
 	row, ok := h.byPathUser(r)
 	if !ok {
 		userNotFound(w)
 		return
 	}
-	if req.Days != 0 {
-		base := time.Now().UTC()
-		if row.ExpiryDate.Valid && row.ExpiryDate.String != "" {
-			if t, err := time.Parse("2006-01-02", row.date()); err == nil {
-				base = t
-			}
-		}
-		row.ExpiryDate = sql.NullString{String: base.AddDate(0, 0, int(req.Days)).Format("2006-01-02"), Valid: true}
-	}
-	// A nil total is unlimited. Adding bytes must not turn that into a
-	// small finite quota that the next policy reconcile enforces.
-	if req.Bytes != 0 && row.Total != nil {
-		total := *row.Total + req.Bytes
-		row.Total = &total
-	}
-	if _, err := h.Svc.DB().ExecContext(r.Context(), `UPDATE User SET total = ?, expiry_date = ? WHERE uuid = ?`,
-		row.Total, row.ExpiryDate.String, row.UUID); err != nil {
+	// One statement, so concurrent extensions add up instead of overwriting
+	// each other. A NULL total is unlimited and stays NULL.
+	if _, err := h.Svc.DB().ExecContext(r.Context(), `UPDATE User SET
+		total = CASE WHEN total IS NULL THEN NULL ELSE total + ? END,
+		expiry_date = CASE WHEN ? = 0 THEN expiry_date
+			ELSE date(COALESCE(date(substr(expiry_date, 1, 10)), date('now')), '+' || ? || ' days') END
+		WHERE uuid = ?`, req.Bytes, req.Days, req.Days, row.UUID); err != nil {
 		auth.WriteDetail(w, http.StatusInternalServerError, "Could not extend user")
 		return
 	}
 	if refreshed, ok := h.byUUID(row.UUID); ok {
 		row = refreshed
 	}
+	audit.RecordRequest(r, h.Svc.DB(), h.actor(r), "User.Extend", "info",
+		"User extended.", map[string]any{"target": row.Name, "days": req.Days, "bytes": req.Bytes})
 	telemetry.Publish("users", telemetry.KV{Key: "op", Val: "extend"})
 	node.SyncUserPolicy(h.Svc.DB(), row.ID, time.Now())
 	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "User updated", Data: row.base()})
