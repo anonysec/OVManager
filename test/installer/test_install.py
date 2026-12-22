@@ -207,3 +207,11 @@ echo "SAN=$OVNODE_TLS_DOMAIN"
             data, _, result = self._reinstall("n", d)
             self.assertIn("UPDATE_RAN", result.stdout)
             self.assertTrue((data / "app.db").exists())
+
+    def test_only_sqlite_is_accepted(self):
+        for code, env in (("parse_args --database postgres", None),
+                          ("parse_args", {"OVM_DB_TYPE": "mysql"})):
+            result = self.run_bash(code, env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("SQLite only", result.stdout + result.stderr)
+        self.assertEqual(self.run_bash("parse_args --database sqlite").returncode, 0)
