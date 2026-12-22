@@ -188,11 +188,8 @@ func (s *Service) VerifySession(raw string) (Identity, bool) {
 		s.cacheDelete(th)
 		return zero, false
 	}
-	if now-entry.lastSeen >= touchThrottleSeconds {
-		s.sessMu.Lock()
-		entry.lastSeen = now
-		s.sessions[th] = entry
-		s.sessMu.Unlock()
+	if now-entry.lastSeen >= s.touchInterval() {
+		s.touch(th, now)
 	}
 	if cached {
 		return ident, true
@@ -207,6 +204,23 @@ func (s *Service) VerifySession(raw string) (Identity, bool) {
 	}
 	s.sessMu.RUnlock()
 	return ident, true
+}
+
+// touchInterval throttles lastSeen writes. It stays well below the idle
+// timeout: a longer interval would log out users who are still active.
+func (s *Service) touchInterval() float64 {
+	return min(float64(touchThrottleSeconds), float64(s.IdleSeconds)/2)
+}
+
+// touch refreshes lastSeen on a session that still exists. It re-reads under
+// the write lock so a concurrent revoke is never undone.
+func (s *Service) touch(th string, now float64) {
+	s.sessMu.Lock()
+	defer s.sessMu.Unlock()
+	if e, ok := s.sessions[th]; ok {
+		e.lastSeen = now
+		s.sessions[th] = e
+	}
 }
 
 const identityCacheTTLSeconds = 30
