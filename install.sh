@@ -34,7 +34,6 @@ CLI_NAME="ovmanager"
 PORT_VAL="${OVM_PORT:-$DEFAULT_PORT}"
 URLPATH_VAL="${OVM_URLPATH:-$DEFAULT_URLPATH}"
 DB_TYPE="${OVM_DB_TYPE:-sqlite}"
-DB_URL="${OVM_DATABASE_URL:-}"
 HEALTH_TIMEOUT="${OVM_HEALTH_TIMEOUT:-40}"
 INTERACTIVE=0
 YES=0
@@ -342,15 +341,6 @@ prompt_interactive() {
     in_path="${in_path// /}"; in_path="${in_path#/}"; in_path="${in_path%/}"
     if [[ -n "$in_path" ]]; then
         if validate_urlpath "$in_path"; then URLPATH_VAL="$in_path"; else render_warn "Invalid URL path '$in_path', using default $URLPATH_VAL"; fi
-    fi
-    local db_choice
-    db_choice="$(ask "database type (sqlite/postgres/mysql)" "$DB_TYPE")"
-    case "${db_choice:-sqlite}" in
-        sqlite|postgres|mysql|mariadb) DB_TYPE="$db_choice" ;;
-        *) render_warn "Unknown database '$db_choice', using sqlite" ; DB_TYPE="sqlite" ;;
-    esac
-    if [[ "$DB_TYPE" != "sqlite" && -z "$DB_URL" ]]; then
-        DB_URL="$(ask "database URL (e.g. postgresql://user:pass@host:5432/ovmanager)" "")"
     fi
 }
 
@@ -1105,11 +1095,10 @@ OPTIONS
   --dest DIR                 with --build: destination
   --version V                Override installer version (default from source tree)
   --ssl MODE                 SSL mode: domain|ip|custom|selfsigned|none
-  --database TYPE            Database: sqlite|postgres|mysql (default sqlite)
   -h, --help                 Show this help
 
 ENVIRONMENT
-  OVM_PORT, OVM_URLPATH, OVM_ACME_DOMAIN, OVM_SSL_MODE, OVM_DB_TYPE, OVM_DATABASE_URL
+  OVM_PORT, OVM_URLPATH, OVM_ACME_DOMAIN, OVM_SSL_MODE
   OVM_PANEL_USER, OVM_BIN_DIR, OVM_REPO
 EOF
     exit 0
@@ -1126,14 +1115,21 @@ script_commit() {
 }
 print_version_script() { local commit; commit="$(script_commit)"; printf 'installer  v%s\n' "$VERSION"; printf 'commit     %s\n' "$commit"; }
 
+# SQLite is the only database the panel supports. --database and OVM_DB_TYPE
+# are still read so that asking for another one fails instead of being ignored.
+require_sqlite() {
+    [[ "$DB_TYPE" == "sqlite" ]] || die "database '$DB_TYPE' is not supported: the panel uses SQLite only"
+}
+
 parse_args() {
+    require_sqlite
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --build|--from-source) FROM_SOURCE=1; shift; if [[ $# -ge 1 && "$1" != -* ]]; then SRC="$1"; shift; fi ;;
             --acme) [[ $# -ge 2 ]] || die "--acme needs a domain"; SSL_DOMAIN="$2"; SSL_MODE="domain"; shift 2 ;;
             --version) [[ $# -ge 2 ]] || die "--version needs a value"; VERSION="$2"; shift 2 ;;
             --ssl)  [[ $# -ge 2 ]] || die "--ssl needs a mode"; SSL_MODE="$2"; shift 2 ;;
-            --database) [[ $# -ge 2 ]] || die "--database needs a type"; DB_TYPE="$2"; shift 2 ;;
+            --database) [[ $# -ge 2 ]] || die "--database needs a type"; DB_TYPE="$2"; require_sqlite; shift 2 ;;
             -i|--interactive) INTERACTIVE=1; shift ;;
             -y|--yes) YES=1; shift ;;
             -h|--help) usage ;;
