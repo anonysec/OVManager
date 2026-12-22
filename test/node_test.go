@@ -101,6 +101,10 @@ func syncHandler(version string) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"success":true,"data":{"live_sessions":[],"stale_markers":[],"auth_errors":0}}`))
 	})
+	mux.HandleFunc("/sync/config", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"success":true,"data":{"dns1":"9.9.9.9","dns2":"8.8.8.8","enable_ipv6":true,"ipv6_prefix":"fd42::/64","extra_ports":[8443]}}`))
+	})
 	return mux
 }
 
@@ -263,7 +267,7 @@ func TestNodeStatusShapeReachable(t *testing.T) {
 	if got == nil {
 		t.Fatalf("GetNodeStatus = nil, want payload")
 	}
-	for _, key := range []string{"node", "node_info", "version_compat", "session_diagnostics", "latency_ms", "reachable", "tls_verified", "tls_mode", "cert_pin"} {
+	for _, key := range []string{"node", "node_info", "config", "version_compat", "session_diagnostics", "latency_ms", "reachable", "tls_verified", "tls_mode", "cert_pin"} {
 		if _, ok := got[key]; !ok {
 			t.Errorf("payload missing key %q", key)
 		}
@@ -273,6 +277,10 @@ func TestNodeStatusShapeReachable(t *testing.T) {
 	}
 	if got["tls_mode"] != "verified" {
 		t.Errorf("tls_mode = %v, want verified", got["tls_mode"])
+	}
+	cfg, _ := got["config"].(map[string]any)
+	if cfg["dns1"] != "9.9.9.9" || cfg["dns2"] != "8.8.8.8" || cfg["enable_ipv6"] != true || cfg["ipv6_prefix"] != "fd42::/64" {
+		t.Errorf("config = %#v, want effective DNS/IPv6 from the node", cfg)
 	}
 	info, _ := got["node_info"].(map[string]any)
 	if info["version"] != version.Version {
@@ -316,6 +324,9 @@ func TestNodeStatusUnreachable(t *testing.T) {
 	info, _ := got["node_info"].(map[string]any)
 	if len(info) != 0 {
 		t.Errorf("node_info = %#v, want empty", info)
+	}
+	if cfg, _ := got["config"].(map[string]any); len(cfg) != 0 {
+		t.Errorf("config = %#v, want empty for an unreachable node", cfg)
 	}
 }
 

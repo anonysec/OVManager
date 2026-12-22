@@ -17,8 +17,8 @@ const ContractVersion = 3
 // A citation is "file.go:Func:var", "file.go:var", or "file.tsx". The test
 // checks the function, never a line number.
 //
-// The node also serves GET /sync/config, PUT /sync/users/{cn} and
-// PUT /sync/pki; the panel calls none of them.
+// The node also serves PUT /sync/users/{cn} and PUT /sync/pki; the panel
+// calls neither.
 type ContractRow struct {
 	// Method and Path are the HTTP method and the node route; {uid} marks
 	// the interpolated path parameter.
@@ -124,6 +124,17 @@ var Contract = []ContractRow{
 			"web/src/components/NodeDrawer.tsx", // records, last_error, errors_1h (NodeDrawer.tsx:500)
 		},
 		Note: "the Go panel forwards the payload unread (management.go:971); the SPA reads it",
+	},
+	{
+		// Effective config read for the drawer (client.go:GetConfig).
+		Method:    http.MethodGet,
+		Path:      "/sync/config",
+		RequestAt: "internal/node/client.go:GetConfig",
+		Response:  []string{"dns1", "dns2", "enable_ipv6", "ipv6_prefix"},
+		ResponseAt: []string{
+			"internal/node/management.go:configPayload:cfg",
+		},
+		Note: "read-only; the panel shows the node's current DNS/IPv6 instead of applying blind",
 	},
 	{
 		// The endpoint settings: tunnel address, protocol, port, DNS, IPv6.

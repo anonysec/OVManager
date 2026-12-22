@@ -517,6 +517,7 @@ func TestNodeContractRequests(t *testing.T) {
 		{"CheckNode", func(c *node.Client) { c.CheckNode() }},
 		{"GetNodeInfo", func(c *node.Client) { c.GetNodeInfo() }},
 		{"GetUsage", func(c *node.Client) { c.GetUsage(0) }},
+		{"GetConfig", func(c *node.Client) { c.GetConfig() }},
 		{"UpdateConfig", func(c *node.Client) {
 			c.UpdateConfig(node.UpdateConfigParams{
 				TunnelAddress: "10.8.0.1", Protocol: "tcp", OVPNPort: 1194,

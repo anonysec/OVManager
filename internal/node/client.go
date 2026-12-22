@@ -588,6 +588,21 @@ func (c *Client) GetNodeInfo() map[string]any {
 	}
 }
 
+// GetConfig returns the node's effective config (GET /sync/config data):
+// dns1/dns2, enable_ipv6, ipv6_prefix, extra_ports and the full settings.
+// Read-only. Nil when the node is unreachable.
+func (c *Client) GetConfig() map[string]any {
+	env, err := c.requestInner(http.MethodGet, "/sync/config", reqOpts{timeout: Timeout})
+	if err != nil || env == nil {
+		return nil
+	}
+	var data map[string]any
+	if len(env.Data) > 0 {
+		_ = json.Unmarshal(env.Data, &data)
+	}
+	return data
+}
+
 func (c *Client) GetUsage(timeout time.Duration) (*usageResponse, error) {
 	if timeout == 0 {
 		timeout = LongTimeout

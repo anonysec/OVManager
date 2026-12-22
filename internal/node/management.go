@@ -335,6 +335,7 @@ func GetNodeStatus(db *sql.DB, nodeID int64) map[string]any {
 	type infoRes struct {
 		info     map[string]any
 		sessions *SessionsResponse
+		config   map[string]any
 		verified *bool
 		mode     string
 	}
@@ -359,7 +360,8 @@ func GetNodeStatus(db *sql.DB, nodeID int64) map[string]any {
 		if verified == nil {
 			verified = sessC.TLSVerified()
 		}
-		ch <- infoRes{info: info, sessions: sessions, verified: verified, mode: mode}
+		config := infoC.GetConfig()
+		ch <- infoRes{info: info, sessions: sessions, config: config, verified: verified, mode: mode}
 	}()
 	res := <-ch
 
@@ -397,6 +399,7 @@ func GetNodeStatus(db *sql.DB, nodeID int64) map[string]any {
 			"extra_ports": n.ExtraPorts,
 		},
 		"node_info":           orEmpty(res.info),
+		"config":              configPayload(res.config),
 		"version_compat":      nodeVersionCompat2(orEmpty(res.info)),
 		"session_diagnostics": sessionDiagnosticsMap(db, n.Name, res.sessions),
 		"latency_ms":          latency,
@@ -405,6 +408,19 @@ func GetNodeStatus(db *sql.DB, nodeID int64) map[string]any {
 		"tls_mode":            res.mode,
 		"cert_pin":            certPin,
 	}
+}
+
+// configPayload picks the effective-config keys the drawer displays, so
+// DNS/IPv6 are shown as the node runs them instead of blind defaults.
+func configPayload(cfg map[string]any) map[string]any {
+	out := map[string]any{}
+	if cfg != nil {
+		out["dns1"] = cfg["dns1"]
+		out["dns2"] = cfg["dns2"]
+		out["enable_ipv6"] = cfg["enable_ipv6"]
+		out["ipv6_prefix"] = cfg["ipv6_prefix"]
+	}
+	return out
 }
 
 func orEmpty(m map[string]any) map[string]any {
