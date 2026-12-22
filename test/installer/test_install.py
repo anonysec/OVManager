@@ -176,3 +176,34 @@ echo "SAN=$OVNODE_TLS_DOMAIN"
 ''', tty_input="45432\nboth\n23.88.54.254\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("SAN=23.88.54.254", result.stdout)
+
+    def _reinstall(self, purge_answer, d):
+        data, dest = pathlib.Path(d, "data"), pathlib.Path(d, "app")
+        data.mkdir()
+        dest.mkdir()
+        (data / "app.db").write_text("users")
+        (dest / ".env").write_text("Port=1\n")
+        return data, dest, self.run_bash(
+            'DATA_DIR="$SANDBOX/data"; DEST="$SANDBOX/app"; YES=0\n'
+            'check_root() { :; }; systemctl() { :; }\n'
+            'is_tty() { return 0; }\n'
+            'ask() { case "$1" in *Override*) echo y ;; *) echo "$PURGE" ;; esac; }\n'
+            'do_update() { echo UPDATE_RAN; }\n'
+            'has_systemd() { echo FRESH_INSTALL; return 1; }\n'
+            'do_install', {"SANDBOX": d, "PURGE": purge_answer})
+
+    def test_purge_keeps_a_copy_and_installs_fresh(self):
+        with tempfile.TemporaryDirectory() as d:
+            data, dest, result = self._reinstall("y", d)
+            self.assertIn("FRESH_INSTALL", result.stdout + result.stderr)
+            self.assertNotIn("UPDATE_RAN", result.stdout)
+            self.assertFalse(data.exists())
+            self.assertFalse((dest / ".env").exists())
+            kept = list(pathlib.Path(d).glob("data.purged-*/app.db"))
+            self.assertEqual([p.read_text() for p in kept], ["users"])
+
+    def test_reinstall_without_purge_updates(self):
+        with tempfile.TemporaryDirectory() as d:
+            data, _, result = self._reinstall("n", d)
+            self.assertIn("UPDATE_RAN", result.stdout)
+            self.assertTrue((data / "app.db").exists())

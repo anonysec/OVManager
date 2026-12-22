@@ -861,6 +861,22 @@ UNIT
     _ok "installed $dest (service $service, port $port)"
 }
 
+# A purge starts over with a fresh install. The old data and configuration are
+# moved aside rather than deleted, so a wrong answer is recoverable.
+set_aside_install() {
+    local dest="$1" stamp
+    stamp="$(date -u +%Y%m%d_%H%M%S)"
+    if command -v systemctl >/dev/null 2>&1; then systemctl stop "$SYSTEMD_SERVICE" 2>/dev/null || true; fi
+    if [[ -e "$DATA_DIR" ]]; then
+        mv "$DATA_DIR" "$DATA_DIR.purged-$stamp" || die "Could not move $DATA_DIR aside"
+        _ok "old data moved to $DATA_DIR.purged-$stamp"
+        _note "delete it once you no longer need it: rm -rf $DATA_DIR.purged-$stamp"
+    fi
+    if [[ -f "$dest/.env" ]]; then
+        mv "$dest/.env" "$dest/.env.purged-$stamp" || die "Could not move $dest/.env aside"
+    fi
+}
+
 do_install() {
     render_banner "OVManager" "$VERSION"
     render_kv "repository" "${REPO}"
@@ -889,10 +905,11 @@ do_install() {
                 purge="$(ask "Purge existing data at $DATA_DIR too?" "n")"
             fi
             if [[ "$purge" =~ ^[Yy]$ ]]; then
-                rm -rf "$DATA_DIR"; _ok "purged $DATA_DIR"
+                set_aside_install "$dest"
+            else
+                do_update
+                return $?
             fi
-            do_update
-            return $?
         else
             render_warn "Aborted installation"; return 0
         fi
