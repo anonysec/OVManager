@@ -1,0 +1,46 @@
+From 32d0c35daff6310701d5bc700fb782aa370279c3 Mon Sep 17 00:00:00 2001
+From: anonysec <45276160+anonysec@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 19:38:32 +0000
+Subject: [PATCH] ci(release): publish only this version's notes, run once per
+ tag
+
+The release body was the whole changelog, and both the tag push and the
+release publication triggered the workflow.
+
+Co-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>
+---
+ .github/workflows/release.yml | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index a414a16..ecd9b28 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -9,8 +9,6 @@ on:
+   push:
+     tags:
+       - 'v*'
+-  release:
+-    types: [published]
+   workflow_dispatch:
+ 
+ jobs:
+@@ -114,10 +112,13 @@ jobs:
+           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+         run: |
+           TAG="${GITHUB_REF_NAME}"
++          # Only this version's section of the changelog.
++          awk -v ver="${TAG#v}" '/^## /{on = ($2 == ver); next} on' CHANGELOG.md > release-notes.md
++          grep -q '[^[:space:]]' release-notes.md || { echo "CHANGELOG.md has no section for ${TAG#v}"; exit 1; }
+           if gh release view "${TAG}" >/dev/null 2>&1; then
+-            gh release edit "${TAG}" --title "${TAG}" --notes-file CHANGELOG.md
++            gh release edit "${TAG}" --title "${TAG}" --notes-file release-notes.md
+           else
+-            gh release create "${TAG}" --title "${TAG}" --notes-file CHANGELOG.md
++            gh release create "${TAG}" --title "${TAG}" --notes-file release-notes.md
+           fi
+ 
+       - name: Generate the contract artifact
+-- 
+2.39.5
+
