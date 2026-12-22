@@ -162,47 +162,37 @@ func SyncTraffic(db *sql.DB) TrafficResult {
 	return res
 }
 
-// applyTrafficUser computes one user's deltas and persists them under the OCC
-// guard, retrying up to 3 attempts; a reseed marker (or an absent baseline)
-// seeds all nodes with delta 0.
-// applyTrafficUser computes one user's deltas and persists them under the OCC
-// guard, retrying up to 3 attempts; a reseed marker (or an absent baseline)
-// seeds all nodes with delta 0.
+// applyTrafficUser computes one user's deltas from the UserNodeUsage baselines
+// (or the node_usage blob when there are none) and persists used and baselines
+// in one transaction under an optimistic guard. A reseed marker, or a node
+// with no baseline, seeds with delta 0.
 func applyTrafficUser(db *sql.DB, u trafficUser, contribs map[string]int64, epochs map[string]string) (billed, seeded bool, bytes int64) {
-	return applyTrafficUserTx(db, u, contribs, epochs, nil)
-}
-
-// applyTrafficUserTx reads baselines from UserNodeUsage (falling back to
-// the node_usage blob only when the table has no rows for the user), computes
-// deltas, and writes used + baselines in one tx when tx is non-nil.
-func applyTrafficUserTx(db *sql.DB, u trafficUser, contribs map[string]int64, epochs map[string]string, tx *sql.Tx) (billed, seeded bool, bytes int64) {
 	used, state := u.used, u.state
 	if trafficTestHook != nil {
 		trafficTestHook()
 	}
 	baselines := map[int64]int64{}
 	baseEpochs := map[int64]string{}
-	reseed := false
-	// table baselines (one query)
-	rows, err := db.Query(`SELECT node_id, baseline, epoch FROM UserNodeUsage WHERE user_id = ?`, u.id)
-	if err == nil {
-		for rows.Next() {
-			var nid, base int64
-			var ep string
-			if rows.Scan(&nid, &base, &ep) == nil {
-				baselines[nid] = base
-				baseEpochs[nid] = ep
+	// A usage reset leaves its marker in the blob. It overrides the table
+	// baselines, which are then replaced by what the nodes report now.
+	_, reseed := decodeUsageState(state)[ReseedMarkerKey]
+	if !reseed {
+		rows, err := db.Query(`SELECT node_id, baseline, epoch FROM UserNodeUsage WHERE user_id = ?`, u.id)
+		if err == nil {
+			for rows.Next() {
+				var nid, base int64
+				var ep string
+				if rows.Scan(&nid, &base, &ep) == nil {
+					baselines[nid] = base
+					baseEpochs[nid] = ep
+				}
 			}
+			_ = rows.Close()
 		}
-		_ = rows.Close()
 	}
-	// blob fallback only when table empty for this user
+	// blob fallback only when the table gave nothing for this user
 	if len(baselines) == 0 {
 		data := decodeUsageState(state)
-		_, reseed = data[ReseedMarkerKey]
-		if _, ok := data[ReseedMarkerKey]; ok {
-			reseed = true
-		}
 		storedEpochs := map[string]any{}
 		if em, ok := data[EpochsKey].(map[string]any); ok {
 			for k, v := range em {
@@ -297,45 +287,28 @@ func applyTrafficUserTx(db *sql.DB, u trafficUser, contribs map[string]int64, ep
 			delete(data, k)
 		}
 	}
-	exec := func(q string, args ...any) error {
-		if tx != nil {
-			_, e := tx.Exec(q, args...)
-			return e
-		}
-		_, e := db.Exec(q, args...)
-		return e
-	}
-	if tx == nil {
-		tx2, err := db.Begin()
-		if err != nil {
-			return false, false, 0
-		}
-		defer func() { _ = tx2.Rollback() }()
-		if !accounting.ApplyUserTraffic(tx2, u.id, used, state, newUsed, accounting.Canon(data), delta) {
-			// re-read used/state, recompute would need restructure; single-write poll accepts miss
-			_ = tx2.Rollback()
-			return false, false, 0
-		}
-		for nid, b := range baselines {
-			if _, e := tx2.Exec(`INSERT OR REPLACE INTO UserNodeUsage (user_id, node_id, baseline, epoch) VALUES (?, ?, ?, ?)`, u.id, nid, b, baseEpochs[nid]); e != nil {
-				return false, false, 0
-			}
-		}
-		if err := tx2.Commit(); err != nil {
-			return false, false, 0
-		}
-		return delta > 0, didSeed, delta
-	}
-	if err := exec(`UPDATE User SET used = ?, node_usage = ? WHERE id = ?`, newUsed, accounting.Canon(data), u.id); err != nil {
+	tx, err := db.Begin()
+	if err != nil {
 		return false, false, 0
 	}
-	for nid, b := range baselines {
-		if _, e := tx.Exec(`INSERT OR REPLACE INTO UserNodeUsage (user_id, node_id, baseline, epoch) VALUES (?, ?, ?, ?)`, u.id, nid, b, baseEpochs[nid]); e != nil {
+	defer func() { _ = tx.Rollback() }()
+	// A miss means a concurrent writer: this pass is dropped, the baselines
+	// stay, and the next poll bills the bytes.
+	if !accounting.ApplyUserTraffic(tx, u.id, used, state, newUsed, accounting.Canon(data), delta) {
+		return false, false, 0
+	}
+	if reseed {
+		if _, err := tx.Exec(`DELETE FROM UserNodeUsage WHERE user_id = ?`, u.id); err != nil {
 			return false, false, 0
 		}
 	}
-	if delta > 0 {
-		accounting.RecordDailyBytes(tx, u.id, delta, "")
+	for nid, b := range baselines {
+		if _, err := tx.Exec(`INSERT OR REPLACE INTO UserNodeUsage (user_id, node_id, baseline, epoch) VALUES (?, ?, ?, ?)`, u.id, nid, b, baseEpochs[nid]); err != nil {
+			return false, false, 0
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return false, false, 0
 	}
 	return delta > 0, didSeed, delta
 }

@@ -399,3 +399,24 @@ func TestSyncTrafficSerializesSnapshots(t *testing.T) {
 		t.Fatalf("results = %+v, %+v; used = %d", first, second, userUsed(t, conn, 1))
 	}
 }
+
+// After a reset the marker wins over table baselines: nothing from before the
+// reset is billed, including a backlog on a node that was offline.
+func TestReseedOverridesTableBaselines(t *testing.T) {
+	conn := newTrafficDB(t)
+	seedTrafficUser(t, conn, 1, "alice", "0", `{"1":500,"2":100,"__reseed":true}`)
+	if _, err := conn.Exec(`INSERT INTO UserNodeUsage (user_id, node_id, baseline, epoch) VALUES (1,1,500,''), (1,2,100,'')`); err != nil {
+		t.Fatal(err)
+	}
+	load := func() trafficUser {
+		users, _ := loadTrafficUsers(conn)
+		return users[0]
+	}
+	// Node 2 is offline for the first pass after the reset.
+	if _, _, got := applyTrafficUser(conn, load(), map[string]int64{"1": 900}, nil); got != 0 {
+		t.Fatalf("billed %d bytes right after a reset", got)
+	}
+	if _, _, got := applyTrafficUser(conn, load(), map[string]int64{"1": 950, "2": 5000}, nil); got != 50 {
+		t.Fatalf("billed %d bytes, want only node 1's 50", got)
+	}
+}
