@@ -24,11 +24,11 @@ type Config struct {
 
 // ConfigFromEnv builds a Config from environment variables:
 //
-//	DB_PATH                                          explicit SQLite file
-//	DATA_DIR                                         SQLite directory fallback
-//	DB_POOL_SIZE                                     connection pool size
+//	DbPath                                           explicit SQLite file
+//	DataDir                                          SQLite directory fallback
+//	DbPoolSize                                       connection pool size
 //
-// DB_PATH wins over DATA_DIR; DATA_DIR defaults to "data".
+// DbPath wins over DataDir; DataDir defaults to "data".
 func ConfigFromEnv() Config {
 	cfg := Config{PoolSize: 5}
 	if v := config.EnvOrFile("DbPoolSize", ""); v != "" {

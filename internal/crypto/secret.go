@@ -28,13 +28,13 @@ const (
 //
 // A missing or corrupt key is never replaced when the database already holds
 // enc:v2: values: doing so would make every stored secret undecryptable.
-// Callers must restore secret.key (or set OVM_SECRET_KEY) in that case.
+// Callers must restore secret.key (or set SecretKey) in that case.
 func GetOrCreateSecretKey(dataDir string) ([]byte, error) {
 	if envKey := strings.TrimSpace(os.Getenv("SecretKey")); envKey != "" {
 		if k, err := hex.DecodeString(envKey); err == nil && len(k) == 32 {
 			return k, nil
 		}
-		return nil, fmt.Errorf("OVM_SECRET_KEY must be 64-char hex (32 bytes)")
+		return nil, fmt.Errorf("SecretKey must be 64-char hex (32 bytes)")
 	}
 
 	if dataDir == "" {
