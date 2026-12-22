@@ -109,11 +109,15 @@ const NodeDrawer = ({
   const [ovpn, setOvpn] = useState({ ...OVPN_DEFAULTS });
   const [repinPrompt, setRepinPrompt] = useState<any>(null);
   const [restartConfirm, setRestartConfirm] = useState<any>(null);
+  const [effective, setEffective] = useState<any>(null);
+  const ipv6SeededRef = useRef(false);
 
   const setOvpnField = (key: any, value: any) => setOvpn((prev) => ({ ...prev, [key]: value }));
 
   useEffect(() => {
     if (node) {
+      ipv6SeededRef.current = false;
+      setEffective(null);
       setFormData({
         name: node.name || '',
         address: node.address || '',
@@ -203,6 +207,14 @@ const NodeDrawer = ({
       const res = await apiClient.get(`/nodes/${node.id}/status`);
       const data = res.data?.data || null;
       setStatus(data);
+      if (data?.config && Object.keys(data.config).length > 0) {
+        setEffective(data.config);
+        if (!ipv6SeededRef.current) {
+          ipv6SeededRef.current = true;
+          setIpv6On(Boolean(data.config.enable_ipv6));
+          if (data.config.ipv6_prefix) setIpv6Prefix(String(data.config.ipv6_prefix));
+        }
+      }
       if (data?.node?.extra_ports !== undefined) {
         setExtraPorts(data.node.extra_ports);
       }
@@ -302,7 +314,7 @@ const NodeDrawer = ({
     if (dns2.trim()) body.dns2 = dns2.trim();
     const res = await apiClient.put(`/nodes/${node.id}/dns`, body);
     setResult('dns', Boolean(res.data?.success), (res.data?.msg || '') + (res.data?.success ? kindNote(res.data?.data) : ''));
-    if (res.data?.success) { setDns1(''); setDns2(''); }
+    if (res.data?.success) { setDns1(''); setDns2(''); loadStatus(); }
   });
 
   const doApplyIpv6 = () => run('ipv6', async () => {
@@ -310,15 +322,18 @@ const NodeDrawer = ({
     if (ipv6Prefix.trim()) body.ipv6_prefix = ipv6Prefix.trim();
     const res = await apiClient.put(`/nodes/${node.id}/ipv6`, body);
     setResult('ipv6', Boolean(res.data?.success), (res.data?.msg || '') + (res.data?.success ? kindNote(res.data?.data) : ''));
-    if (res.data?.success) setIpv6Prefix('');
+    if (res.data?.success) loadStatus();
   });
 
   const applyIpv6 = () => guardRestart({
     title: t('restartConfirmTitle', 'Restart OpenVPN?'),
     body: { enable_ipv6: ipv6On, ...(ipv6Prefix.trim() ? { ipv6_prefix: ipv6Prefix.trim() } : {}) },
-    // The drawer never loads the current IPv6 state, so on nodes without
-    // preview any IPv6 apply is treated as restart-causing.
-    fallbackRestart: true,
+    // Without effective state (status not loaded yet) any IPv6 apply is
+    // treated as restart-causing; with it, compare against the node.
+    fallbackRestart: effective
+      ? (ipv6On !== Boolean(effective.enable_ipv6)
+        || (ipv6Prefix.trim() !== '' && ipv6Prefix.trim() !== String(effective.ipv6_prefix || '')))
+      : true,
     run: doApplyIpv6,
   });
 
@@ -690,10 +705,10 @@ const NodeDrawer = ({
                 <p className="nd-section-hint">{t('nodeDnsHint', 'DNS servers pushed to VPN clients. Leave a box empty to keep the current value.')}</p>
                 <div className="nd-grid-2">
                   <Field label={t('nodeDns1', 'Primary DNS')}>
-                    <input type="text" value={dns1} onChange={(e) => setDns1(e.target.value)} placeholder="1.1.1.1" disabled={busy === 'dns'} />
+                    <input type="text" value={dns1} onChange={(e) => setDns1(e.target.value)} placeholder={effective?.dns1 || '1.1.1.1'} disabled={busy === 'dns'} />
                   </Field>
                   <Field label={t('nodeDns2', 'Secondary DNS')}>
-                    <input type="text" value={dns2} onChange={(e) => setDns2(e.target.value)} placeholder="1.0.0.1" disabled={busy === 'dns'} />
+                    <input type="text" value={dns2} onChange={(e) => setDns2(e.target.value)} placeholder={effective?.dns2 || '1.0.0.1'} disabled={busy === 'dns'} />
                   </Field>
                 </div>
                 <div className="nd-section-foot">
@@ -714,6 +729,13 @@ const NodeDrawer = ({
                 <Field label={t('nodeIpv6Prefix', 'IPv6 prefix')} hint={t('nodeIpv6PrefixHint', 'Example: fd42::/64')}>
                   <input type="text" value={ipv6Prefix} onChange={(e) => setIpv6Prefix(e.target.value)} placeholder="fd42::/64" disabled={busy === 'ipv6'} />
                 </Field>
+                {effective && (
+                  <p className="nd-section-hint">
+                    {effective.enable_ipv6
+                      ? t('nodeIpv6CurrentOn', 'Currently enabled ({{prefix}}).', { prefix: effective.ipv6_prefix || '—' })
+                      : t('nodeIpv6CurrentOff', 'Currently disabled.')}
+                  </p>
+                )}
                 <div className="nd-section-foot">
                   <Button size="sm" variant="primary" loading={busy === 'ipv6'} disabled={Boolean(busy) && busy !== 'ipv6'} onClick={applyIpv6}>
                     {busy === 'ipv6' ? t('nodeApplying', 'Applying...') : t('nodeApply', 'Apply')}

@@ -265,3 +265,23 @@ describe('ServerStats administrator dashboard', () => {
     expect(screen.getByText('Online Users')).toBeTruthy();
   });
 });
+
+describe('ServerStats partial failures', () => {
+  beforeEach(() => { vi.clearAllMocks(); liveMock.listeners.clear(); });
+
+  it('shows a retry banner when only some sources fail', async () => {
+    baseMock((url: string) => (url === '/users/' ? Promise.reject(new Error('boom')) : undefined));
+    renderStats();
+    expect(await screen.findByText(/Some dashboard data could not be loaded/)).toBeTruthy();
+    const before = (apiClient.get as any).mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    await waitFor(() => expect((apiClient.get as any).mock.calls.length).toBeGreaterThan(before));
+  });
+
+  it('shows no banner when every source loads', async () => {
+    baseMock(() => undefined);
+    renderStats();
+    expect(await screen.findByText('12%')).toBeTruthy();
+    expect(screen.queryByText(/Some dashboard data could not be loaded/)).toBeNull();
+  });
+});

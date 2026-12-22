@@ -134,3 +134,43 @@ describe('NodeDrawer restart safety', () => {
     expect(apiClient.put).not.toHaveBeenCalled();
   });
 });
+
+describe('NodeDrawer effective config', () => {
+  const nodeRow = { id: 1, name: 'de', address: '203.0.113.5', port: 2083, protocol: 'udp', ovpn_port: 8443, tunnel_address: 'auto' };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (apiClient.put as any).mockResolvedValue({ data: { success: true, msg: 'Saved' } });
+  });
+
+  it('seeds IPv6 and DNS placeholders from the effective node config', async () => {
+    (apiClient.get as any).mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          node_info: { version: '2.0.29' },
+          session_diagnostics: { live_count: 0, live_sessions: [] },
+          reachable: true,
+          config: { dns1: '9.9.9.9', dns2: '8.8.8.8', enable_ipv6: true, ipv6_prefix: 'fd42:99::/64' },
+        },
+      },
+    });
+    render(<NodeDrawer node={nodeRow} initialTab="settings" onClose={() => {}} />);
+
+    expect(await screen.findByPlaceholderText('9.9.9.9')).toBeTruthy();
+    expect(screen.getByPlaceholderText('8.8.8.8')).toBeTruthy();
+    const toggle = screen.getByRole('checkbox', { name: /enable ipv6 pool/i }) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    expect(screen.getByLabelText('IPv6 prefix')).toHaveProperty('value', 'fd42:99::/64');
+    expect(await screen.findByText(/Currently enabled \(fd42:99::\/64\)/)).toBeTruthy();
+  });
+
+  it('keeps blind defaults when the node reports no config', async () => {
+    (apiClient.get as any).mockResolvedValue({ data: { success: true, data: {} } });
+    render(<NodeDrawer node={nodeRow} initialTab="settings" onClose={() => {}} />);
+
+    expect(await screen.findByPlaceholderText('1.1.1.1')).toBeTruthy();
+    const toggle = screen.getByRole('checkbox', { name: /enable ipv6 pool/i }) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+  });
+});

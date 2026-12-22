@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../services/api';
 import { asList } from '../utils/apiData';
-import { FiActivity, FiServer, FiUsers, FiBarChart2, FiPlus, FiCpu, FiDatabase, FiHardDrive, FiClock, FiWifi } from 'react-icons/fi';
+import { FiActivity, FiServer, FiUsers, FiBarChart2, FiPlus, FiCpu, FiDatabase, FiHardDrive, FiClock, FiWifi, FiAlertTriangle, FiRefreshCw } from 'react-icons/fi';
 import { formatBytes } from '../utils/format';
 import { daysUntil } from '../utils/time';
 import { DATA_REFRESH_SEC, deriveNotifications } from '../utils/notifPrefs';
@@ -405,6 +405,19 @@ const ServerStats = () => {
             value={errors.stats || !stats ? '—' : formatUptimeKpi(stats.uptime)}
             sub={errors.stats || !stats ? undefined : t('uptimeSub', 'Since last panel start')}
           />
+        </div>
+      )}
+
+      {!loading && !allFailed && (errors.stats || errors.users || errors.nodes || errors.notifs) && (
+        <div className="ds-inline-error" role="alert">
+          <FiAlertTriangle aria-hidden="true" />
+          <div>
+            <strong>{t('dashboardPartialError', 'Some dashboard data could not be loaded')}</strong>
+            <span>{t('dashboardPartialErrorHint', 'Values showing — may be stale. Other sections are unaffected.')}</span>
+          </div>
+          <button type="button" className="btn btn-sm btn-secondary" onClick={() => loadData()}>
+            <FiRefreshCw size={12} aria-hidden="true" /> {t('retry', 'Retry')}
+          </button>
         </div>
       )}
 
