@@ -6,6 +6,7 @@ package node
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -667,6 +668,11 @@ func (h *Handler) handleDownloadOVPN(w http.ResponseWriter, r *http.Request) {
 	var total, used sql.NullInt64
 	var expiry sql.NullString
 	if err := h.svc.DB().QueryRowContext(r.Context(), userQuery, userLookup).Scan(&userID, &active, &total, &used, &expiry); err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			log.Printf("ovpn download: read user: %v", err)
+			auth.WriteDetail(w, http.StatusInternalServerError, "Could not read the user")
+			return
+		}
 		auth.WriteDetail(w, http.StatusNotFound, "User not found")
 		return
 	}
@@ -677,7 +683,7 @@ func (h *Handler) handleDownloadOVPN(w http.ResponseWriter, r *http.Request) {
 		if len(raw) > 10 {
 			raw = raw[:10]
 		}
-		if raw < time.Now().Format("2006-01-02") {
+		if raw < time.Now().UTC().Format("2006-01-02") {
 			auth.WriteDetail(w, http.StatusForbidden, "User account has expired")
 			return
 		}
@@ -686,7 +692,7 @@ func (h *Handler) handleDownloadOVPN(w http.ResponseWriter, r *http.Request) {
 		auth.WriteDetail(w, http.StatusForbidden, "User account is not active")
 		return
 	}
-	if total.Valid && used.Int64 >= total.Int64 {
+	if total.Valid && total.Int64 > 0 && used.Int64 >= total.Int64 {
 		auth.WriteDetail(w, http.StatusForbidden, "User traffic limit reached")
 		return
 	}
