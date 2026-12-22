@@ -1,0 +1,29 @@
+From 0591c3adaaaf8b4518fdf2f859141b376be3a82c Mon Sep 17 00:00:00 2001
+From: anonysec <45276160+anonysec@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 19:34:46 +0000
+Subject: [PATCH] ci: run the test/ suite on pull requests
+
+CI only tested ./cmd/... and ./internal/..., so the auth, user and
+accounting tests under test/ first ran in the release workflow.
+
+Co-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>
+---
+ .github/workflows/ci.yml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 1b8c41d..b88b726 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -101,7 +101,7 @@ jobs:
+         run: make build
+       - name: Test
+         # Run tests with coverage profile for the coverage gate
+-        run: go test -race -coverprofile=cover.out -covermode=atomic ./cmd/... ./internal/...
++        run: go test -race -coverprofile=cover.out -covermode=atomic ./cmd/... ./internal/... ./test/...
+ 
+       - name: Vulnerability scan
+         run: |
+-- 
+2.39.5
+
