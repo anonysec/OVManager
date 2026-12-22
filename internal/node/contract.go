@@ -132,10 +132,15 @@ var Contract = []ContractRow{
 		RequestAt: "internal/node/client.go:UpdateConfig",
 		Request: []string{
 			"tunnel_address", "protocol", "ovpn_port", "set_new_setting",
-			"dns1", "dns2", "enable_ipv6", "ipv6_prefix", "extra_ports",
+			"dns1", "dns2", "enable_ipv6", "ipv6_prefix", "extra_ports", "preview",
 		},
-		Note: "the panel reads the envelope only (success, msg); the node's data " +
-			"is forwarded to the SPA unread (management.go:1061)",
+		Response: []string{"changed", "restart_required", "hot_reload", "live_sessions"},
+		ResponseAt: []string{
+			"internal/node/management.go:UpdateNodeHandler:data",
+			"web/src/components/NodeDrawer.tsx",
+		},
+		Note: "preview (OVNode 2.0.29+) classifies the change without applying it; " +
+			"the panel warns with the live session count before a restart-causing save",
 	},
 	{
 		// Restart OpenVPN (client.go:582).

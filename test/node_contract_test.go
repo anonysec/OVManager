@@ -521,6 +521,7 @@ func TestNodeContractRequests(t *testing.T) {
 			c.UpdateConfig(node.UpdateConfigParams{
 				TunnelAddress: "10.8.0.1", Protocol: "tcp", OVPNPort: 1194,
 				DNS1: &dns1, DNS2: &dns2, EnableIPv6: &ipv6, IPv6Prefix: &prefix, ExtraPorts: &extra,
+				Preview: true,
 			})
 		}},
 		{"RestartVPN", func(c *node.Client) { c.RestartVPN() }},

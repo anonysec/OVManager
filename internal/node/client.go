@@ -611,6 +611,10 @@ type UpdateConfigParams struct {
 	ExtraPorts     *string
 	Settings       map[string]any
 	ReturnEnvelope bool
+	// Preview asks the node to classify the change without applying it.
+	// Only send it to nodes >= 2.0.29: older nodes ignore the unknown
+	// field and would apply the change for real.
+	Preview bool
 }
 
 // UpdateConfig applies OpenVPN endpoint settings on the node. It returns bool
@@ -641,12 +645,21 @@ func (c *Client) UpdateConfig(p UpdateConfigParams) any {
 	if len(p.Settings) > 0 {
 		payload["settings"] = p.Settings
 	}
+	if p.Preview {
+		payload["preview"] = true
+	}
 	if p.ReturnEnvelope {
 		env, err := c.requestInner(http.MethodPost, "/sync/config", reqOpts{jsonBody: payload, timeout: LongTimeout, allowFail: true})
 		if err != nil || env == nil {
 			return any(nil)
 		}
-		return map[string]any{"success": env.Success, "msg": env.Msg, "data": env.Data, "conflict": env.Conflict}
+		// Decode the raw data so callers read restart_required and friends
+		// as a map instead of re-decoding json.RawMessage at every site.
+		var data any
+		if len(env.Data) > 0 {
+			_ = json.Unmarshal(env.Data, &data)
+		}
+		return map[string]any{"success": env.Success, "msg": env.Msg, "data": data, "conflict": env.Conflict}
 	}
 	_, err := do[emptyResponse](c, http.MethodPost, "/sync/config", payload, reqOpts{timeout: LongTimeout})
 	return err == nil

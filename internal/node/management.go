@@ -637,10 +637,17 @@ func UpdateNodeHandler(nodeID int64, req nodeCreate, db *sql.DB) (bool, string) 
 		}
 		return false, "Node unreachable — the panel saved the record but could not apply the settings. Configure after registration."
 	}
-	if nr.UpdateConfig(UpdateConfigParams{TunnelAddress: req.tunnel(), Protocol: req.protocol(), OVPNPort: req.ovpnPort(), Settings: settingsMap(req.Settings)}) != true {
+	answer := nr.UpdateConfig(UpdateConfigParams{TunnelAddress: req.tunnel(), Protocol: req.protocol(), OVPNPort: req.ovpnPort(), Settings: settingsMap(req.Settings), ReturnEnvelope: true})
+	env, _ := answer.(map[string]any)
+	success, _ := env["success"].(bool)
+	if !success {
 		return true, "Node updated, but the new VPN settings could not be applied on the node."
 	}
-	return true, "Node updated successfully"
+	msg := "Node updated successfully"
+	if data, _ := env["data"].(map[string]any); data != nil && data["restart_required"] == true {
+		msg += " OpenVPN restarted — clients are reconnecting."
+	}
+	return true, msg
 }
 
 // DeleteNodeHandler deletes the node row and drops its connection.

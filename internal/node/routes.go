@@ -53,6 +53,7 @@ func (h *Handler) Mount(mux *http.ServeMux) {
 	h.register(mux, "PUT /nodes/{node_id}/dns", owner(h.handleNodeDNS))
 	h.register(mux, "PUT /nodes/{node_id}/ipv6", owner(h.handleNodeIPv6))
 	h.register(mux, "PUT /nodes/{node_id}/ports", owner(h.handleNodePorts))
+	h.register(mux, "POST /nodes/{node_id}/config-preview", owner(h.handleNodeConfigPreview))
 	h.register(mux, "POST /nodes/{node_id}/restart", owner(h.handleNodeRestart))
 	h.register(mux, "POST /nodes/{node_id}/renew-cert", owner(h.handleNodeRenewCert))
 	h.register(mux, "POST /nodes/{node_id}/update", owner(h.handleNodeUpdate))
@@ -257,7 +258,10 @@ func (h *Handler) handleNodeSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := NodeClient(n, PanelIDFor(h.svc.DB()))
-	if c.UpdateConfig(UpdateConfigParams{Settings: settings}) != true {
+	answer := c.UpdateConfig(UpdateConfigParams{Settings: settings, ReturnEnvelope: true})
+	env, _ := answer.(map[string]any)
+	success, _ := env["success"].(bool)
+	if !success {
 		auth.WriteJSON(w, http.StatusOK, auth.Response{Success: false, Msg: "The node did not accept the settings. Check the values and that the node is reachable."})
 		return
 	}
@@ -272,7 +276,12 @@ func (h *Handler) handleNodeSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	audit.RecordRequest(r, h.svc.DB(), "admin", "Node.Settings", "info", "Node OpenVPN settings updated.", map[string]any{"target": n.Name})
 	h.notifyChange("settings")
-	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "OpenVPN settings applied.", Data: map[string]any{"settings": settings}})
+	data, _ := env["data"].(map[string]any)
+	if data == nil {
+		data = map[string]any{}
+	}
+	data["settings"] = settings
+	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "OpenVPN settings applied.", Data: data})
 }
 
 func (h *Handler) handleNodeStatus(w http.ResponseWriter, r *http.Request) {
@@ -408,12 +417,18 @@ func (h *Handler) handleNodeDNS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := NodeClient(n, PanelIDFor(h.svc.DB()))
-	applied := c.UpdateConfig(UpdateConfigParams{TunnelAddress: n.TunnelAddress, Protocol: n.Protocol, OVPNPort: n.OVPNPort, DNS1: req.DNS1, DNS2: req.DNS2})
-	if applied != true {
+	answer := c.UpdateConfig(UpdateConfigParams{TunnelAddress: n.TunnelAddress, Protocol: n.Protocol, OVPNPort: n.OVPNPort, DNS1: req.DNS1, DNS2: req.DNS2, ReturnEnvelope: true})
+	env, _ := answer.(map[string]any)
+	success, _ := env["success"].(bool)
+	if !success {
 		auth.WriteJSON(w, http.StatusOK, auth.Response{Success: false, Msg: "The node rejected the DNS update — check the addresses are valid IPs and that the node is reachable."})
 		return
 	}
-	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "DNS settings applied on the node.", Data: map[string]any{"dns1": req.DNS1, "dns2": req.DNS2}})
+	data := env["data"]
+	if data == nil {
+		data = map[string]any{"dns1": req.DNS1, "dns2": req.DNS2}
+	}
+	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "DNS settings applied on the node.", Data: data})
 }
 
 func (h *Handler) handleNodeIPv6(w http.ResponseWriter, r *http.Request) {
@@ -435,12 +450,92 @@ func (h *Handler) handleNodeIPv6(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := NodeClient(n, PanelIDFor(h.svc.DB()))
-	applied := c.UpdateConfig(UpdateConfigParams{TunnelAddress: n.TunnelAddress, Protocol: n.Protocol, OVPNPort: n.OVPNPort, EnableIPv6: req.EnableIPv6, IPv6Prefix: req.IPv6Prefix})
-	if applied != true {
+	answer := c.UpdateConfig(UpdateConfigParams{TunnelAddress: n.TunnelAddress, Protocol: n.Protocol, OVPNPort: n.OVPNPort, EnableIPv6: req.EnableIPv6, IPv6Prefix: req.IPv6Prefix, ReturnEnvelope: true})
+	env, _ := answer.(map[string]any)
+	success, _ := env["success"].(bool)
+	if !success {
 		auth.WriteJSON(w, http.StatusOK, auth.Response{Success: false, Msg: "The node rejected the IPv6 update — check the prefix is a valid IPv6 network and that the node is reachable."})
 		return
 	}
-	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "IPv6 settings applied on the node.", Data: map[string]any{"enable_ipv6": req.EnableIPv6, "ipv6_prefix": req.IPv6Prefix}})
+	data := env["data"]
+	if data == nil {
+		data = map[string]any{"enable_ipv6": req.EnableIPv6, "ipv6_prefix": req.IPv6Prefix}
+	}
+	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "IPv6 settings applied on the node.", Data: data})
+}
+
+// previewSupported reports whether a node version understands the
+// preview classification on POST /sync/config (OVNode 2.0.29+). Older
+// nodes ignore the unknown "preview" field and would apply the change
+// for real, so the panel must never send it to them.
+func previewSupported(version any) bool {
+	parts, ok := versionParts(version)
+	if !ok {
+		return false
+	}
+	return compareParts(parts, []int{2, 0, 29}) >= 0
+}
+
+// handleNodeConfigPreview classifies a would-be config change on the node
+// (restart_required vs hot_reload, plus the live session count) without
+// applying it, so the SPA can warn before a restart-causing save drops
+// every session. Nodes too old for preview answer preview_supported=false
+// and the SPA falls back to its own prediction.
+func (h *Handler) handleNodeConfigPreview(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Protocol   *string `json:"protocol"`
+		OVPNPort   *int    `json:"ovpn_port"`
+		EnableIPv6 *bool   `json:"enable_ipv6"`
+		IPv6Prefix *string `json:"ipv6_prefix"`
+		ExtraPorts *string `json:"extra_ports"`
+	}
+	if !decodeBody(w, r, &req) {
+		auth.WriteValidation(w, "body", "Invalid request body")
+		return
+	}
+	n := h.nodeByID(r)
+	if n == nil {
+		auth.WriteDetail(w, http.StatusNotFound, "Node not found")
+		return
+	}
+	c := NodeClient(n, PanelIDFor(h.svc.DB()))
+	if !previewSupported(c.GetNodeInfo()["version"]) {
+		auth.WriteJSON(w, http.StatusOK, auth.Response{Success: true, Msg: "Preview not supported by this node version.", Data: map[string]any{"preview_supported": false}})
+		return
+	}
+	params := UpdateConfigParams{
+		TunnelAddress:  n.TunnelAddress,
+		Protocol:       n.Protocol,
+		OVPNPort:       n.OVPNPort,
+		EnableIPv6:     req.EnableIPv6,
+		IPv6Prefix:     req.IPv6Prefix,
+		ExtraPorts:     req.ExtraPorts,
+		ReturnEnvelope: true,
+		Preview:        true,
+	}
+	if req.Protocol != nil {
+		params.Protocol = *req.Protocol
+	}
+	if req.OVPNPort != nil {
+		params.OVPNPort = *req.OVPNPort
+	}
+	answer := c.UpdateConfig(params)
+	if answer == nil {
+		auth.WriteJSON(w, http.StatusOK, auth.Response{Success: false, Msg: "Node unreachable — preview unavailable."})
+		return
+	}
+	env, _ := answer.(map[string]any)
+	success, _ := env["success"].(bool)
+	msg, _ := env["msg"].(string)
+	if msg == "" {
+		msg = "Configuration preview."
+	}
+	data, _ := env["data"].(map[string]any)
+	if data == nil {
+		data = map[string]any{}
+	}
+	data["preview_supported"] = true
+	auth.WriteJSON(w, http.StatusOK, auth.Response{Success: success, Msg: msg, Data: data})
 }
 
 func (h *Handler) handleNodePorts(w http.ResponseWriter, r *http.Request) {
