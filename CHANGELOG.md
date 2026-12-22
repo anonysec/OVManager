@@ -1,5 +1,54 @@
 # Changelog
 
+## 2.1.2 — 2026-12-22
+
+### Restart-safety
+
+- The node drawer previews every endpoint/IPv6 save on OVNode 2.0.29+
+  before applying it. A change that restarts OpenVPN (protocol, port or
+  IPv6) now confirms first, naming the node and how many live sessions
+  will drop and reconnect. Restart VPN, Renew certificate and Update
+  node software confirm the same way whenever sessions are live.
+- Older nodes (pre-2.0.29) keep working with a local prediction: the
+  panel compares protocol/port in the form and confirms on that basis.
+  The preview request is never sent to them — older agents would ignore
+  the unknown field and apply the change for real.
+- Apply results now report what the node actually did: restarted (with
+  how many sessions were connected), reconnecting, or hot-reloaded with
+  no disconnect. The settings/DNS/IPv6 handlers forward the node's
+  classification instead of discarding it.
+
+### Telegram bot
+
+- Fixed dead inline buttons: the extend-days callback was unreachable,
+  and tapping a user row sent a callback nobody handled.
+- Edited-message mutations are guarded, `/nodes` is gated to the admin,
+  and double-tapped extend actions are deduped. Kick, delete and
+  backup-run paths are covered by tests.
+- Callback dispatch is unified in the admin handler, and long-poll
+  errors are logged with backoff instead of failing silently.
+- The administrator model is one person with multiple Telegram account
+  IDs again (migration 007 restores the additional-accounts table);
+  every linked account has the same access and the primary ID receives
+  alerts. Re-add extra accounts under Settings after upgrading.
+
+### Dependencies
+
+- golang.org/x/crypto 0.62.0; vite 8.4.4; i18next 27.2.15;
+  react-router-dom 7.18.8; typescript 7.1.2; oxlint 1.98.0;
+  jsdom 31.3.0; @playwright/test 1.66.1; @types/react 19.3.4;
+  upload-pages-artifact 5.0.1.
+
+### Upgrade notes
+
+- Panel-only update is enough for the bot repairs and the confirm UI;
+  the preview classification needs OVNode **2.0.29**. Older nodes stay
+  supported (wire contract v3 is unchanged).
+- Migration 007 recreates the TelegramAdmin table if it is missing;
+  no other schema change.
+- Updating the panel restarts only the panel service. Updating a node
+  still restarts its OpenVPN briefly — use a maintenance window.
+
 ## 2.1.1 — 2026-12-11
 
 ### Security and audit

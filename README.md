@@ -2,9 +2,10 @@
 
 Self-hosted OpenVPN admin panel: users, traffic quotas, expiry dates, device limits, and live sessions, across one server or many.
 
-**Latest: 2.1.1** — structured audit log with severity and request metadata,
-security logs split into panel sign-in vs tunnel auth/TLS, sign-in alerts, and
-days-based expiry. Pairs with OVNode 2.0.25+; **2.0.28** is recommended.
+**Latest: 2.1.2** — restart-safety: the panel previews node changes and
+confirms with the live session count before anything drops sessions, and
+reports restarted vs hot-reloaded after. Telegram bot repairs included.
+Pairs with OVNode 2.0.25+; **2.0.29** is recommended.
 
 The panel listens on **2096**; subscription links use **2053**. There is no
 443 listener.
@@ -27,6 +28,6 @@ bash <(curl -sSL https://raw.githubusercontent.com/anonysec/OVManager/main/insta
 
 **Pairs with:** [OVNode](https://github.com/anonysec/OVNode) — the agent that runs OpenVPN on each VPN server.
 
-[![Version](https://img.shields.io/badge/version-2.1.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.1.2-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![CI](https://github.com/anonysec/OVManager/actions/workflows/ci.yml/badge.svg)](https://github.com/anonysec/OVManager/actions/workflows/ci.yml)
