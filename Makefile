@@ -1,10 +1,16 @@
 # Copyright (c) 2026 anonysec
 # SPDX-License-Identifier: MIT
 
+# Pinned to the versions CI uses; bump both together.
+STATICCHECK_VERSION := 2026.2.2
+DEADCODE_VERSION := v0.52.0
+
 .PHONY: setup build test lint verify clean version check-version check-contract contract
 
 setup:
 	go mod download
+	go install honnef.co/go/tools/cmd/staticcheck@$(STATICCHECK_VERSION)
+	go install golang.org/x/tools/cmd/deadcode@$(DEADCODE_VERSION)
 	cd web && npm ci
 
 # Single version source: internal/version/version.go. Regenerates the SPA's
@@ -31,6 +37,7 @@ check-version:
 	@v=$$(grep -m1 'var Version' internal/version/version.go | cut -d'"' -f2); \
 	bv=$$(printf "%s" "$$v" | sed "s/-/--/g"); \
 	grep -q "badge/version-$$bv-blue" README.md || { echo "README badge mismatch with version.go ($$v)"; exit 1; }; \
+	grep -q "\"version\": \"$$v\"" web/package.json || { echo "web/package.json mismatch with version.go ($$v); run make version"; exit 1; }; \
 	grep -q "anonysec/OVManager/main/install.sh" README.md || { echo "README install pin (main) missing"; exit 1; }; \
 	echo "version parity OK: $$v"
 
@@ -67,7 +74,8 @@ lint:
 	staticcheck ./...
 	@out=$$(deadcode ./... 2>&1); st=$$?; if [ $$st -ne 0 ] || [ -n "$$out" ]; then echo "$$out"; exit 1; fi
 
-verify: test check-contract version check-version
+# Read-only: run `make version` yourself after bumping the version.
+verify: check-version lint check-contract test
 	cd web && npm run verify
 
 clean:

@@ -18,22 +18,23 @@ before opening a PR.
 ```bash
 git clone https://github.com/anonysec/OVManager.git
 cd OVManager
-make setup          # go mod download + npm ci
-make version        # sync version constants
-cd web && npm run build
-go build -o ovmanager ./cmd
+make setup          # Go modules, lint tools and npm ci
+make build          # builds the SPA if needed, then ./ovmanager
 ```
 
 ## Checks
 
 | Target | What it runs |
 | --- | --- |
-| `make setup` | `go mod download` and `npm ci`. |
+| `make setup` | `go mod download`, installs `staticcheck` and `deadcode`, `npm ci`. |
 | `make test` | `go test ./...` |
-| `make lint` | `go vet ./...` and `gofmt` check. |
-| `make verify` | `make test` + `make version` + frontend `npm run verify`. |
+| `make lint` | `go vet`, `gofmt`, `staticcheck` and `deadcode`. |
+| `make verify` | Version parity, `lint`, contract check, `test`, and frontend `npm run verify`. Changes no files. |
+| `make version` | Syncs version strings from `internal/version/version.go`. |
 
-Run `make verify` before pushing. CI runs the same checks.
+`make lint` needs `$(go env GOPATH)/bin` on your `PATH`. Run `make verify`
+before pushing. CI additionally runs the Go tests with `-race` and a coverage
+gate, the installer tests, `gosec`, `govulncheck` and `npm audit`.
 
 ## Workflow
 
