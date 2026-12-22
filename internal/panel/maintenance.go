@@ -19,6 +19,7 @@ import (
 
 	"github.com/anonysec/OVManager/internal/accounting"
 	"github.com/anonysec/OVManager/internal/audit"
+	"github.com/anonysec/OVManager/internal/crypto"
 	"github.com/anonysec/OVManager/internal/db"
 	"github.com/anonysec/OVManager/internal/node"
 	"github.com/anonysec/OVManager/internal/telemetry"
@@ -419,6 +420,14 @@ func (h *Handler) atomicDBRestore(srcPath, actor, detail string) restoreResult {
 		return fail(err)
 	}
 
+	// A backup does not carry secret.key. Check before the swap whether this
+	// host can read its secrets, and say so: the restore still proceeds, so
+	// users can be recovered even when the key is lost for good.
+	unreadable, err := crypto.UnreadableSecrets(candidate, dataDir())
+	if err != nil {
+		log.Printf("restore: could not check encrypted secrets: %v", err)
+	}
+
 	safety, err := h.createPanelBackup(10, "pre-restore")
 	if err != nil {
 		return fail(err)
@@ -450,11 +459,17 @@ func (h *Handler) atomicDBRestore(srcPath, actor, detail string) restoreResult {
 	if err := verifyDatabase(dbFilePath()); err != nil {
 		return fail(err)
 	}
-	telemetry.RecordEvent(h.Svc.DB(), "db_restore", "info",
+	severity, msg := "info", "Database restored and verified successfully"
+	if unreadable > 0 {
+		severity = "warning"
+		msg += fmt.Sprintf(". Warning: %d encrypted secret(s) (node keys or bot token) cannot be read with this host's secret key. Restore the original secret.key into the data directory and restart, or enter them again.", unreadable)
+		log.Printf("restore: %d encrypted secrets are unreadable with the current key", unreadable)
+	}
+	telemetry.RecordEvent(h.Svc.DB(), "db_restore", severity,
 		"Database restored and verified successfully",
-		map[string]any{"target": actor, "detail": detail, "safety_backup": safetyName})
-	return restoreResult{true, "Database restored and verified successfully",
-		map[string]any{"safety_backup": safetyName, "rolled_back": false}}
+		map[string]any{"target": actor, "detail": detail, "safety_backup": safetyName, "unreadable_secrets": unreadable})
+	return restoreResult{true, msg,
+		map[string]any{"safety_backup": safetyName, "rolled_back": false, "unreadable_secrets": unreadable}}
 }
 
 // openLive opens the live database after a swap. A var so a test can

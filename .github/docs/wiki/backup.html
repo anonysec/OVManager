@@ -57,6 +57,20 @@
       </p>
     </div>
 
+    <div class="note">
+      <h3>Save <code>secret.key</code> separately</h3>
+      <p>
+        Node API keys and the Telegram bot token are encrypted with
+        <code>secret.key</code> in the data directory (or the
+        <code>SecretKey</code> setting). A backup does <strong>not</strong>
+        include it. Keep a copy somewhere safe, apart from the backups. To
+        move to a new host, put the file back in the data directory, owned by
+        the panel user with mode <code>0600</code>, before restoring. Without
+        it, users are restored but node keys and the bot token must be entered
+        again.
+      </p>
+    </div>
+
     <h2 id="now">Take a backup now</h2>
     <figure class="cmd">
       <figcaption>On the server</figcaption>
