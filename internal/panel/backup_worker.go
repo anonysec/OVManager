@@ -82,32 +82,47 @@ func (h *Handler) backupTickAt(now time.Time) {
 		keep = autoBackupKeepMin
 	}
 
-	maintenanceLock.Lock()
-	path, err := h.createPanelBackup(keep, "auto")
-	maintenanceLock.Unlock()
-	if err != nil {
-		log.Printf("backup worker: %v", err)
-		return
+	target := strings.TrimSpace(s.strOr("offsite_backup_target"))
+
+	// A snapshot whose delivery failed is reused. Taking a new one on every
+	// retry would rotate all older backups out while the remote end is down.
+	path := ""
+	if p := h.pendingBackup; p.day == day && fileExists(p.path) {
+		if p.target == target && now.Before(p.retryAt) {
+			return
+		}
+		path = p.path
 	}
 	if path == "" {
-		return
-	}
-	if err := verifyDatabase(path); err != nil {
-		_ = os.Remove(path)
-		log.Printf("backup worker: snapshot verification failed: %v", err)
-		return
+		h.pendingBackup = pendingDelivery{}
+		maintenanceLock.Lock()
+		created, err := h.createPanelBackup(keep, "auto")
+		maintenanceLock.Unlock()
+		if err != nil {
+			log.Printf("backup worker: %v", err)
+			return
+		}
+		if created == "" {
+			return
+		}
+		if err := verifyDatabase(created); err != nil {
+			_ = os.Remove(created)
+			log.Printf("backup worker: snapshot verification failed: %v", err)
+			return
+		}
+		path = created
+
+		// Node backups: each node owns its PKI, so the panel keeps a copy of
+		// the archive next to its own database backup.
+		h.backupNodes(path, keep)
 	}
 
-	// Node backups: each node owns its PKI, so the panel keeps a copy of the
-	// archive next to its own database backup.
-	h.backupNodes(path, keep)
-
-	target := strings.TrimSpace(s.strOr("offsite_backup_target"))
 	if target != "" {
 		tool, copyErr := backup.CopyOffsite(path, target)
 		recordOffsiteResult(db, target, tool, copyErr)
 		if copyErr != nil {
 			log.Printf("backup worker: offsite copy failed: %v", copyErr)
+			h.deferDelivery(day, path, target, now)
 			return
 		}
 	}
@@ -121,12 +136,15 @@ func (h *Handler) backupTickAt(now time.Time) {
 		}
 		if token != "" && chatID != 0 {
 			data, err := os.ReadFile(path) // #nosec G304 // path is the panel-generated backup snapshot
-			if err == nil {
-				name := filepath.Base(path)
-				if !telemetry.TgSendDocumentExported(token, chatID, name, data, "OVManager backup "+day) {
-					log.Printf("backup worker: telegram upload failed")
-					return
-				}
+			if err != nil {
+				log.Printf("backup worker: read snapshot for telegram: %v", err)
+				h.deferDelivery(day, path, target, now)
+				return
+			}
+			if !telemetry.TgSendDocumentExported(token, chatID, filepath.Base(path), data, "OVManager backup "+day) {
+				log.Printf("backup worker: telegram upload failed")
+				h.deferDelivery(day, path, target, now)
+				return
 			}
 		}
 	}
@@ -134,7 +152,35 @@ func (h *Handler) backupTickAt(now time.Time) {
 	if err := writeSetting(db, settingKeyBackupLastSuccessDay, day, now.Unix()); err != nil {
 		log.Printf("backup worker: save last success day: %v", err)
 	}
+	h.pendingBackup = pendingDelivery{}
 	log.Printf("backup worker: created %s", path)
+}
+
+const (
+	backupRetryBase = 5 * time.Minute
+	backupRetryMax  = time.Hour
+)
+
+// pendingDelivery is today's snapshot that has not reached every destination.
+// It is owned by the single backup worker goroutine.
+type pendingDelivery struct {
+	day, path, target string
+	failures          int
+	retryAt           time.Time
+}
+
+// deferDelivery schedules another upload of the same snapshot with
+// exponential backoff.
+func (h *Handler) deferDelivery(day, path, target string, now time.Time) {
+	failures := 1
+	if h.pendingBackup.path == path {
+		failures = h.pendingBackup.failures + 1
+	}
+	wait := backupRetryMax
+	if failures <= 4 {
+		wait = backupRetryBase << (failures - 1)
+	}
+	h.pendingBackup = pendingDelivery{day: day, path: path, target: target, failures: failures, retryAt: now.Add(wait)}
 }
 
 func recordOffsiteResult(db *sql.DB, target, tool string, copyErr error) {
