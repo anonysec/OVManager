@@ -112,3 +112,43 @@ func TestProcessPendingRevocationsRetainsOfflineJob(t *testing.T) {
 		t.Fatalf("offline pass = %+v, jobs left = %d", res, jobCount(t, conn, 1, 7))
 	}
 }
+
+// A dead node with a long backlog must not starve other nodes' revocations.
+func TestPendingRevocationsDoNotStarveOtherNodes(t *testing.T) {
+	conn := newTrafficDB(t)
+	if _, err := conn.Exec(`CREATE TABLE PendingUserRevocation (
+  node_id INTEGER NOT NULL, user_id INTEGER NOT NULL, user_uuid TEXT NOT NULL,
+  user_name TEXT NOT NULL, created_at REAL NOT NULL, last_error TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (node_id, user_id))`); err != nil {
+		t.Fatal(err)
+	}
+	add := func(nodeID, userID, created int) {
+		if _, err := conn.Exec(`INSERT INTO PendingUserRevocation (node_id, user_id, user_uuid, user_name, created_at) VALUES (?, ?, 'u', 'n', ?)`, nodeID, userID, created); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for user := 1; user <= 45; user++ {
+		add(1, user, user)
+	}
+	add(2, 100, 1000) // newest job, healthy node
+
+	revocationTried = map[revocationKey]uint64{}
+	seen := map[revocationKey]bool{}
+	for pass := 0; pass < 3; pass++ {
+		jobs, err := pendingRevocations(conn, 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, j := range jobs {
+			seen[j.revocationKey] = true
+			revocationSeq++
+			revocationTried[j.revocationKey] = revocationSeq
+		}
+		if pass == 0 && !seen[revocationKey{2, 100}] {
+			t.Fatal("healthy node's job was not picked in the first pass")
+		}
+	}
+	if len(seen) != 46 {
+		t.Fatalf("attempted %d of 46 jobs after three passes", len(seen))
+	}
+}
