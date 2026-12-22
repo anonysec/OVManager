@@ -62,7 +62,7 @@ func scanNode(row interface{ Scan(...any) error }) (*Node, error) {
 	if n.Key != "" {
 		plain, err := crypto.DecryptSecret(n.Key, dataDir())
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("node %d (%s): %w", n.ID, n.Name, err)
 		}
 		n.Key = plain
 	}
@@ -117,7 +117,10 @@ func collectNodes(rows *sql.Rows) []*Node {
 	for rows.Next() {
 		n, err := scanNode(rows)
 		if err != nil {
-			return out
+			// One bad row (typically a key encrypted with another secret.key)
+			// must not hide the nodes that follow it.
+			log.Printf("nodes: skipping unreadable node: %v", err)
+			continue
 		}
 		out = append(out, n)
 	}
