@@ -7,6 +7,7 @@ import (
 	"html"
 	"html/template"
 	"io"
+	"log"
 	"net/http"
 	"path/filepath"
 	"sort"
@@ -299,7 +300,8 @@ func (h *Handler) subUser(w http.ResponseWriter, token string, r *http.Request) 
 		return row, false
 	}
 	if err != nil {
-		writeSubError(w, 404, "Not Found", "This subscription link is invalid or the user no longer exists.")
+		log.Printf("subscription: read user: %v", err)
+		writeSubError(w, 500, "Temporarily Unavailable", "The subscription could not be read. Please try again later.")
 		return row, false
 	}
 	if total.Valid {
@@ -312,7 +314,7 @@ func (h *Handler) subUser(w http.ResponseWriter, token string, r *http.Request) 
 	row.daysLeft = daysLeft(expiry)
 	row.usedPct = usedPct(row.used, row.total)
 
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().UTC().Format("2006-01-02")
 	switch {
 	case expiry.Valid && expiry.String != "" && expiry.String[:min10(len(expiry.String))] < today:
 		writeSubError(w, 403, "Expired", "This subscription has expired. Contact your administrator to extend it.")
@@ -320,7 +322,7 @@ func (h *Handler) subUser(w http.ResponseWriter, token string, r *http.Request) 
 	case !row.isActive:
 		writeSubError(w, 403, "Account Disabled", "This user account is currently disabled. Contact your administrator to reactivate it.")
 		return row, false
-	case row.total != nil && row.used >= *row.total:
+	case row.total != nil && *row.total > 0 && row.used >= *row.total:
 		writeSubError(w, 403, "Traffic Limit Reached", "This user has used all allocated traffic. Contact your administrator to increase the limit.")
 		return row, false
 	}
@@ -344,7 +346,7 @@ func daysLeft(expiry sql.NullString) *int {
 	if err != nil {
 		return nil
 	}
-	today := time.Now()
+	today := time.Now().UTC()
 	today = time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
 	days := int(parsed.Sub(today).Hours() / 24)
 	return &days

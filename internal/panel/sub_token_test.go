@@ -51,3 +51,37 @@ func TestSubscriptionUsesTokenNotUUID(t *testing.T) {
 		t.Fatalf("uuid sub page = %d, want 404", code)
 	}
 }
+
+func TestSubscriptionZeroQuotaIsUnlimitedAndDBErrorsAreNot404(t *testing.T) {
+	dataDir := t.TempDir()
+	t.Setenv("DataDir", dataDir)
+	dbPath := filepath.Join(dataDir, "app.db")
+	t.Setenv("DbPath", dbPath)
+	conn, err := db.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	if _, err := db.Migrate(conn); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`INSERT INTO User (uuid, sub_token, name, expiry_date, is_active, max_logins, total, used)
+		VALUES ('u', 'zero-quota-token', 'zed', '2099-01-01', 1, 1, 0, 500)`); err != nil {
+		t.Fatal(err)
+	}
+	h := NewHandler(auth.NewService(conn, dataDir))
+	get := func() int {
+		rec := httptest.NewRecorder()
+		h.SubHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/sub/zero-quota-token", nil))
+		return rec.Code
+	}
+	if code := get(); code != http.StatusOK {
+		t.Fatalf("zero-quota sub page = %d, want 200", code)
+	}
+	if _, err := conn.Exec(`ALTER TABLE User RENAME TO UserGone`); err != nil {
+		t.Fatal(err)
+	}
+	if code := get(); code != http.StatusInternalServerError {
+		t.Fatalf("sub page with a failing query = %d, want 500", code)
+	}
+}
