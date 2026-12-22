@@ -101,7 +101,7 @@ jobs:
         run: make build
       - name: Test
         # Run tests with coverage profile for the coverage gate
-        run: go test -race -coverprofile=cover.out -covermode=atomic ./cmd/... ./internal/...
+        run: go test -race -coverprofile=cover.out -covermode=atomic ./cmd/... ./internal/... ./test/...
 
       - name: Vulnerability scan
         run: |
