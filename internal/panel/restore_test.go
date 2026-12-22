@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/anonysec/OVManager/internal/auth"
@@ -64,5 +65,45 @@ func TestRestoreRollsBackWhenTheSwappedDatabaseWillNotReopen(t *testing.T) {
 		if matches, _ := filepath.Glob(filepath.Join(dir, pattern)); len(matches) != 0 {
 			t.Fatalf("restore left staging files behind: %v", matches)
 		}
+	}
+}
+
+// Restoring a backup made with another secret.key succeeds but says which
+// secrets are now unreadable.
+func TestRestoreWarnsAboutSecretsFromAnotherKey(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("DataDir", dir)
+	t.Setenv("SecretKey", "")
+	live := filepath.Join(dir, "app.db")
+	conn, err := db.Open(live)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Migrate(conn); err != nil {
+		t.Fatal(err)
+	}
+	h := &Handler{Svc: auth.NewService(conn, dir)}
+	if _, err := conn.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`); err != nil {
+		t.Fatal(err)
+	}
+	candidate := filepath.Join(t.TempDir(), "candidate.db")
+	if err := copyFile(live, candidate); err != nil {
+		t.Fatal(err)
+	}
+	other, err := db.Open(candidate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := other.Exec(`UPDATE Setting SET bot_token = 'enc:v2:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := other.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	res := h.atomicDBRestore(candidate, "owner", "test")
+	t.Cleanup(func() { _ = h.Svc.DB().Close() })
+	if !res.Success || !strings.Contains(res.Msg, "secret.key") {
+		t.Fatalf("success=%v msg=%q", res.Success, res.Msg)
 	}
 }

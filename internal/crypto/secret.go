@@ -161,3 +161,50 @@ func DecryptSecret(stored string, dataDir string) (string, error) {
 	}
 	return string(plaintext), nil
 }
+
+// UnreadableSecrets counts the encrypted values in the database at dbPath that
+// the current key (SecretKey or dataDir/secret.key) cannot decrypt. It never
+// creates a key.
+func UnreadableSecrets(dbPath, dataDir string) (int, error) {
+	conn, err := sql.Open("sqlite", "file:"+dbPath+"?mode=ro")
+	if err != nil {
+		return 0, err
+	}
+	defer conn.Close()
+	var values []string
+	for _, q := range []string{
+		"SELECT bot_token FROM Setting WHERE bot_token LIKE 'enc:v2:%'",
+		"SELECT key FROM Node WHERE key LIKE 'enc:v2:%'",
+	} {
+		rows, err := conn.Query(q)
+		if err != nil {
+			return 0, err
+		}
+		for rows.Next() {
+			var v string
+			if err := rows.Scan(&v); err != nil {
+				_ = rows.Close()
+				return 0, err
+			}
+			values = append(values, v)
+		}
+		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+			return 0, err
+		}
+	}
+	if len(values) == 0 {
+		return 0, nil
+	}
+	if strings.TrimSpace(os.Getenv("SecretKey")) == "" {
+		if _, err := os.Stat(filepath.Join(dataDir, keyFile)); os.IsNotExist(err) {
+			return len(values), nil
+		}
+	}
+	unreadable := 0
+	for _, v := range values {
+		if _, err := DecryptSecret(v, dataDir); err != nil {
+			unreadable++
+		}
+	}
+	return unreadable, nil
+}
