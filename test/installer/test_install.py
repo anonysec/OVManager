@@ -215,3 +215,15 @@ echo "SAN=$OVNODE_TLS_DOMAIN"
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("SQLite only", result.stdout + result.stderr)
         self.assertEqual(self.run_bash("parse_args --database sqlite").returncode, 0)
+
+    def test_env_keys_read_back_match_what_the_panel_reads(self):
+        script = INSTALLER.read_text()
+        for stale in ("k=PORT ", "k=URLPATH ", "\nDATA_DIR=$dest", "\nADMIN_USERNAME=", "\nHOST="):
+            self.assertNotIn(stale, script)
+
+    def test_cli_install_copies_the_installer_for_uninstall(self):
+        with tempfile.TemporaryDirectory() as d:
+            result = self.run_bash('BIN_DIR="$SANDBOX/bin"; mkdir -p "$SANDBOX/app"; install_cli "$SANDBOX/app"',
+                                   {"SANDBOX": d})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(pathlib.Path(d, "app", "install.sh").is_file())

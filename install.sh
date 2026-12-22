@@ -564,6 +564,12 @@ install_cli() {
     src_cli="$(dirname "${BASH_SOURCE[0]}")/ovmanager.sh"
     if [[ -f "$src_cli" ]]; then
         install -m 0755 "$src_cli" "$dest/ovmanager.sh"
+        # "ovmanager.sh uninstall" runs the installer from the install dir.
+        local src_installer
+        src_installer="$(dirname "${BASH_SOURCE[0]}")/install.sh"
+        if [[ -f "$src_installer" && ! "$src_installer" -ef "$dest/install.sh" ]]; then
+            install -m 0755 "$src_installer" "$dest/install.sh"
+        fi
     fi
     mkdir -p "$BIN_DIR" 2>/dev/null || { _warn "Could not create $BIN_DIR"; return 0; }
     if [[ -f "$dest/ovmanager.sh" ]]; then
@@ -799,11 +805,11 @@ do_from_source() {
     mkdir -p "$dest/data"; chown -R "$PANEL_USER:$PANEL_USER" "$dest/data"; chmod 700 "$dest/data"
     if [[ ! -f "$dest/.env" ]]; then
         cat > "$dest/.env" <<EOF
-PORT=2096
-URLPATH=dashboard
-HOST=127.0.0.1
-DATA_DIR=$dest/data
-ADMIN_USERNAME=admin
+Port=2096
+BasePath=dashboard
+Host=127.0.0.1
+DataDir=$dest/data
+OwnerUsername=admin
 EOF
         chown "root:$PANEL_USER" "$dest/.env"; chmod 640 "$dest/.env"
     fi
@@ -813,7 +819,7 @@ EOF
         chmod 600 "$dest/data/owner-claim.key"; chown "$PANEL_USER:$PANEL_USER" "$dest/data/owner-claim.key"
         _note "setup key (shown once): $key"
     fi
-    port="$(awk -F= -v k=PORT '$1==k{print $2;exit}' "$dest/.env" 2>/dev/null)"; port="${port:-2096}"
+    port="$(awk -F= -v k=Port '$1==k{print $2;exit}' "$dest/.env" 2>/dev/null)"; port="${port:-2096}"
     cat > "$unit" <<UNIT
 [Unit]
 Description=OVManager panel (dev install)
@@ -972,8 +978,8 @@ do_install() {
             _note "retry after fixing the cause: ovmanager tls acme $SSL_IP"
         fi
     fi
-    port="$(awk -F= -v k=PORT '$1==k{print $2;exit}' "$dest/.env" 2>/dev/null)"; port="${port:-$DEFAULT_PORT}"
-    urlpath="$(awk -F= -v k=URLPATH '$1==k{print $2;exit}' "$dest/.env" 2>/dev/null)"; urlpath="${urlpath:-$DEFAULT_URLPATH}"
+    port="$(awk -F= -v k=Port '$1==k{print $2;exit}' "$dest/.env" 2>/dev/null)"; port="${port:-$DEFAULT_PORT}"
+    urlpath="$(awk -F= -v k=BasePath '$1==k{print $2;exit}' "$dest/.env" 2>/dev/null)"; urlpath="${urlpath:-$DEFAULT_URLPATH}"
     colorized_echo blue "Verification"
     verify_health "$port" "$VERSION" || die "The panel did not report v$VERSION on /health after 40s"
     _ok "installed v$VERSION to $dest (service $SYSTEMD_SERVICE, port $port)"
