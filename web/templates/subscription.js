@@ -2,74 +2,19 @@
 // SPDX-License-Identifier: MIT
 
         (function () {
-            // --- 1. MOCK DATA LOGIC (Runs if template tags are detected) ---
-            function checkAndMockData() {
-                const usernameEl = document.getElementById('username');
-                const rawContent = usernameEl ? usernameEl.textContent.trim() : '';
-
-                if (rawContent.includes('{{') || rawContent === '') {
-                    console.log("Template tags detected. Activating Preview Mode with Mock Data.");
-                    document.getElementById('username').textContent = "User_12345";
-                    document.getElementById('expiry').textContent = "2026/12/30";
-                    const daysEl = document.getElementById('days-left');
-                    if (daysEl) daysEl.textContent = "104";
-                    const totalEl = document.getElementById('total-traffic');
-                    if (totalEl) totalEl.textContent = "100.00 GB";
-
-                    const statusWrapper = document.getElementById('template-status-wrapper');
-                    if (statusWrapper) {
-                        const statusBadge = document.getElementById('status-display');
-                        statusBadge.innerHTML = `<span class="status-dot"></span><span id="status-text">Active</span>`;
-                        statusBadge.className = 'status-badge active';
-                    }
-
-                    // Mock usage meter
-                    const pctEl = document.getElementById('usage-pct');
-                    if (pctEl) pctEl.textContent = "28%";
-                    const fillEl = document.getElementById('usage-fill');
-                    if (fillEl) fillEl.style.width = '28%';
-                    const usedEl = document.getElementById('usage-used');
-                    if (usedEl) usedEl.textContent = "28.00 GB";
-                    const usageTotalEl = document.getElementById('usage-total');
-                    if (usageTotalEl) usageTotalEl.textContent = "100.00 GB";
-
-                    const linksList = document.getElementById('links-list');
-                    if (linksList) {
-                        linksList.innerHTML = '';
-                        const mockLinks = [
-                            { name: "Germany", link: "#" },
-                            { name: "France", link: "#" },
-                            { name: "Netherlands", link: "#" }
-                        ];
-                        const nodeIco = `<span class="node-ico"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>`;
-                        const dlIco = `<div class="btn-icon-container"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg></div>`;
-                        mockLinks.forEach(item => {
-                            const a = document.createElement('a');
-                            a.className = 'download-btn';
-                            a.href = item.link;
-                            a.setAttribute('download', '');
-                            const nameSpan = document.createElement('span');
-                            nameSpan.className = 'node-name';
-                            nameSpan.textContent = item.name;
-                            a.innerHTML = `${nodeIco}<span class="node-meta"></span>${dlIco}`;
-                            a.querySelector('.node-meta').append(nameSpan);
-                            a.querySelector('.node-meta').insertAdjacentHTML('beforeend', `<span class="node-sub">OpenVPN · .ovpn</span>`);
-                            linksList.appendChild(a);
-                        });
-                    }
-                } else {
-                    const statusWrapper = document.getElementById('template-status-wrapper');
-                    const statusBadge = document.getElementById('status-display');
-                    if (statusWrapper && statusBadge) {
-                        const isActive = statusWrapper.querySelector('.active-text') !== null;
-                        if (isActive) {
-                            statusBadge.classList.add('active');
-                            statusBadge.innerHTML = `<span class="status-dot"></span><span id="status-text">Active</span>`;
-                        } else if (statusWrapper.querySelector('.inactive-text') !== null) {
-                            statusBadge.classList.add('inactive');
-                            statusBadge.innerHTML = `<span class="status-dot"></span><span id="status-text">Inactive</span>`;
-                        }
-                    }
+            // --- 1. STATUS BADGE HYDRATION ---
+            // The template renders Active/Inactive text server-side; swap in
+            // the dot + localized span that updateUI expects.
+            function hydrateStatus() {
+                const statusWrapper = document.getElementById('template-status-wrapper');
+                const statusBadge = document.getElementById('status-display');
+                if (!statusWrapper || !statusBadge) return;
+                if (statusWrapper.querySelector('.active-text') !== null) {
+                    statusBadge.classList.add('active');
+                    statusBadge.innerHTML = `<span class="status-dot"></span><span id="status-text">Active</span>`;
+                } else if (statusWrapper.querySelector('.inactive-text') !== null) {
+                    statusBadge.classList.add('inactive');
+                    statusBadge.innerHTML = `<span class="status-dot"></span><span id="status-text">Inactive</span>`;
                 }
             }
 
@@ -164,6 +109,27 @@
                 system: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />'
             };
 
+            // --- 3b. STORAGE + LANGUAGE DETECTION ---
+            function lsGet(key) {
+                try { return localStorage.getItem(key); } catch { return null; }
+            }
+            function lsSet(key, value) {
+                try { localStorage.setItem(key, value); } catch { /* preference only: never break the page */ }
+            }
+            function detectLang() {
+                const nav = (navigator.language || '').toLowerCase();
+                if (nav.startsWith('fa')) return 'fa';
+                if (nav.startsWith('ru')) return 'ru';
+                if (nav.startsWith('zh')) return 'zh';
+                return 'en';
+            }
+            function currentLang() {
+                return lsGet('sub_lang') || detectLang();
+            }
+            function currentTheme() {
+                return lsGet('sub_theme') || 'system';
+            }
+
             // --- 4. CORE UI FUNCTIONS ---
             function updateUI(lang, themePref) {
                 const dict = langData[lang] || langData.en;
@@ -227,41 +193,50 @@
                     usageFill.classList.toggle('danger', pct >= 90);
                 }
 
-                localStorage.setItem('sub_lang', lang);
-                localStorage.setItem('sub_theme', themePref);
+                lsSet('sub_lang', lang);
+                lsSet('sub_theme', themePref);
             }
 
             // --- 5. DROPDOWN LOGIC ---
+            let lastDropdownTrigger = null;
+            function closeDropdowns() {
+                document.querySelectorAll('.dropdown').forEach(d => {
+                    d.classList.remove('open');
+                    const btn = d.querySelector('.icon-btn');
+                    btn?.classList.remove('active');
+                    btn?.setAttribute('aria-expanded', 'false');
+                });
+            }
             function setupDropdown(id) {
                 const container = document.getElementById(id);
                 if (!container) return;
                 const btn = container.querySelector('.icon-btn');
                 btn.onclick = (e) => {
                     e.stopPropagation();
-                    document.querySelectorAll('.dropdown').forEach(d => {
-                        if (d !== container) {
-                            d.classList.remove('open');
-                            d.querySelector('.icon-btn')?.classList.remove('active');
-                        }
-                    });
-                    container.classList.toggle('open');
-                    btn.classList.toggle('active');
+                    const willOpen = !container.classList.contains('open');
+                    closeDropdowns();
+                    if (willOpen) {
+                        container.classList.add('open');
+                        btn.classList.add('active');
+                        btn.setAttribute('aria-expanded', 'true');
+                        lastDropdownTrigger = btn;
+                    }
                 };
             }
             setupDropdown('lang-dropdown');
             setupDropdown('theme-dropdown');
 
-            document.addEventListener('click', () => {
-                document.querySelectorAll('.dropdown').forEach(d => {
-                    d.classList.remove('open');
-                    d.querySelector('.icon-btn')?.classList.remove('active');
-                });
+            document.addEventListener('click', closeDropdowns);
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                closeDropdowns();
+                lastDropdownTrigger?.focus();
             });
 
             document.querySelectorAll('#lang-dropdown .dropdown-item').forEach(item => {
                 item.onclick = () => {
                     const l = item.dataset.lang;
-                    const currentTheme = localStorage.getItem('sub_theme') || 'system';
+                    const currentTheme = currentTheme();
                     updateUI(l, currentTheme);
                 };
             });
@@ -269,22 +244,22 @@
             document.querySelectorAll('#theme-dropdown .dropdown-item').forEach(item => {
                 item.onclick = () => {
                     const t = item.dataset.theme;
-                    const currentLang = localStorage.getItem('sub_lang') || 'fa';
+                    const currentLang = currentLang();
                     updateUI(currentLang, t);
                 };
             });
 
             window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-                const currentThemePref = localStorage.getItem('sub_theme') || 'system';
+                const currentThemePref = currentTheme();
                 if (currentThemePref === 'system') {
-                    const currentLang = localStorage.getItem('sub_lang') || 'fa';
+                    const currentLang = currentLang();
                     updateUI(currentLang, 'system');
                 }
             });
 
             // --- 6. INITIALIZATION ---
-            checkAndMockData();
-            const savedLang = localStorage.getItem('sub_lang') || 'fa';
-            const savedTheme = localStorage.getItem('sub_theme') || 'system';
+            hydrateStatus();
+            const savedLang = currentLang();
+            const savedTheme = currentTheme();
             updateUI(savedLang, savedTheme);
         })();
